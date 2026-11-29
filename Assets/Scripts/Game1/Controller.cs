@@ -4611,7 +4611,7 @@ namespace Game1
             for (int b2 = 0; b2 < Mob.arrMobTemplate.Length; b2++)
             {
                 Mob.arrMobTemplate[b2] = new MobTemplate();
-                Mob.arrMobTemplate[b2].mobTemplateId = b2;
+                Mob.arrMobTemplate[b2].mobTemplateId = (sbyte)b2;
                 Mob.arrMobTemplate[b2].type = d.readByte();
                 Mob.arrMobTemplate[b2].name = d.readUTF();
                 Mob.arrMobTemplate[b2].hp = d.readDouble();//readGioiHan
