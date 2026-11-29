@@ -108,7 +108,7 @@ namespace Game3
         public static ZeusBangTinScr gI() { if (_instance == null) _instance = new ZeusBangTinScr(); return _instance; }
         public static void open() { ZeusUI.Load(); Service.gI().loadBangTin(); gI().scrollY = 0; gI().switchToMe(); }
 
-        public static void onMessage(Message msg)
+        public static void handleMessage(Message msg)
         {
             try
             {
@@ -268,7 +268,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendAction(0); gI().switchToMe(); }
 
-        public static void onMessage(Message msg)
+        public static void handleMessage(Message msg)
         {
             try
             {
@@ -382,6 +382,7 @@ namespace Game3
         private static ZeusRuongSuuTamScr _instance;
         public static List<RuongItem>[] tabs = new List<RuongItem>[5] { new List<RuongItem>(), new List<RuongItem>(), new List<RuongItem>(), new List<RuongItem>(), new List<RuongItem>() };
         public static byte activeAll;
+        public static int[] maxSlots = new int[5];
         private static readonly string[] tabNames = { "Cải Trang", "Phụ Kiện", "Pet", "Linh Thú", "Thú Cưỡi" };
         private int curTab = 0, selIdx = 0;
 
@@ -408,7 +409,7 @@ namespace Game3
             gI().switchToMe();
         }
 
-        public static void onMessage(Message msg)
+        public static void handleMessage(Message msg)
         {
             try
             {
@@ -418,7 +419,7 @@ namespace Game3
                     msg.reader().readByte();
                     activeAll = (byte)msg.reader().readByte();
                     int total = msg.reader().readInt();
-                    for (int i = 0; i < 5; i++) msg.reader().readInt();
+                    for (int i = 0; i < 5; i++) maxSlots[i] = msg.reader().readInt();
                     for (int i = 0; i < total; i++)
                     {
                         msg.reader().readInt(); msg.reader().readByte(); msg.reader().readShort(); msg.reader().readUTF();
@@ -436,7 +437,7 @@ namespace Game3
                         it.info = msg.reader().readUTF();
                         it.content = msg.reader().readUTF();
                         int ops = msg.reader().readUnsignedByte();
-                        for (int k = 0; k < ops; k++) { msg.reader().readUnsignedByte(); msg.reader().readInt(); }
+                        for (int k = 0; k < ops; k++) { msg.readIdOption(); msg.reader().readInt(); }
                         list.Add(it);
                     }
                     tabs[sub - 1] = list;
@@ -455,7 +456,7 @@ namespace Game3
             int py = (GameCanvas.h - ph) / 2;
             ZeusUI.DrawPanelBg(g, ZeusUI.bgRuong, px, py, pw, ph);
 
-            mFont.tahoma_7b_yellow.drawString(g, "RƯƠNG SƯU TẦM", px + pw / 2, py + 20, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, tabNames[curTab] + " — Đang dùng: " + tabs[curTab].Count + " / " + maxSlots[curTab] + " ô", px + pw / 2 + 24, py + 24, mFont.CENTER);
 
             // Left Category Column (px+36 .. px+126)
             int lx = px + 36, ly = py + 46;
@@ -469,7 +470,7 @@ namespace Game3
                 g.drawRect(lx + 5, ty, 82, 22);
                 mFont.tahoma_7b_white.drawString(g, tabNames[i], lx + 46, ty + 6, mFont.CENTER);
             }
-            mFont.tahoma_7_white.drawString(g, "Tổng: " + tabs[curTab].Count, lx + 46, ly + 148, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "Ô: " + tabs[curTab].Count + "/" + maxSlots[curTab], lx + 46, ly + 148, mFont.CENTER);
 
             // Right Upper Visual Item Icon Grid (5x3 = 15 real item sprites!)
             int rx = px + 134, ry = py + 46, rw = 270;
@@ -522,10 +523,11 @@ namespace Game3
                 mFont.tahoma_7_white.drawString(g, "Chọn vật phẩm để xem thông tin hoặc thao tác.", rx + rw / 2, dy + 14, mFont.CENTER);
             }
 
-            // 3 crisp aligned buttons at bottom of detail box
-            ZeusUI.DrawBtn(g, ZeusUI.btnBlue, rx + 8, dy + 46, 68, 18, "LÀM MỚI");
-            ZeusUI.DrawBtn(g, ZeusUI.btnPurple, rx + 94, dy + 46, 74, 18, "LẤY RA");
-            ZeusUI.DrawBtn(g, ZeusUI.btnGreen, rx + 178, dy + 45, 86, 20, activeAll == 1 ? "KÍCH: BẬT" : "KÍCH: TẮT");
+            // 4 crisp pill buttons matching exact Server Controller case 109 (0=Mang, 1=Lấy ra, 2=Mở ô, 3=Kích hoạt)
+            ZeusUI.DrawBtn(g, ZeusUI.btnTab, rx + 6, dy + 46, 56, 18, "MANG");
+            ZeusUI.DrawBtn(g, ZeusUI.btnTab, rx + 66, dy + 46, 56, 18, "LẤY RA");
+            ZeusUI.DrawBtn(g, ZeusUI.btnTabSel, rx + 126, dy + 46, 74, 18, "MỞ THÊM Ô");
+            ZeusUI.DrawBtn(g, ZeusUI.btnBlue, rx + 202, dy + 46, 64, 18, activeAll == 1 ? "KÍCH:BẬT" : "KÍCH:TẮT");
         }
 
         public override void updateKey()
@@ -563,9 +565,10 @@ namespace Game3
             }
 
             int dy = py + 152;
-            if (GameCanvas.isPointerHoldIn(rx + 8, dy + 46, 68, 20)) { GameCanvas.isPointerJustRelease = false; sendSimple((sbyte)(curTab + 1)); return; }
-            if (GameCanvas.isPointerHoldIn(rx + 94, dy + 46, 74, 20) && curList.Count > 0) { GameCanvas.isPointerJustRelease = false; sendOp(1, (sbyte)(curTab + 1), curList[selIdx].tempId); return; }
-            if (GameCanvas.isPointerHoldIn(rx + 178, dy + 45, 86, 22)) { GameCanvas.isPointerJustRelease = false; sendOp(2, (sbyte)(curTab + 1), activeAll == 1 ? 0 : 1); return; }
+            if (GameCanvas.isPointerHoldIn(rx + 6, dy + 46, 56, 20) && curList.Count > 0) { GameCanvas.isPointerJustRelease = false; sendOp(0, (sbyte)(curTab + 1), curList[selIdx].tempId); return; }
+            if (GameCanvas.isPointerHoldIn(rx + 66, dy + 46, 56, 20) && curList.Count > 0) { GameCanvas.isPointerJustRelease = false; sendOp(1, (sbyte)(curTab + 1), curList[selIdx].tempId); return; }
+            if (GameCanvas.isPointerHoldIn(rx + 126, dy + 46, 74, 20)) { GameCanvas.isPointerJustRelease = false; sendOp(2, (sbyte)(curTab + 1), 0); return; }
+            if (GameCanvas.isPointerHoldIn(rx + 202, dy + 46, 64, 20)) { GameCanvas.isPointerJustRelease = false; sendOp(3, (sbyte)(activeAll == 1 ? 0 : 1), 0); sendSimple(0); return; }
         }
     }
 
@@ -592,7 +595,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendCmd(0, 0); sendCmd(1, 0); gI().switchToMe(); }
 
-        public static void onMessage(Message msg)
+        public static void handleMessage(Message msg)
         {
             try
             {
@@ -773,7 +776,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendSimple(0); sendSimple(1); gI().switchToMe(); }
 
-        public static void onMessage(Message msg)
+        public static void handleMessage(Message msg)
         {
             try
             {

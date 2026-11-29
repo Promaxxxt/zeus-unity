@@ -5086,7 +5086,7 @@ namespace Game3
 
         public override void update()
         {
-            IconChucNang.gI().UpdateChucNang();
+            IconChucNang.gI().UpdateChucNang(); ZeusVoiceHud.Update();
             VuDang.update();
             if (UpdateSkill && GameCanvas.gameTick % 20 == 0)
             {
@@ -6036,7 +6036,7 @@ namespace Game3
             }
             paintPhuBanBar(g, num12 + GameCanvas.w / 2, 0, num13);
             EffectManager.hiEffects.paintAll(g);
-            IconChucNang.gI().PaintChucNang(g);
+            ZeusVoiceHud.Paint(g); IconChucNang.gI().PaintChucNang(g);
         }
 
         private void paintXoSo(mGraphics g)

@@ -1015,7 +1015,7 @@ namespace Game1
 
 			smartPhoneE = "Universe 1:dragon.indonaga.com:14445:1,1,0";
 			javaE = "Universe 1:52.74.230.22:14445:1,1,0";
-			linkGetHost = "http://sv1.103.231.248.134/game/ngocrong031_t.php";
+			linkGetHost = "NroNats";
 			linkDefault = javaVN;
 			linkweb = "NroNats";
 			lengthServer = new int[3];

@@ -160,6 +160,9 @@ namespace Game2
                             }
                             break;
                         }
+                    case 117: ZeusGiftcodeScr.handleMessage(msg); break;
+                    case 118: ZeusBxhScr.handleMessage(msg); break;
+                    case 119: ZeusSocialScr.handleMessage(msg); break;
                     case 116: ZeusVipScr.handleMessage(msg); break;
                     case 115: ZeusFishingScr.handleMessage(msg); break;
                     case 112:
@@ -1892,7 +1895,7 @@ namespace Game2
                                                 PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].arrItemPhucLoi[uuu].itemOption = new ItemOption[eee];
                                                 for (int ooo = 0; ooo < PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].arrItemPhucLoi[uuu].itemOption.Length; ooo++)
                                                 {
-                                                    int ttt = msg.reader().readUnsignedByte();
+                                                    int ttt = msg.readIdOption();
                                                     int ppp = msg.reader().readInt();
                                                     if (ttt != -1)
                                                     {
@@ -1937,7 +1940,7 @@ namespace Game2
                                         TamBao_ListItem.ListItemTamBao[i].itemOption = new ItemOption[opsSize];
                                         for (int k = 0; k < TamBao_ListItem.ListItemTamBao[i].itemOption.Length; k++)
                                         {
-                                            int id = msg.reader().readUnsignedByte();
+                                            int id = msg.readIdOption();
                                             int param = msg.reader().readInt();
                                             if (id != -1)
                                             {
@@ -1971,7 +1974,7 @@ namespace Game2
                                         TamBao.Moc_TamBao[i].itemOption = new ItemOption[opsSize];
                                         for (int k = 0; k < TamBao.Moc_TamBao[i].itemOption.Length; k++)
                                         {
-                                            int id = msg.reader().readUnsignedByte();
+                                            int id = msg.readIdOption();
                                             int param = msg.reader().readInt();
                                             if (id != -1)
                                             {
@@ -4506,7 +4509,7 @@ namespace Game2
         {
             GameScr.vcItem = d.readByte();
             ItemTemplates.itemTemplates.clear();
-            GameScr.gI().iOptionTemplates = new ItemOptionTemplate[d.readUnsignedByte()];
+            GameScr.gI().iOptionTemplates = new ItemOptionTemplate[d.readShort()];
             for (int i = 0; i < GameScr.gI().iOptionTemplates.Length; i++)
             {
                 GameScr.gI().iOptionTemplates[i] = new ItemOptionTemplate();
@@ -4585,8 +4588,8 @@ namespace Game2
             {
                 TileMap.mapNames[i] = d.readUTF();
             }
-            Npc.arrNpcTemplate = new NpcTemplate[d.readByte()];
-            for (sbyte b = 0; b < Npc.arrNpcTemplate.Length; b = (sbyte)(b + 1))
+            Npc.arrNpcTemplate = new NpcTemplate[d.readUnsignedByte()];
+            for (int b = 0; b < Npc.arrNpcTemplate.Length; b++)
             {
                 Npc.arrNpcTemplate[b] = new NpcTemplate();
                 Npc.arrNpcTemplate[b].npcTemplateId = b;
@@ -4604,8 +4607,8 @@ namespace Game2
                     }
                 }
             }
-            Mob.arrMobTemplate = new MobTemplate[d.readByte()];
-            for (sbyte b2 = 0; b2 < Mob.arrMobTemplate.Length; b2 = (sbyte)(b2 + 1))
+            Mob.arrMobTemplate = new MobTemplate[d.readUnsignedByte()];
+            for (int b2 = 0; b2 < Mob.arrMobTemplate.Length; b2++)
             {
                 Mob.arrMobTemplate[b2] = new MobTemplate();
                 Mob.arrMobTemplate[b2].mobTemplateId = b2;
@@ -6283,7 +6286,7 @@ namespace Game2
                 type = d.readByte();
                 if (type == 0)
                 {
-                    GameScr.gI().iOptionTemplates = new ItemOptionTemplate[d.readUnsignedByte()];
+                    GameScr.gI().iOptionTemplates = new ItemOptionTemplate[d.readShort()];
                     for (int i = 0; i < GameScr.gI().iOptionTemplates.Length; i++)
                     {
                         GameScr.gI().iOptionTemplates[i] = new ItemOptionTemplate();

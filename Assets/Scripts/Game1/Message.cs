@@ -58,7 +58,7 @@ namespace Game1
 
         public int readIdOption()
         {
-            return dis.readUnsignedByte();
+            return dis.readShort();
         }
 
         public void cleanup()

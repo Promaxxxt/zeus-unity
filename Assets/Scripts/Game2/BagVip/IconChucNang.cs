@@ -10,11 +10,11 @@ namespace Game2.BagVip
         private Image bgSize;
         private Image imgX;
 
-        public static Image[] imgIcon = new Image[11];
+        public static Image[] imgIcon = new Image[14];
 
-        public static string[] namePNG = new string[11] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn" };
+        public static string[] namePNG = new string[14] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial" };
 
-        public static string[] nameChucNang = new string[11] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Rương ST", "Khảm Ngọc", "Phòng TN" };
+        public static string[] nameChucNang = new string[14] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Rương ST", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng" };
 
         private Scroll scrollIcon;
         private int X, Y, W, H;
@@ -219,6 +219,9 @@ namespace Game2.BagVip
                             if (i == 8) { isShow = false; ZeusRuongSuuTamScr.open(); GameCanvas.clearAllPointerEvent(); }
                             if (i == 9) { isShow = false; ZeusKhamNgocScr.open(); GameCanvas.clearAllPointerEvent(); }
                             if (i == 10) { isShow = false; ZeusPhongThiNghiemScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 11) { isShow = false; ZeusGiftcodeScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 12) { isShow = false; ZeusBxhScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 13) { isShow = false; ZeusSocialScr.open(); GameCanvas.clearAllPointerEvent(); }
                         }
                     }
                     cot++;
