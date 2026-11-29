@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -33,10 +34,22 @@ public static class ZeusAutoBuild
             PlayerSettings.Android.bundleVersionCode = vCode;
         }
 
+        string arch = (Environment.GetEnvironmentVariable("ZEUS_ARCH") ?? "arm64").Trim().ToLowerInvariant();
+        if (arch == "all")
+        {
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+        }
+        else
+        {
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        }
+
+        PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSize);
         EditorUserBuildSettings.buildAppBundle = false;
+
         string outDir = "build/Android";
         Directory.CreateDirectory(outDir);
-        string apkPath = Path.Combine(outDir, "ZeusNRO.apk");
+        string apkPath = Path.Combine(outDir, $"ZeusNRO-{arch}.apk");
 
         var opts = new BuildPlayerOptions
         {
