@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       server_name:
-        description: "Tên Server hiển thị"
+        description: "Ten Server hien thi"
         required: true
         default: "Zeus Termux"
       server_ip:
-        description: "IP Server (127.0.0.1 nếu chạy cùng máy Termux)"
+        description: "IP Server (127.0.0.1 neu chay cung may Termux)"
         required: true
         default: "127.0.0.1"
       server_port:
@@ -20,10 +20,10 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Tải source Unity
+      - name: Tai source Unity
         uses: actions/checkout@v4
 
-      - name: Patch IP/Port Server vào source C#
+      - name: Patch IP/Port Server vao source C#
         env:
           S_NAME: ${{ github.event.inputs.server_name || 'Zeus Termux' }}
           S_IP: ${{ github.event.inputs.server_ip || '127.0.0.1' }}
@@ -53,7 +53,7 @@ jobs:
                   print("Patched:", path)
           PY
 
-      - name: Cài Unity Editor + Android SDK
+      - name: Cai Unity Editor + Android SDK
         id: unity-setup
         uses: RageAgainstThePixel/unity-setup@v3
         with:
@@ -61,7 +61,7 @@ jobs:
           allow-security-alert: true
           cache-installation: true
 
-      - name: Kích hoạt Unity Personal License
+      - name: Kich hoat Unity Personal License
         uses: RageAgainstThePixel/activate-unity-license@v3
         with:
           license: 'personal'
@@ -69,9 +69,8 @@ jobs:
           password: ${{ secrets.UNITY_PASSWORD }}
 
       - name: Build Android APK
-        env:
-          ZEUS_VERSION_CODE: ${{ 100 + github.run_number }}
         run: |
+          export ZEUS_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
           command -v xvfb-run >/dev/null || (sudo apt-get update && sudo apt-get install -y xvfb)
           xvfb-run --auto-servernum --server-args='-screen 0 640x480x24' \
             "${UNITY_EDITOR_PATH}" \
@@ -81,7 +80,7 @@ jobs:
             -executeMethod ZeusAutoBuild.BuildAndroid \
             -logFile -
 
-      - name: Đóng gói file APK để tải về
+      - name: Dong goi file APK de tai ve
         uses: actions/upload-artifact@v4
         with:
           name: Zeus-Unity-Android-APK
