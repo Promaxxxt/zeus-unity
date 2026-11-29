@@ -108,7 +108,7 @@ namespace Game3
         public static ZeusBangTinScr gI() { if (_instance == null) _instance = new ZeusBangTinScr(); return _instance; }
         public static void open() { ZeusUI.Load(); Service.gI().loadBangTin(); gI().scrollY = 0; gI().switchToMe(); }
 
-        public static void handleMessage(Message msg)
+        public static void onMessage(Message msg)
         {
             try
             {
@@ -268,7 +268,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendAction(0); gI().switchToMe(); }
 
-        public static void handleMessage(Message msg)
+        public static void onMessage(Message msg)
         {
             try
             {
@@ -408,7 +408,7 @@ namespace Game3
             gI().switchToMe();
         }
 
-        public static void handleMessage(Message msg)
+        public static void onMessage(Message msg)
         {
             try
             {
@@ -592,7 +592,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendCmd(0, 0); sendCmd(1, 0); gI().switchToMe(); }
 
-        public static void handleMessage(Message msg)
+        public static void onMessage(Message msg)
         {
             try
             {
@@ -773,7 +773,7 @@ namespace Game3
         }
         public static void open() { ZeusUI.Load(); sendSimple(0); sendSimple(1); gI().switchToMe(); }
 
-        public static void handleMessage(Message msg)
+        public static void onMessage(Message msg)
         {
             try
             {
