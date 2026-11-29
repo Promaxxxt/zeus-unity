@@ -74,7 +74,7 @@ namespace Game2
 			ServerListScreen.updateDeleteData();
 			if (IsVideoPlaying == false)
 			{
-				Res.outz("cho man hinh nay qa lau");
+				splashScrStat++;
 				if (Session_ME.gI().isConnected())
 				{
 					ServerListScreen.loadScreen = true;
@@ -82,7 +82,7 @@ namespace Game2
 				}
 				else
 				{
-					mSystem.onDisconnected();
+					if (splashScrStat > 150) { splashScrStat = 0; mSystem.onDisconnected(); }
 				}
 			}
 		}
