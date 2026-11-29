@@ -102,7 +102,7 @@ namespace Game1
         private void Start()
         {
             VuDang.LoadGame();
-            Time.timeScale = 2f;
+            Time.timeScale = 1f;
             if (started)
             {
                 return;
