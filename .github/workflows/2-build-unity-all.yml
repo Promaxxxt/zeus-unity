@@ -1,0 +1,138 @@
+name: 2. Build Unity TuanBip (Android APK + PC EXE + iOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_name:
+        description: "Tên máy chủ hiển thị"
+        required: false
+        default: "Zeus Termux"
+      server_ip:
+        description: "IP Server (VD: 127.0.0.1 hoặc IP VPS)"
+        required: false
+        default: "127.0.0.1"
+      server_port:
+        description: "Cổng TCP Server"
+        required: false
+        default: "14445"
+      build_android:
+        description: "Build Android (.apk)"
+        type: boolean
+        default: true
+      build_pc:
+        description: "Build PC Windows (.exe)"
+        type: boolean
+        default: false
+      build_ios:
+        description: "Build iOS (Xcode Project -> Unsigned IPA)"
+        type: boolean
+        default: false
+
+jobs:
+  build-android:
+    name: Build Android APK (Unity 6000.0.66f2)
+    if: ${{ inputs.build_android == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Cập nhật IP/Port server vào mã nguồn C# trước khi build
+        run: |
+          python3 - << 'PYEOF'
+          import pathlib, re, os
+          name = os.environ.get('SV_NAME', 'Zeus Termux')
+          ip = os.environ.get('SV_IP', '127.0.0.1')
+          port = os.environ.get('SV_PORT', '14445')
+          line_val = f'{name}:{ip}:{port}:0,0,0'
+          for g in ['Game1', 'Game2', 'Game3']:
+              p = pathlib.Path(f'Assets/Scripts/{g}/ServerListScreen.cs')
+              if p.exists():
+                  t = p.read_text(encoding='utf-8', errors='replace')
+                  t = re.sub(r'smartPhoneVN\s*=\s*"[^"]*"', f'smartPhoneVN = "{line_val}"', t)
+                  p.write_text(t, encoding='utf-8')
+              gm = pathlib.Path(f'Assets/Scripts/{g}/GameMidlet.cs')
+              if gm.exists():
+                  t = gm.read_text(encoding='utf-8', errors='replace')
+                  t = re.sub(r'public static string IP\s*=\s*"[^"]*"', f'public static string IP = "{ip}"', t)
+                  t = re.sub(r'public static int PORT\s*=\s*\d+', f'public static int PORT = {port}', t)
+                  gm.write_text(t, encoding='utf-8')
+          print('Patched C# server target ->', line_val)
+          PYEOF
+        env:
+          SV_NAME: ${{ inputs.server_name }}
+          SV_IP: ${{ inputs.server_ip }}
+          SV_PORT: ${{ inputs.server_port }}
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+      - name: Build Android APK bằng Unity Cloud
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.66f2
+          targetPlatform: Android
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 1.0.${{ github.run_number }}
+          androidVersionCode: ${{ 100 + github.run_number }}
+          buildName: NgocRongZeus
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeusUnity-Android-APK
+          path: build/Android/*.apk
+
+  build-pc:
+    name: Build PC Windows EXE (Unity 6000.0.66f2)
+    if: ${{ inputs.build_pc == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Win64-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.66f2
+          targetPlatform: StandaloneWindows64
+          buildName: NgocRongZeus
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeusUnity-PC-Windows
+          path: build/StandaloneWindows64
+
+  build-ios:
+    name: Build iOS Xcode Project (Unity 6000.0.66f2)
+    if: ${{ inputs.build_ios == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-iOS-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.66f2
+          targetPlatform: iOS
+          buildName: NgocRongZeus
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeusUnity-iOS-XcodeProject
+          path: build/iOS
