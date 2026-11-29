@@ -6,14 +6,17 @@ on:
 jobs:
   request-activation:
     runs-on: ubuntu-latest
+    container:
+      image: unityci/editor:ubuntu-6000.0.82f1-base-3
     steps:
-      - name: Yêu cầu file kích hoạt Unity 6000.0.66f2
-        id: getManualLicenseFile
-        uses: game-ci/unity-request-activation-file@v2
-        with:
-          unityVersion: 6000.0.66f2
+      - name: Tạo file kích hoạt .alf bằng Unity Editor
+        run: |
+          mkdir -p out_alf
+          cd out_alf
+          xvfb-run -a /opt/unity/Editor/Unity -batchmode -nographics -createManualActivationFile -logfile /dev/stdout || true
+          ls -lh *.alf
       - name: Tải lên file .alf
         uses: actions/upload-artifact@v4
         with:
           name: Unity-Activation-File-ALF
-          path: ${{ steps.getManualLicenseFile.outputs.filePath }}
+          path: out_alf/*.alf
