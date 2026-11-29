@@ -20,6 +20,12 @@ jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
+      - name: Giai phong ~30GB o cung runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /usr/share/swift
+          docker system prune -af || true
+          df -h
+
       - name: Tai source Unity
         uses: actions/checkout@v4
 
@@ -59,7 +65,7 @@ jobs:
         with:
           build-targets: Android
           allow-security-alert: true
-          cache-installation: true
+          cache-installation: false
 
       - name: Kich hoat Unity Personal License
         uses: RageAgainstThePixel/activate-unity-license@v3
