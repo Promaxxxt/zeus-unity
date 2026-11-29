@@ -160,6 +160,7 @@ namespace Game1
                             }
                             break;
                         }
+                    case 115: ZeusFishingScr.handleMessage(msg); break;
                     case 112:
                         {
                             sbyte b66 = msg.reader().readByte();
