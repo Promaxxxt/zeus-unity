@@ -1,138 +1,89 @@
-name: 2. Build Unity TuanBip (Android APK + PC EXE + iOS)
+name: "2. Build Unity Android APK"
 
 on:
   workflow_dispatch:
     inputs:
       server_name:
-        description: "Tên máy chủ hiển thị"
-        required: false
+        description: "Tên Server hiển thị"
+        required: true
         default: "Zeus Termux"
       server_ip:
-        description: "IP Server (VD: 127.0.0.1 hoặc IP VPS)"
-        required: false
+        description: "IP Server (127.0.0.1 nếu chạy cùng máy Termux)"
+        required: true
         default: "127.0.0.1"
       server_port:
-        description: "Cổng TCP Server"
-        required: false
+        description: "Port TCP Server"
+        required: true
         default: "14445"
-      build_android:
-        description: "Build Android (.apk)"
-        type: boolean
-        default: true
-      build_pc:
-        description: "Build PC Windows (.exe)"
-        type: boolean
-        default: false
-      build_ios:
-        description: "Build iOS (Xcode Project -> Unsigned IPA)"
-        type: boolean
-        default: false
 
 jobs:
   build-android:
-    name: Build Android APK (Unity 6000.0.66f2)
-    if: ${{ inputs.build_android == true }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          lfs: true
-      - name: Cập nhật IP/Port server vào mã nguồn C# trước khi build
+      - name: Tải source Unity
+        uses: actions/checkout@v4
+
+      - name: Patch IP/Port Server vào source C#
+        env:
+          S_NAME: ${{ github.event.inputs.server_name || 'Zeus Termux' }}
+          S_IP: ${{ github.event.inputs.server_ip || '127.0.0.1' }}
+          S_PORT: ${{ github.event.inputs.server_port || '14445' }}
         run: |
-          python3 - << 'PYEOF'
-          import pathlib, re, os
-          name = os.environ.get('SV_NAME', 'Zeus Termux')
-          ip = os.environ.get('SV_IP', '127.0.0.1')
-          port = os.environ.get('SV_PORT', '14445')
-          line_val = f'{name}:{ip}:{port}:0,0,0'
-          for g in ['Game1', 'Game2', 'Game3']:
-              p = pathlib.Path(f'Assets/Scripts/{g}/ServerListScreen.cs')
-              if p.exists():
-                  t = p.read_text(encoding='utf-8', errors='replace')
-                  t = re.sub(r'smartPhoneVN\s*=\s*"[^"]*"', f'smartPhoneVN = "{line_val}"', t)
-                  p.write_text(t, encoding='utf-8')
-              gm = pathlib.Path(f'Assets/Scripts/{g}/GameMidlet.cs')
-              if gm.exists():
-                  t = gm.read_text(encoding='utf-8', errors='replace')
-                  t = re.sub(r'public static string IP\s*=\s*"[^"]*"', f'public static string IP = "{ip}"', t)
-                  t = re.sub(r'public static int PORT\s*=\s*\d+', f'public static int PORT = {port}', t)
-                  gm.write_text(t, encoding='utf-8')
-          print('Patched C# server target ->', line_val)
-          PYEOF
+          python3 - << 'PY'
+          import os, re, glob
+          name = os.environ["S_NAME"]
+          ip = os.environ["S_IP"]
+          port = os.environ["S_PORT"]
+          for path in glob.glob("Assets/Scripts/**/ServerListScreen.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(
+                  r'(smartPhoneVN\s*=\s*")[^"]*(")',
+                  rf'\g<1>{name}:{ip}:{port}:0,0,0\g<2>',
+                  txt
+              )
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+                  print("Patched:", path)
+          for path in glob.glob("Assets/Scripts/**/GameMidlet.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(r'(public\s+static\s+string\s+IP\s*=\s*")[^"]*(")', rf'\g<1>{ip}\g<2>', txt)
+              new_txt = re.sub(r'(public\s+static\s+int\s+PORT\s*=\s*)\d+', rf'\g<1>{port}', new_txt)
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+                  print("Patched:", path)
+          PY
+
+      - name: Cài Unity Editor + Android SDK
+        id: unity-setup
+        uses: RageAgainstThePixel/unity-setup@v3
+        with:
+          build-targets: Android
+          allow-security-alert: true
+          cache-installation: true
+
+      - name: Kích hoạt Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Build Android APK
         env:
-          SV_NAME: ${{ inputs.server_name }}
-          SV_IP: ${{ inputs.server_ip }}
-          SV_PORT: ${{ inputs.server_port }}
-      - uses: actions/cache@v4
+          ZEUS_VERSION_CODE: ${{ 100 + github.run_number }}
+        run: |
+          command -v xvfb-run >/dev/null || (sudo apt-get update && sudo apt-get install -y xvfb)
+          xvfb-run --auto-servernum --server-args='-screen 0 640x480x24' \
+            "${UNITY_EDITOR_PATH}" \
+            -batchmode -nographics -quit \
+            -projectPath . \
+            -buildTarget Android \
+            -executeMethod ZeusAutoBuild.BuildAndroid \
+            -logFile -
+
+      - name: Đóng gói file APK để tải về
+        uses: actions/upload-artifact@v4
         with:
-          path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-Android-
-      - name: Build Android APK bằng Unity Cloud
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.0.66f2
-          targetPlatform: Android
-          androidExportType: androidPackage
-          versioning: Custom
-          version: 1.0.${{ github.run_number }}
-          androidVersionCode: ${{ 100 + github.run_number }}
-          buildName: NgocRongZeus
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZeusUnity-Android-APK
+          name: Zeus-Unity-Android-APK
           path: build/Android/*.apk
-
-  build-pc:
-    name: Build PC Windows EXE (Unity 6000.0.66f2)
-    if: ${{ inputs.build_pc == true }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-Win64-
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.0.66f2
-          targetPlatform: StandaloneWindows64
-          buildName: NgocRongZeus
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZeusUnity-PC-Windows
-          path: build/StandaloneWindows64
-
-  build-ios:
-    name: Build iOS Xcode Project (Unity 6000.0.66f2)
-    if: ${{ inputs.build_ios == true }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-iOS-
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.0.66f2
-          targetPlatform: iOS
-          buildName: NgocRongZeus
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ZeusUnity-iOS-XcodeProject
-          path: build/iOS
+          if-no-files-found: error
