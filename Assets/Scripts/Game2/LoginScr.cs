@@ -705,7 +705,7 @@ namespace Game2
 		public override void paint(mGraphics g)
 		{
 			GameCanvas.debug("PLG1", 1);
-			GameCanvas.paintBGGameScr(g);
+			if (!ZeusLoginBg.Paint(g)) GameCanvas.paintBGGameScr(g);
 			GameCanvas.debug("PLG2", 2);
 			int num = tfUser.y - 50;
 			if (GameCanvas.h <= 220)

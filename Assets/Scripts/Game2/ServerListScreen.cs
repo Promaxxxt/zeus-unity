@@ -332,7 +332,7 @@ namespace Game2
 			}
 			else
 			{
-				GameCanvas.paintBGGameScr(g);
+				if (!ZeusLoginBg.Paint(g)) GameCanvas.paintBGGameScr(g);
 			}
 			int num2 = 2;
 			mFont.tahoma_7_white.drawString(g, "v" + GameMidlet.VERSION + "(" + mGraphics.zoomLevel + ")", GameCanvas.w - 2, num2 + 15, 1, mFont.tahoma_7_grey);
@@ -1017,7 +1017,7 @@ namespace Game2
 			javaE = "Universe 1:52.74.230.22:14445:1,1,0";
 			linkGetHost = "http://sv1.103.231.248.134/game/ngocrong031_t.php";
 			linkDefault = javaVN;
-			linkweb = "https://linhweb.com/";
+			linkweb = "NroNats";
 			lengthServer = new int[3];
 			isGetData = false;
 			testConnect = -1;

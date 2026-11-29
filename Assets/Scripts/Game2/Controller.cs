@@ -160,6 +160,7 @@ namespace Game2
                             }
                             break;
                         }
+                    case 116: ZeusVipScr.handleMessage(msg); break;
                     case 115: ZeusFishingScr.handleMessage(msg); break;
                     case 112:
                         {

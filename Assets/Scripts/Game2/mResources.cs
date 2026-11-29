@@ -1165,7 +1165,7 @@ namespace Game2
 
 			LoginScr.imgTitle = GameCanvas.loadImage("/mainImage/logo1.png");
 			T1.load();
-			ServerListScreen.linkweb = "https://linhweb.com/";
+			ServerListScreen.linkweb = "NroNats";
 			GameCanvas.isLoadRes = true;
 		}
 

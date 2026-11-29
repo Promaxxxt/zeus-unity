@@ -10,11 +10,11 @@ namespace Game1.BagVip
         private Image bgSize;
         private Image imgX;
 
-        public static Image[] imgIcon = new Image[5];
+        public static Image[] imgIcon = new Image[6];
 
-        public static string[] namePNG = new string[5] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca" };
+        public static string[] namePNG = new string[6] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip" };
 
-        public static string[] nameChucNang = new string[5] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá" };
+        public static string[] nameChucNang = new string[6] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP" };
 
         private Scroll scrollIcon;
         private int X, Y, W, H;
@@ -216,6 +216,12 @@ namespace Game1.BagVip
                             {
                                 isShow = false;
                                 ZeusFishingScr.open();
+                                GameCanvas.clearAllPointerEvent();
+                            }
+                            if (i == 5)
+                            {
+                                isShow = false;
+                                ZeusVipScr.open();
                                 GameCanvas.clearAllPointerEvent();
                             }
                         }
