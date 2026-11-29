@@ -10,11 +10,11 @@ namespace Game3.BagVip
         private Image bgSize;
         private Image imgX;
 
-        public static Image[] imgIcon = new Image[6];
+        public static Image[] imgIcon = new Image[11];
 
-        public static string[] namePNG = new string[6] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip" };
+        public static string[] namePNG = new string[11] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn" };
 
-        public static string[] nameChucNang = new string[6] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP" };
+        public static string[] nameChucNang = new string[11] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Rương ST", "Khảm Ngọc", "Phòng TN" };
 
         private Scroll scrollIcon;
         private int X, Y, W, H;
@@ -212,18 +212,13 @@ namespace Game3.BagVip
                                     GameScr.info1.addInfo("Chức năng đang đóng", 0);
                                 }
                             }
-                            if (i == 4)
-                            {
-                                isShow = false;
-                                ZeusFishingScr.open();
-                                GameCanvas.clearAllPointerEvent();
-                            }
-                            if (i == 5)
-                            {
-                                isShow = false;
-                                ZeusVipScr.open();
-                                GameCanvas.clearAllPointerEvent();
-                            }
+                            if (i == 4) { isShow = false; ZeusFishingScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 5) { isShow = false; ZeusVipScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 6) { isShow = false; ZeusBangTinScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 7) { isShow = false; ZeusTaiXiuScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 8) { isShow = false; ZeusRuongSuuTamScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 9) { isShow = false; ZeusKhamNgocScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 10) { isShow = false; ZeusPhongThiNghiemScr.open(); GameCanvas.clearAllPointerEvent(); }
                         }
                     }
                     cot++;

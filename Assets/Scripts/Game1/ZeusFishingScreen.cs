@@ -593,7 +593,7 @@ namespace Game1
                     else fishPos = System.Math.Max(fishTarget, fishPos - curSpd);
                 }
 
-                int pw = 360, ph = 202;
+                int pw = 440, ph = 248;
                 int px = (GameCanvas.w - pw) / 2;
                 int py = (GameCanvas.h - ph) / 2;
                 if (autoMode)
@@ -603,7 +603,7 @@ namespace Game1
                 }
                 else
                 {
-                    bool onKiBtn = (kiCharge >= 100f && GameCanvas.isPointerHoldIn(px + pw / 2 - 41, py + 24, 82, 22));
+                    bool onKiBtn = (kiCharge >= 100f && GameCanvas.isPointerHoldIn(px + pw / 2 - 52, py + 34, 104, 24));
                     isHoldingNow = !onKiBtn && GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(px, py + 24, pw, ph - 24);
                 }
 
@@ -714,7 +714,7 @@ namespace Game1
         public override void paint(mGraphics g)
         {
             GameScr.gI().paint(g);
-            int pw = 360, ph = 202;
+            int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
@@ -723,11 +723,11 @@ namespace Game1
 
             ZeusUI.DrawPanelBg(g, bgCauCa, px + sx, py + sy, pw, ph);
 
-            // Top Buttons inside ocean frame
+            // Top Buttons cleanly inside upper ocean frame (y = py + 32)
             if (comboStreak > 0)
-                ZeusUI.DrawBtn(g, imgBadgeCombo, px + 34, py + 24, 68, 15, "COMBO x" + comboStreak);
-            ZeusUI.DrawBtn(g, imgBtnTop, px + pw - 134, py + 24, 44, 14, viewMode == MODE_TOP ? "CÂU CÁ" : "TOP");
-            ZeusUI.DrawBtn(g, imgBtnUpg, px + pw - 86, py + 24, 56, 14, viewMode == MODE_UPGRADE ? "CÂU CÁ" : "NÂNG CẦN");
+                ZeusUI.DrawBtn(g, imgBadgeCombo, px + 40, py + 32, 80, 18, "COMBO x" + comboStreak);
+            ZeusUI.DrawBtn(g, imgBtnTop, px + pw - 176, py + 32, 56, 18, viewMode == MODE_TOP ? "CÂU CÁ" : "TOP");
+            ZeusUI.DrawBtn(g, imgBtnUpg, px + pw - 114, py + 32, 74, 18, viewMode == MODE_UPGRADE ? "CÂU CÁ" : "NÂNG CẦN");
 
             if (viewMode == MODE_UPGRADE)
             {
@@ -768,57 +768,51 @@ namespace Game1
                 rodFrame = 3;
             }
 
-            int rodX = px + 246 + sx;
-            int rodY = py + 44 + sy + rodSwayY;
+            int rodX = px + 312 + sx;
+            int rodY = py + 62 + sy + rodSwayY;
             int tipX = rodX + ROD_TIP_X[rodFrame];
             int tipY = rodY + ROD_TIP_Y[rodFrame];
 
-            // ===== SKY-TO-SEA LIGHTNING BOLT VFX =====
             if (lightningFrames > 0 && imgLightning != null)
             {
-                int lx = px + 128 + ((tickCount % 2 == 0) ? 4 : -4);
-                g.drawImage(imgLightning, lx, py + 24);
+                int lx = px + 162 + ((tickCount % 2 == 0) ? 4 : -4);
+                g.drawImage(imgLightning, lx, py + 34);
             }
 
-            // ===== OCEAN SCENE BY STATE =====
             if (state == ST_IDLE)
             {
                 if (imgRod[0] != null) g.drawImage(imgRod[0], rodX, rodY);
-                g.setColor(0x0B1526);
-                g.fillRect(px + 42, py + 48, 200, 52);
-                g.setColor(0xF1C40F);
-                g.drawRect(px + 42, py + 48, 200, 52);
-                mFont.tahoma_7b_yellow.drawString(g, "CÂU CÁ VẠN CÂN", px + 142, py + 53, mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g, "Mồi Thần: +15% KG | Mồi Ma: +Hiếm", px + 142, py + 68, mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g, "Kéo Perfect: +20% KG + Rương Vực Sâu!", px + 142, py + 82, mFont.CENTER);
+                ZeusUI.DrawHudBox(g, px + 46, py + 64, 248, 62, 0xF1C40F);
+                mFont.tahoma_7b_yellow.drawString(g, "CÂU CÁ VẠN CÂN", px + 170, py + 71, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Mồi Thần: +15% KG  |  Mồi Ma: +Cá Hiếm/Rồng", px + 170, py + 89, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Kéo Perfect: +20% KG & cơ hội Rương Vực Sâu!", px + 170, py + 105, mFont.CENTER);
             }
             else if (state == ST_CASTING)
             {
                 if (imgRod[rodFrame] != null) g.drawImage(imgRod[rodFrame], rodX, rodY);
                 float t = System.Math.Min(1f, (float)(mSystem.currentTimeMillis() - stateStartMs) / 420f);
-                int targetX = px + 148;
-                int targetY = py + 88;
+                int targetX = px + 186;
+                int targetY = py + 108;
                 int bx = (int)(tipX + (targetX - tipX) * t);
-                int by = (int)(tipY + (targetY - tipY) * t - System.Math.Sin(t * System.Math.PI) * 34.0);
+                int by = (int)(tipY + (targetY - tipY) * t - System.Math.Sin(t * System.Math.PI) * 38.0);
                 drawCurvedLine(g, tipX, tipY, bx, by, 4, 0xE0F7FA);
                 if (imgBobber != null)
                     g.drawImage(imgBobber, bx - imgBobber.getWidth() / 2, by - imgBobber.getHeight() / 2);
             }
             else if (state == ST_WAITING || state == ST_BITE)
             {
-                int bobX = px + 148 + sx;
+                int bobX = px + 186 + sx;
                 int bobOffY = (state == ST_BITE) ? (8 + (tickCount % 4)) : (int)(System.Math.Sin(tickCount * 0.18) * 3.0);
-                int bobY = py + 86 + bobOffY;
+                int bobY = py + 106 + bobOffY;
 
-                // Water ripples
-                int rip = (tickCount * 2) % 28;
+                int rip = (tickCount * 2) % 30;
                 g.setColor(state == ST_BITE ? 0xFF6B6B : 0x74EBD5);
                 g.drawRect(bobX - rip, bobY + 4 - rip / 4, rip * 2, System.Math.Max(2, rip / 2));
 
                 if (splashFrames > 0 && imgSplash[tickCount % 2] != null)
                     g.drawImage(imgSplash[(tickCount / 3) % 2], bobX - 22, bobY - 12);
 
-                drawCurvedLine(g, tipX, tipY, bobX, bobY - 6, state == ST_BITE ? 0 : 10, state == ST_BITE ? 0xFFE600 : 0xE0F7FA);
+                drawCurvedLine(g, tipX, tipY, bobX, bobY - 6, state == ST_BITE ? 0 : 12, state == ST_BITE ? 0xFFE600 : 0xE0F7FA);
                 if (imgBobber != null)
                     g.drawImage(imgBobber, bobX - imgBobber.getWidth() / 2, bobY - imgBobber.getHeight() / 2);
                 if (imgRod[rodFrame] != null) g.drawImage(imgRod[rodFrame], rodX, rodY);
@@ -826,86 +820,61 @@ namespace Game1
                 if (state == ST_BITE)
                 {
                     long rem = System.Math.Max(0, 2400 - (mSystem.currentTimeMillis() - stateStartMs));
-                    int rw = (int)(116 * rem / 2400);
-                    g.setColor(0x780000);
-                    g.fillRect(px + 90, py + 40, 124, 17);
-                    g.setColor(0xF1C40F);
-                    g.drawRect(px + 90, py + 40, 124, 17);
-                    mFont.tahoma_7b_yellow.drawString(g, "! CÁ CẮN CÂU ! GIẬT !", px + 152, py + 43, mFont.CENTER);
-                    g.setColor(0x222222); g.fillRect(px + 94, py + 60, 116, 5);
-                    g.setColor(0xFF4757); g.fillRect(px + 94, py + 60, rw, 5);
+                    int rw = (int)(146 * rem / 2400);
+                    ZeusUI.DrawHudBox(g, px + 114, py + 54, 152, 20, 0xF1C40F);
+                    mFont.tahoma_7b_yellow.drawString(g, "! CÁ CẮN CÂU ! GIẬT NGAY !", px + 190, py + 59, mFont.CENTER);
+                    g.setColor(0x222222); g.fillRect(px + 117, py + 77, 146, 6);
+                    g.setColor(0xFF4757); g.fillRect(px + 117, py + 77, rw, 6);
                 }
             }
             else if (state == ST_REELING || state == ST_LANDING)
             {
-                // Fish physically rises out of water proportional to visualRisePct (0% -> 100%)!
                 float rise = (state == ST_LANDING) ? 115f : visualRisePct;
-                int fishSwayX = (int)(System.Math.Sin(tickCount * (fishThrashing ? 0.65 : 0.25)) * (fishThrashing ? 10.0 : 5.0));
-                int fishCx = px + 148 + fishSwayX + sx;
-                int waterSurfaceY = py + 94;
-                // 0% => py+100 (deep in waves), 100% => py+48 (soaring above water!)
-                int fishCy = (int)(py + 100 - (rise / 100f) * 52f) + sy;
+                int fishSwayX = (int)(System.Math.Sin(tickCount * (fishThrashing ? 0.65 : 0.25)) * (fishThrashing ? 11.0 : 5.0));
+                int fishCx = px + 186 + fishSwayX + sx;
+                int waterSurfaceY = py + 116;
+                int fishCy = (int)(py + 120 - (rise / 100f) * 62f) + sy;
 
-                // Ki Aura behind rising fish when Ki is full or bursting
                 if ((kiCharge >= 100f || kiVfxFrames > 0 || stunFrames > 0) && imgKiAura != null)
-                {
                     g.drawImage(imgKiAura, fishCx - 26, fishCy - 26);
-                }
 
-                // Taut / vibrating fishing line from exact bent rod tip to fish's mouth!
                 int lineCol = (tension > 68f) ? 0xFF3838 : (kiVfxFrames > 0 ? 0x00F0FF : 0xFFF200);
-                int lineSag = isHoldingNow ? 0 : 6;
-                drawCurvedLine(g, tipX, tipY, fishCx + 14, fishCy, lineSag, lineCol);
+                drawCurvedLine(g, tipX, tipY, fishCx + 14, fishCy, isHoldingNow ? 0 : 7, lineCol);
 
-                // Animated 2-frame wiggling Fish Sprite
                 int fTier = System.Math.Max(0, System.Math.Min(3, curFishTier));
                 int fAnim = (stunFrames > 0) ? 0 : ((tickCount / (fishThrashing ? 2 : 5)) % 2);
                 Image fImg = imgFishAnim[fTier, fAnim];
                 if (fImg != null)
-                {
                     g.drawImage(fImg, fishCx - fImg.getWidth() / 2, fishCy - fImg.getHeight() / 2);
-                }
 
-                // Water splash burst right at the waterline beneath the rising fish!
                 if (splashFrames > 0 || (rise > 15f && rise < 85f))
                 {
                     Image sp = imgSplash[(tickCount / 3) % 2];
                     if (sp != null) g.drawImage(sp, fishCx - 22, waterSurfaceY - 12);
                 }
 
-                // Animated bent Dragon Rod on right
                 if (imgRod[rodFrame] != null) g.drawImage(imgRod[rodFrame], rodX, rodY);
 
-                // Ki Energy Blast Beam across ocean when triggered!
                 if (kiVfxFrames > 0 && imgKiBeam != null)
-                {
-                    g.drawImage(imgKiBeam, px + 70, fishCy - 16);
-                }
+                    g.drawImage(imgKiBeam, px + 96, fishCy - 16);
 
-                // Floating Rise % Tag right above fish so player sees exact height %!
                 if (state == ST_REELING)
                 {
-                    string pctLabel = (int)progress + "%";
-                    mFont.tahoma_7b_yellow.drawString(g, pctLabel, fishCx, fishCy - 18, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, (int)progress + "%", fishCx, fishCy - 20, mFont.CENTER);
 
-                    // Pop-up KI BURST button when Ki == 100%
                     if (kiCharge >= 100f)
-                    {
-                        ZeusUI.DrawBtn(g, imgBtnKi, px + pw / 2 - 41, py + 24, 82, 20, "BỘC PHÁ KI!");
-                    }
+                        ZeusUI.DrawBtn(g, imgBtnKi, px + pw / 2 - 52, py + 34, 104, 22, "BỘC PHÁ KI!");
 
-                    // Compact Mini-Game Track along lower waterline (py+102) so it never covers the fish!
-                    int barX = px + 46;
-                    int barY = py + 101;
-                    int barW = 200;
-                    int barH = 12;
+                    // Mini-game track neatly along bottom waterline (py + 126)
+                    int barX = px + 52;
+                    int barY = py + 125;
+                    int barW = 248;
+                    int barH = 14;
 
-                    g.setColor(0x0D1B2A);
-                    g.fillRect(barX, barY, barW, barH);
+                    g.setColor(0x0D1B2A); g.fillRect(barX, barY, barW, barH);
                     g.setColor(stunFrames > 0 ? 0x00E5FF : (fishThrashing ? 0xFF4757 : 0xF1C40F));
                     g.drawRect(barX, barY, barW, barH);
 
-                    // Green Hook Zone
                     int gzW = (int)(barWidth * barW / 100f);
                     int gzX = barX + (int)((barPos - barWidth * 0.5f) * barW / 100f);
                     bool inside = System.Math.Abs(fishPos - barPos) <= barWidth * 0.5f + 2.5f;
@@ -914,76 +883,71 @@ namespace Game1
                     g.setColor(0xA9DFBF);
                     g.drawRect(gzX, barY + 1, gzW, barH - 2);
 
-                    // Fish target marker on track
                     int fMarkX = barX + (int)(fishPos * barW / 100f);
                     g.setColor(fTier >= 3 ? 0xFFE600 : 0xFFFFFF);
                     g.fillRect(fMarkX - 3, barY + 2, 6, barH - 4);
 
-                    // Compact Ki & Tension mini-bars directly below track (py+116)
-                    int kW = 96;
-                    g.setColor(0x111A28); g.fillRect(barX, py + 115, kW, 6);
+                    // Ki & Tension bars cleanly below track (py + 142)
+                    int kW = 118;
+                    g.setColor(0x111A28); g.fillRect(barX, py + 142, kW, 7);
                     g.setColor(kiCharge >= 100f ? 0xFFF200 : 0x00D2FF);
-                    g.fillRect(barX + 1, py + 116, (int)((kW - 2) * System.Math.Min(100f, kiCharge) / 100f), 4);
+                    g.fillRect(barX + 1, py + 143, (int)((kW - 2) * System.Math.Min(100f, kiCharge) / 100f), 5);
 
                     int tX = barX + barW - kW;
-                    g.setColor(0x111A28); g.fillRect(tX, py + 115, kW, 6);
+                    g.setColor(0x111A28); g.fillRect(tX, py + 142, kW, 7);
                     g.setColor(tension > 68f ? 0xFF2E2E : 0xF39C12);
-                    g.fillRect(tX + 1, py + 116, (int)((kW - 2) * System.Math.Min(100f, tension) / 100f), 4);
+                    g.fillRect(tX + 1, py + 143, (int)((kW - 2) * System.Math.Min(100f, tension) / 100f), 5);
                 }
             }
             else if (state == ST_RESULT)
             {
                 if (imgRod[0] != null) g.drawImage(imgRod[0], rodX, rodY);
-                int rx = px + 44, ry = py + 41, rw = 272, rh = 76;
-                g.setColor(0x0D1525);
-                g.fillRect(rx, ry, rw, rh);
-                g.setColor(resCode == 2 ? 0xF1C40F : 0xE74C3C);
-                g.drawRect(rx, ry, rw, rh);
+                int rx = px + 54, ry = py + 56, rw = 332, rh = 88;
+                ZeusUI.DrawHudBox(g, rx, ry, rw, rh, resCode == 2 ? 0xF1C40F : 0xE74C3C);
 
                 if (resCode == 2)
                 {
                     if (resFishIcon > 0)
-                        SmallImage.drawSmallImage(g, resFishIcon, rx + 26, ry + 38, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        SmallImage.drawSmallImage(g, resFishIcon, rx + 30, ry + 44, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                     else
                     {
                         Image fi = imgFishAnim[System.Math.Max(0, System.Math.Min(3, resFishTier)), 0];
-                        if (fi != null) g.drawImage(fi, rx + 8, ry + 26);
+                        if (fi != null) g.drawImage(fi, rx + 12, ry + 32);
                     }
-                    mFont.tahoma_7b_yellow.drawString(g, resFishName, rx + 50, ry + 7, mFont.LEFT);
+                    mFont.tahoma_7b_yellow.drawString(g, resFishName, rx + 58, ry + 10, mFont.LEFT);
                     string mutStr = resMutationTiers > 0 ? (" [ĐB x" + resMutationTiers + "]") : "";
                     string wStr = NinjaUtil.getMoneys(resWeight) + " KG" + mutStr + (resBonusPct > 0 ? (" (+" + resBonusPct + "%)") : "");
-                    mFont.tahoma_7b_white.drawString(g, wStr, rx + 50, ry + 21, mFont.LEFT);
+                    mFont.tahoma_7b_white.drawString(g, wStr, rx + 58, ry + 26, mFont.LEFT);
                     if (resNewRecord)
-                        mFont.tahoma_7b_red.drawString(g, "★ KỶ LỤC CÁ NẶNG NHẤT MỚI! ★", rx + 50, ry + 35, mFont.LEFT);
+                        mFont.tahoma_7b_red.drawString(g, "★ KỶ LỤC CÁ NẶNG NHẤT MỚI! ★", rx + 58, ry + 42, mFont.LEFT);
                     else
-                        mFont.tahoma_7_white.drawString(g, "Chuỗi Combo hiện tại: x" + comboStreak, rx + 50, ry + 35, mFont.LEFT);
+                        mFont.tahoma_7_white.drawString(g, "Chuỗi Combo hiện tại: x" + comboStreak, rx + 58, ry + 42, mFont.LEFT);
 
                     if (resGotChest)
                     {
-                        if (imgChest != null) g.drawImage(imgChest, rx + rw - 42, ry + 20);
-                        mFont.tahoma_7b_yellow.drawString(g, "RƯƠNG VỰC SÂU: " + resChestText, rx + 50, ry + 51, mFont.LEFT);
+                        if (imgChest != null) g.drawImage(imgChest, rx + rw - 44, ry + 24);
+                        mFont.tahoma_7b_yellow.drawString(g, "RƯƠNG VỰC SÂU: " + resChestText, rx + 58, ry + 60, mFont.LEFT);
                     }
                     else
                     {
-                        mFont.tahoma_7_white.drawString(g, autoMode ? "Auto sẽ tự thả cần tiếp..." : "Bấm CÂU TIẾP bên dưới!", rx + 50, ry + 51, mFont.LEFT);
+                        mFont.tahoma_7_white.drawString(g, autoMode ? "Auto sẽ tự thả cần tiếp..." : "Bấm CÂU TIẾP bên dưới!", rx + 58, ry + 60, mFont.LEFT);
                     }
                 }
                 else
                 {
-                    mFont.tahoma_7b_red.drawString(g, resCode == 1 ? "CÁ RỒNG GIẬT GÃY CẦN!" : "CÁ ĐÃ TUỘT MẤT!", rx + rw / 2, ry + 12, mFont.CENTER);
-                    string[] lines = mFont.tahoma_7_white.splitFontArray(resMessage, rw - 20);
+                    mFont.tahoma_7b_red.drawString(g, resCode == 1 ? "CÁ RỒNG GIẬT GÃY CẦN!" : "CÁ ĐÃ TUỘT MẤT!", rx + rw / 2, ry + 14, mFont.CENTER);
+                    string[] lines = mFont.tahoma_7_white.splitFontArray(resMessage, rw - 24);
                     for (int i = 0; i < lines.Length && i < 3; i++)
-                        mFont.tahoma_7_white.drawString(g, lines[i], rx + rw / 2, ry + 30 + i * 13, mFont.CENTER);
+                        mFont.tahoma_7_white.drawString(g, lines[i], rx + rw / 2, ry + 34 + i * 14, mFont.CENTER);
                 }
             }
 
-            // ===== RENDER LIVE WATER DROPLETS & KI SPARK PARTICLES =====
             for (int i = 0; i < particles.Length; i++)
             {
                 FxParticle p = particles[i];
                 if (!p.active) continue;
                 g.setColor(p.color);
-                g.fillRect(px + (int)p.x, py + (int)p.y, p.size, p.size);
+                g.fillRect(px + (int)(p.x * 1.22f), py + (int)(p.y * 1.22f), p.size, p.size);
             }
 
             paintBottomConsole(g, px, py, pw, ph);
@@ -991,63 +955,64 @@ namespace Game1
 
         private void paintUpgradeOverlay(mGraphics g, int px, int py, int pw, int ph)
         {
-            int ox = px + 40, oy = py + 41, ow = pw - 80, oh = 79;
-            g.setColor(0x0B1526); g.fillRect(ox, oy, ow, oh);
-            g.setColor(0xF39C12); g.drawRect(ox, oy, ow, oh);
+            int ox = px + 46, oy = py + 54, ow = pw - 92, oh = 96;
+            ZeusUI.DrawHudBox(g, ox, oy, ow, oh, 0xF39C12);
 
             RodInfo r = CurRod();
-            mFont.tahoma_7b_yellow.drawString(g, "NÂNG CẤP CẦN CÂU VẠN CÂN", px + pw / 2, oy + 5, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "NÂNG CẤP CẦN CÂU VẠN CÂN", px + pw / 2, oy + 7, mFont.CENTER);
             if (r == null)
             {
-                mFont.tahoma_7_white.drawString(g, "Bạn chưa có Cần Câu VIP trong hành trang!", px + pw / 2, oy + 34, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Bạn chưa có Cần Câu VIP trong hành trang!", px + pw / 2, oy + 42, mFont.CENTER);
                 return;
             }
-            mFont.tahoma_7_white.drawString(g, r.name + " | Bền: " + r.durability + "/" + r.maxDurability + " | Dẻo: " + r.antiBreak + "%/" + r.maxAntiBreak + "%", px + pw / 2, oy + 19, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Xu Vàng: " + NinjaUtil.getMoneys(xuVangCount) + "  |  NL Zeus: " + NinjaUtil.getMoneys(nlZeusCount), px + pw / 2, oy + 32, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, r.name + "  |  Bền: " + r.durability + "/" + r.maxDurability + "  |  Dẻo: " + r.antiBreak + "%/" + r.maxAntiBreak + "%", px + pw / 2, oy + 24, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Xu Vàng: " + NinjaUtil.getMoneys(xuVangCount) + "   |   NL Zeus: " + NinjaUtil.getMoneys(nlZeusCount), px + pw / 2, oy + 40, mFont.CENTER);
 
             string durBtn = (r.durability >= r.maxDurability) ? "BỀN: TỐI ĐA" : "+100 BỀN (5k Xu)";
             string antiBtn = (r.antiBreak >= r.maxAntiBreak) ? "DẺO: TỐI ĐA" : "+10% DẺO (100k)";
-            ZeusUI.DrawBtn(g, imgBtnCast, ox + 16, oy + 48, 92, 22, durBtn);
-            ZeusUI.DrawBtn(g, imgBtnPull, ox + ow - 108, oy + 48, 92, 22, antiBtn);
+            ZeusUI.DrawBtn(g, imgBtnCast, ox + 26, oy + 62, 112, 24, durBtn);
+            ZeusUI.DrawBtn(g, imgBtnPull, ox + ow - 138, oy + 62, 112, 24, antiBtn);
         }
 
         private void paintTopOverlay(mGraphics g, int px, int py, int pw, int ph)
         {
-            int ox = px + 40, oy = py + 41, ow = pw - 80, oh = 79;
-            g.setColor(0x0B1526); g.fillRect(ox, oy, ow, oh);
-            g.setColor(0xF1C40F); g.drawRect(ox, oy, ow, oh);
+            int ox = px + 46, oy = py + 54, ow = pw - 92, oh = 96;
+            ZeusUI.DrawHudBox(g, ox, oy, ow, oh, 0xF1C40F);
 
             string[] tNames = new string[] { "Tổng KG", "Cá Rồng", "Cá Nặng" };
             for (int i = 0; i < 3; i++)
             {
-                int tx = ox + 10 + i * 88;
+                int tx = ox + 14 + i * 108;
                 g.setColor(topTab == i ? 0xD35400 : 0x1E2D45);
-                g.fillRect(tx, oy + 4, 82, 14);
+                g.fillRect(tx, oy + 6, 100, 18);
                 g.setColor(0xF1C40F);
-                g.drawRect(tx, oy + 4, 82, 14);
-                mFont.tahoma_7_white.drawString(g, tNames[i], tx + 41, oy + 6, mFont.CENTER);
+                g.drawRect(tx, oy + 6, 100, 18);
+                mFont.tahoma_7b_white.drawString(g, tNames[i], tx + 50, oy + 10, mFont.CENTER);
             }
             if (topList.Count == 0)
             {
-                mFont.tahoma_7_white.drawString(g, "Chưa có dữ liệu bảng xếp hạng.", px + pw / 2, oy + 40, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Chưa có dữ liệu bảng xếp hạng.", px + pw / 2, oy + 48, mFont.CENTER);
                 return;
             }
             for (int i = 0; i < topList.Count && i < 4; i++)
             {
                 TopEntry e = topList[i];
                 string unit = topTab == 1 ? " con" : " KG";
-                mFont.tahoma_7_white.drawString(g, "#" + (i + 1) + " " + e.name, ox + 12, oy + 22 + i * 13, mFont.LEFT);
-                mFont.tahoma_7b_yellow.drawString(g, NinjaUtil.getMoneys(e.value) + unit, ox + ow - 12, oy + 22 + i * 13, mFont.RIGHT);
+                mFont.tahoma_7_white.drawString(g, "#" + (i + 1) + " " + e.name, ox + 16, oy + 30 + i * 15, mFont.LEFT);
+                mFont.tahoma_7b_yellow.drawString(g, NinjaUtil.getMoneys(e.value) + unit, ox + ow - 16, oy + 30 + i * 15, mFont.RIGHT);
             }
         }
 
         private void paintBottomConsole(mGraphics g, int px, int py, int pw, int ph)
         {
             RodInfo r = CurRod();
+            // 3 crisp, separated HUD cards inside the clean bottom deck (y = py+164 .. py+229)
+            // Left Card: Rod & Bait (px+40 .. px+164)
+            ZeusUI.DrawHudBox(g, px + 40, py + 164, 124, 65, 0x4A698A);
             if (r != null && r.icon > 0)
-                SmallImage.drawSmallImage(g, r.icon, px + 51, py + 150, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                SmallImage.drawSmallImage(g, r.icon, px + 60, py + 184, 0, mGraphics.VCENTER | mGraphics.HCENTER);
             if (rods.Count > 1)
-                ZeusUI.DrawBtn(g, imgBtnSwitch, px + 29, py + 168, 44, 13, "ĐỔI CẦN");
+                ZeusUI.DrawBtn(g, imgBtnSwitch, px + 44, py + 206, 56, 18, "ĐỔI CẦN");
 
             int dur = r != null ? r.durability : 0;
             int mDur = r != null ? r.maxDurability : 500;
@@ -1055,42 +1020,44 @@ namespace Game1
             int mAnti = r != null ? r.maxAntiBreak : 20;
             int need = r != null ? r.baitNeed : 1;
             int curBaitCnt = selectedBaitId == 1933 ? baitMaCount : baitThanCount;
-            mFont.tahoma_7_white.drawString(g, dur + "/" + mDur + " | " + anti + "/" + mAnti + "%", px + 76, py + 140, mFont.LEFT);
-            mFont.tahoma_7_white.drawString(g, "Mồi:" + curBaitCnt + "/" + need, px + 76, py + 153, mFont.LEFT);
-
+            mFont.tahoma_7_white.drawString(g, dur + "/" + mDur + " | " + anti + "%", px + 82, py + 169, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Mồi: " + curBaitCnt + "/" + need, px + 82, py + 183, mFont.LEFT);
             ZeusUI.DrawBtn(g, selectedBaitId == 1933 ? imgBtnBaitMa : imgBtnBaitThan,
-                    px + 75, py + 168, 54, 14, selectedBaitId == 1933 ? "MỒI MA" : "MỒI THẦN");
+                    px + 84, py + 206, 74, 18, selectedBaitId == 1933 ? "MỒI MA" : "MỒI THẦN");
 
+            // Center Card: Status + Main Button + Auto (px+168 .. px+296)
+            ZeusUI.DrawHudBox(g, px + 168, py + 164, 128, 65, 0xD4AF37);
             string shortBanner = statusBanner ?? "";
-            if (shortBanner.Length > 26) shortBanner = shortBanner.Substring(0, 26) + "..";
-            mFont.tahoma_7_white.drawString(g, shortBanner, px + pw / 2, py + 132, mFont.CENTER);
+            if (shortBanner.Length > 24) shortBanner = shortBanner.Substring(0, 24) + "..";
+            mFont.tahoma_7_white.drawString(g, shortBanner, px + 232, py + 167, mFont.CENTER);
 
-            int btnX = px + pw / 2 - 46;
-            int btnY = py + 149;
+            int btnX = px + 176;
+            int btnY = py + 181;
             string btnLabel = "THẢ CẦN";
             Image btnImg = imgBtnCast;
             if (state == ST_CASTING || state == ST_WAITING) { btnLabel = "CHỜ CÁ..."; btnImg = imgBtnCast; }
             else if (state == ST_BITE) { btnLabel = "GIẬT CẦN!"; btnImg = imgBtnPull; }
             else if (state == ST_REELING || state == ST_LANDING) { btnLabel = "GIỮ KÉO!"; btnImg = imgBtnPull; }
             else if (state == ST_RESULT) { btnLabel = "CÂU TIẾP"; btnImg = imgBtnCast; }
-            ZeusUI.DrawBtn(g, btnImg, btnX, btnY, 92, 22, btnLabel);
+            ZeusUI.DrawBtn(g, btnImg, btnX, btnY, 112, 24, btnLabel);
+            ZeusUI.DrawBtn(g, autoMode ? imgBtnAutoOn : imgBtnAuto, px + 198, py + 208, 68, 18, autoMode ? "AUTO:ON" : "AUTO");
 
-            ZeusUI.DrawBtn(g, autoMode ? imgBtnAutoOn : imgBtnAuto, px + pw / 2 - 22, py + 175, 44, 14, autoMode ? "AUTO:ON" : "AUTO");
-
-            mFont.tahoma_7b_yellow.drawString(g, "Max:" + NinjaUtil.getMoneys(maxFishWeight), px + 266, py + 141, mFont.LEFT);
-            mFont.tahoma_7_white.drawString(g, "Tổng:" + NinjaUtil.getMoneys(tongCanNang), px + 266, py + 156, mFont.LEFT);
-            mFont.tahoma_7_white.drawString(g, "Rồng: " + soLanCaRong, px + 266, py + 170, mFont.LEFT);
+            // Right Card: Records (px+300 .. px+400)
+            ZeusUI.DrawHudBox(g, px + 300, py + 164, 100, 65, 0x4A698A);
+            mFont.tahoma_7b_yellow.drawString(g, "Max: " + NinjaUtil.getMoneys(maxFishWeight), px + 308, py + 171, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Tổng: " + NinjaUtil.getMoneys(tongCanNang), px + 308, py + 189, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Cá Rồng: " + soLanCaRong, px + 308, py + 207, mFont.LEFT);
         }
 
         public override void updateKey()
         {
             if (!GameCanvas.isPointerJustRelease) return;
 
-            int pw = 360, ph = 202;
+            int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
-            if (GameCanvas.isPointerHoldIn(px + pw - 26, py, 28, 28))
+            if (GameCanvas.isPointerHoldIn(px + pw - 34, py + 4, 32, 32))
             {
                 GameCanvas.isPointerJustRelease = false;
                 autoMode = false;
@@ -1101,7 +1068,7 @@ namespace Game1
                 return;
             }
 
-            if (GameCanvas.isPointerHoldIn(px + pw - 134, py + 24, 44, 16))
+            if (GameCanvas.isPointerHoldIn(px + pw - 176, py + 32, 56, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 if (viewMode == MODE_TOP) viewMode = MODE_FISH;
@@ -1109,7 +1076,7 @@ namespace Game1
                 return;
             }
 
-            if (GameCanvas.isPointerHoldIn(px + pw - 86, py + 24, 56, 16))
+            if (GameCanvas.isPointerHoldIn(px + pw - 114, py + 32, 74, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 if (viewMode == MODE_UPGRADE) viewMode = MODE_FISH;
@@ -1119,15 +1086,15 @@ namespace Game1
 
             if (viewMode == MODE_UPGRADE)
             {
-                int ox = px + 40, oy = py + 41, ow = pw - 80;
+                int ox = px + 46, oy = py + 54, ow = pw - 92;
                 RodInfo r = CurRod();
-                if (r != null && GameCanvas.isPointerHoldIn(ox + 16, oy + 48, 92, 24))
+                if (r != null && GameCanvas.isPointerHoldIn(ox + 26, oy + 62, 112, 26))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     sendUpgrade((short)r.id, 0);
                     return;
                 }
-                if (r != null && GameCanvas.isPointerHoldIn(ox + ow - 108, oy + 48, 92, 24))
+                if (r != null && GameCanvas.isPointerHoldIn(ox + ow - 138, oy + 62, 112, 26))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     sendUpgrade((short)r.id, 1);
@@ -1137,10 +1104,10 @@ namespace Game1
 
             if (viewMode == MODE_TOP)
             {
-                int ox = px + 40, oy = py + 41;
+                int ox = px + 46, oy = py + 54;
                 for (int i = 0; i < 3; i++)
                 {
-                    if (GameCanvas.isPointerHoldIn(ox + 10 + i * 88, oy + 4, 82, 16))
+                    if (GameCanvas.isPointerHoldIn(ox + 14 + i * 108, oy + 6, 100, 20))
                     {
                         GameCanvas.isPointerJustRelease = false;
                         topTab = i;
@@ -1150,31 +1117,31 @@ namespace Game1
                 }
             }
 
-            if (rods.Count > 1 && state == ST_IDLE && GameCanvas.isPointerHoldIn(px + 29, py + 168, 44, 15))
+            if (rods.Count > 1 && state == ST_IDLE && GameCanvas.isPointerHoldIn(px + 44, py + 206, 56, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 selRodIdx = (selRodIdx + 1) % rods.Count;
-                statusBanner = "Đã đổi sang: " + CurRod().name;
+                statusBanner = "Đổi sang: " + CurRod().name;
                 return;
             }
 
-            if ((state == ST_IDLE || state == ST_RESULT) && GameCanvas.isPointerHoldIn(px + 75, py + 168, 54, 16))
+            if ((state == ST_IDLE || state == ST_RESULT) && GameCanvas.isPointerHoldIn(px + 84, py + 206, 74, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 selectedBaitId = (selectedBaitId == 1932) ? 1933 : 1932;
-                statusBanner = selectedBaitId == 1932 ? "Chọn Mồi Thần (+15% KG)" : "Chọn Mồi Ma (+Cá Hiếm/Rồng)";
+                statusBanner = selectedBaitId == 1932 ? "Mồi Thần (+15% KG)" : "Mồi Ma (+Cá Hiếm/Rồng)";
                 return;
             }
 
             if (viewMode == MODE_FISH && state == ST_REELING && kiCharge >= 100f
-                && GameCanvas.isPointerHoldIn(px + pw / 2 - 41, py + 24, 82, 22))
+                && GameCanvas.isPointerHoldIn(px + pw / 2 - 52, py + 34, 104, 24))
             {
                 GameCanvas.isPointerJustRelease = false;
                 triggerKiBurst();
                 return;
             }
 
-            if (GameCanvas.isPointerHoldIn(px + pw / 2 - 22, py + 175, 44, 16))
+            if (GameCanvas.isPointerHoldIn(px + 198, py + 208, 68, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 autoMode = !autoMode;
@@ -1186,10 +1153,8 @@ namespace Game1
                 return;
             }
 
-            int btnX = px + pw / 2 - 46;
-            int btnY = py + 149;
-            if (GameCanvas.isPointerHoldIn(btnX, btnY, 92, 24)
-                || (viewMode == MODE_FISH && state == ST_BITE && GameCanvas.isPointerHoldIn(px + 20, py + 40, pw - 40, 90)))
+            if (GameCanvas.isPointerHoldIn(px + 176, py + 181, 112, 26)
+                || (viewMode == MODE_FISH && state == ST_BITE && GameCanvas.isPointerHoldIn(px + 34, py + 50, pw - 68, 105)))
             {
                 GameCanvas.isPointerJustRelease = false;
                 viewMode = MODE_FISH;
@@ -1205,7 +1170,7 @@ namespace Game1
                 {
                     sendSimple(3);
                     state = ST_IDLE;
-                    statusBanner = "Đã thu cần. Bấm THẢ CẦN để câu lại!";
+                    statusBanner = "Đã thu cần. Bấm THẢ CẦN!";
                 }
                 return;
             }

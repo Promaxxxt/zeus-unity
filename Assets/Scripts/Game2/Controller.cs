@@ -2041,7 +2041,7 @@ namespace Game2
                             }
                             if (b26 == 2)
                             {
-                                sbyte b27 = msg.reader().readByte();
+                                int b27 = msg.reader().readUnsignedByte();
                                 int quantity = msg.reader().readInt();
                                 int quantity2 = Char.myCharz().arrItemBag[b27].quantity;
                                 Char.myCharz().arrItemBag[b27].quantity = quantity;
@@ -2114,7 +2114,7 @@ namespace Game2
                             }
                             if (b69 == 2)
                             {
-                                sbyte b71 = msg.reader().readByte();
+                                int b71 = msg.reader().readUnsignedByte();
                                 int quantity3 = msg.reader().readInt();
                                 Char.myCharz().arrItemBox[b71].quantity = quantity3;
                                 if (Char.myCharz().arrItemBox[b71].quantity == 0)

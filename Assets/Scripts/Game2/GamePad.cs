@@ -75,14 +75,14 @@ namespace Game2
 			{
 				xZone = 0;
 				wZone = GameCanvas.hw;
-				yZone = GameCanvas.hh >> 1;
+				yZone = GameCanvas.h - 110;
 				hZone = GameCanvas.h - 80;
 			}
 			else
 			{
 				xZone = 0;
-				wZone = GameCanvas.hw / 4 * 3 - 20;
-				yZone = GameCanvas.hh >> 1;
+				wZone = System.Math.Min(110, GameCanvas.hw / 2);
+				yZone = GameCanvas.h - 110;
 				hZone = GameCanvas.h;
 			}
 		}
@@ -99,6 +99,8 @@ namespace Game2
 				{
 					xTemp = GameCanvas.pxFirst;
 					yTemp = GameCanvas.pyFirst;
+					if (BagVip.IconChucNang.gI().isChucNangShow()) return;
+					if (GameScr.xS != null && GameScr.xS.Length > 0 && xTemp >= GameScr.xS[0] - 10) return;
 					if (xTemp < xZone || xTemp > wZone || yTemp < yZone || yTemp > hZone)
 					{
 						return;
