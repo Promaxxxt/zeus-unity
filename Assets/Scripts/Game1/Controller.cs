@@ -1908,7 +1908,7 @@ namespace Game1
                             }
                             break;
                         }
-                    case 106:
+                    case 104: ZeusBangTinScr.onMessage(msg); break; case 111: ZeusTaiXiuScr.onMessage(msg); break; case 106:
                         {
                             int status = msg.reader().readByte();
                             if (status == 0)
@@ -5520,7 +5520,7 @@ namespace Game1
                 {
                     ServerListScreen.linkDefault = text;
                 }
-                ServerListScreen.getServerList(ServerListScreen.linkDefault);
+                // keep local linkDefault
                 try
                 {
                     sbyte b2 = msg.reader().readByte();

@@ -601,7 +601,7 @@ namespace Game2
 
 		public static void loadIP()
 		{
-			sbyte[] array = Rms.loadRMS("NRlink2");
+			sbyte[] array = null;
 			if (array == null)
 			{
 				getServerList(linkDefault);

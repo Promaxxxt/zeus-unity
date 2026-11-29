@@ -1036,7 +1036,7 @@ namespace Game3
             myVector.addElement(new Command("xMap", 999802));
             myVector.addElement(new Command("Tàn Sát Quái", 999921));
             myVector.addElement(new Command("Tốc Độ Game: " + Time.timeScale, 999910));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
 
         }
 
@@ -1047,7 +1047,7 @@ namespace Game3
             myVector.addElement(new Command("Tốc Độ 2", 999913));
             myVector.addElement(new Command("Tốc Độ 3", 999914));
             myVector.addElement(new Command("Tốc Độ 4", 999915));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         public static void menumod5()
@@ -1057,7 +1057,7 @@ namespace Game3
             myVector.addElement(new Command("Né siêu quái\n" + (Pk9rPickMob.IsNeSieuQuai ? "[Bật] " : "[Tắt]"), 800001));
             myVector.addElement(new Command("Dịch chuyển quái\n" + (VuDang.dichChuyenPem ? "[Bật] " : "[Tắt]"), 800002));
             myVector.addElement(new Command("Vượt địa hình\n" + (Pk9rPickMob.IsVuotDiaHinh ? "[Bật] " : "[Tắt]"), 800003));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         public static void menuMacdo()
@@ -1065,7 +1065,7 @@ namespace Game3
             MyVector myVector = new MyVector();
             myVector.addElement(new Command("Mặc set 1", 999901));
             myVector.addElement(new Command("Mặc set 2", 999902));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         private static void AutoHoiSinh()
@@ -2140,7 +2140,7 @@ namespace Game3
             myVector.addElement(cmdTiemnang);
             myVector.addElement(cmdInfo);
             myVector.addElement(cmdtrangbi);
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         public void doMenusynthesis()
@@ -2149,7 +2149,7 @@ namespace Game3
             myVector.addElement(new Command(mResources.SYNTHESIS[0], 110002));
             myVector.addElement(new Command(mResources.SYNTHESIS[1], 1100032));
             myVector.addElement(new Command(mResources.SYNTHESIS[2], 1100033));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         public static void loadCamera(bool fullmScreen, int cx, int cy)
@@ -3322,7 +3322,7 @@ namespace Game3
                                 MyVector myVector = new MyVector();
                                 myVector.addElement(new Command("Mặc set 1", 999901));
                                 myVector.addElement(new Command("Mặc set 2", 999902));
-                                GameCanvas.menu.startAt(myVector, 3);
+                                myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
                             }
                         }
                         else if (!GameCanvas.isMoveNumberPad)
@@ -7452,7 +7452,7 @@ namespace Game3
             myVector.addElement(new Command(mResources.DIES[1], 110381));
             myVector.addElement(new Command(mResources.DIES[2], 110382));
             myVector.addElement(new Command(mResources.DIES[3], 110383));
-            GameCanvas.menu.startAt(myVector, 3);
+            myVector.addElement(new Command("Bảng Tin", 999930)); myVector.addElement(new Command("Tài Xỉu", 999931)); GameCanvas.menu.startAt(myVector, 3);
         }
 
         public void startYesNoPopUp(string info, Command cmdYes, Command cmdNo)
@@ -7570,7 +7570,7 @@ namespace Game3
                 //        GameScr.menuMacdo();
                 //        break;
                 //    }
-                case 999910:
+                case 999930: ZeusBangTinScr.open(); break; case 999931: ZeusTaiXiuScr.open(); break; case 999910:
                     {
                         GameScr.menumod4();
                         break;

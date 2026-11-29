@@ -174,7 +174,7 @@ namespace Game3
 				checkInput();
 				Session_ME.update();
 				Session_ME2.update();
-				if (TabManagement.tab == TabType.Tab3 && Event.current.type.Equals(EventType.Repaint) && paintCount <= updateCount)
+				if (TabManagement.tab == TabType.Tab3 && Event.current.type.Equals(EventType.Repaint))
 				{
 					GameMidlet.gameCanvas.paint(g);
 					paintCount++;
