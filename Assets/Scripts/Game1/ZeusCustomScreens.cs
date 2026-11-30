@@ -5,7 +5,7 @@ namespace Game1
 {
     public static class ZeusUI
     {
-        public static Image bgBangTin, bgTaiXiu, bgRuong, bgKhamNgoc, bgPTN, bgDragon2Col, bgDragon1Col, bgDragonKhamNgoc, imgRadarEmpty;
+        public static Image bgBangTin, bgTaiXiu, bgRuong, bgKhamNgoc, bgPTN, bgDragon2Col, bgDragon1Col, bgDragonKhamNgoc, bgDragonTaiXiu, bgDragonPtn, imgRadarEmpty;
         public static Image btnGold, btnRed, btnBlue, btnGreen, btnPurple, btnClose, btnTab, btnTabSel, diceSlot;
         private static bool loaded;
 
@@ -31,6 +31,8 @@ namespace Game1
             bgDragon1Col = GameCanvas.loadImage("/ZeusUI/zeus_dragon_1col.png");
             imgRadarEmpty = GameCanvas.loadImage("/ZeusUI/zeus_radar_empty.png");
             bgDragonKhamNgoc = GameCanvas.loadImage("/ZeusUI/zeus_dragon_khamngoc.png");
+            bgDragonTaiXiu = GameCanvas.loadImage("/ZeusUI/zeus_dragon_taixiu.png");
+            bgDragonPtn = GameCanvas.loadImage("/ZeusUI/zeus_dragon_ptn.png");
         }
 
         public static void DrawPanelBg(mGraphics g, Image bg, int px, int py, int pw, int ph)
@@ -88,16 +90,16 @@ namespace Game1
         public static void DrawDragonBtn(mGraphics g, int x, int y, int w, int h, int style, string label)
         {
             // style: 0=Cream, 1=Crimson, 2=Emerald, 3=Slate
-            int border = (style == 1) ? 0xF0B43A : ((style == 2) ? 0xD9B24C : ((style == 3) ? 0x607880 : 0xC99945));
-            int fill = (style == 1) ? 0xBD2816 : ((style == 2) ? 0x1E825E : ((style == 3) ? 0x3A4C52 : 0xF5E4C2));
-            int top = (style == 1) ? 0xE04128 : ((style == 2) ? 0x2FA87C : ((style == 3) ? 0x526970 : 0xFFF7E4));
-            int bot = (style == 1) ? 0x8F1A0D : ((style == 2) ? 0x145E43 : ((style == 3) ? 0x263438 : 0xD8BE8E));
+            int border = (style == 1) ? 0xF0B43A : ((style == 2) ? 0xD9B24C : ((style == 3) ? 0x607880 : ((style == 4) ? 0xD98218 : 0xC99945)));
+            int fill = (style == 1) ? 0xBD2816 : ((style == 2) ? 0x1E825E : ((style == 3) ? 0x3A4C52 : ((style == 4) ? 0xF4B731 : 0xF5E4C2)));
+            int top = (style == 1) ? 0xE04128 : ((style == 2) ? 0x2FA87C : ((style == 3) ? 0x526970 : ((style == 4) ? 0xFFE27A : 0xFFF7E4)));
+            int bot = (style == 1) ? 0x8F1A0D : ((style == 2) ? 0x145E43 : ((style == 3) ? 0x263438 : ((style == 4) ? 0xC98314 : 0xD8BE8E)));
             g.setColor(0x1B140C); g.fillRect(x, y, w, h);
             g.setColor(border); g.fillRect(x + 1, y + 1, w - 2, h - 2);
             g.setColor(fill); g.fillRect(x + 2, y + 2, w - 4, h - 4);
             g.setColor(top); g.fillRect(x + 2, y + 2, w - 4, 2);
             g.setColor(bot); g.fillRect(x + 2, y + h - 4, w - 4, 2);
-            mFont f = (style == 0) ? mFont.tahoma_7b_dark : mFont.tahoma_7b_white;
+            mFont f = (style == 0 || style == 4) ? mFont.tahoma_7b_dark : mFont.tahoma_7b_white;
             f.drawString(g, label, x + w / 2, y + (h - 10) / 2, mFont.CENTER);
         }
 
@@ -247,7 +249,9 @@ namespace Game1
 
             int viewY = ry + 31;
             int viewH = rh - 37;
-            string[] lines = mFont.tahoma_7.splitFontArray(cur.info ?? "", rw - 24);
+            string rawInfo = (cur.info ?? "").Replace("\r", "").Trim();
+            while (rawInfo.IndexOf("\n\n") >= 0) rawInfo = rawInfo.Replace("\n\n", "\n");
+            string[] lines = mFont.tahoma_7.splitFontArray(rawInfo, rw - 24);
             int totalH = lines.Length * 13 + 8;
             maxScrollY = System.Math.Max(0, totalH - viewH);
             if (scrollY > maxScrollY) scrollY = maxScrollY;
@@ -364,71 +368,79 @@ namespace Game1
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawPanelBg(g, ZeusUI.bgTaiXiu, px, py, pw, ph);
+
+            if (ZeusUI.bgDragonTaiXiu != null)
+                g.drawImage(ZeusUI.bgDragonTaiXiu, px, py);
+            else
+                ZeusUI.DrawDragonFrame(g, false, px, py, "TÀI XỈU", "NROZEUS");
 
             long curSec = System.Math.Max(0, remainSec - (mSystem.currentTimeMillis() - lastSyncMs) / 1000);
-            mFont.tahoma_7b_yellow.drawString(g, "TÀI XỈU • Phiên #" + soPhien + " • Còn " + curSec + "s", px + pw / 2, py + 44, mFont.CENTER);
+            // Header bar: Title left, Phiên & Còn Xs right
+            mFont.tahoma_7b_dark.drawString(g, "TÀI XỈU  •  NROZEUS", px + 62, py + 17, mFont.LEFT);
+            ZeusUI.DrawDragonBtn(g, px + 252, py + 14, 62, 16, 0, "Phiên #" + soPhien);
+            ZeusUI.DrawDragonBtn(g, px + 318, py + 14, 64, 16, 1, "Còn " + curSec + "s");
 
-            // Dice row centered
+            // 3 Dice boxes centered below KẾT QUẢ ribbon (y = py + 58)
             int cx = px + pw / 2;
-            int dy = py + 62;
+            int dy = py + 58;
             string[] ds = showKQ ? new string[] { "" + xx1, "" + xx2, "" + xx3 } : new string[] { "?", "?", "?" };
             for (int i = 0; i < 3; i++)
             {
                 int dx = cx - 50 + i * 36;
-                ZeusUI.DrawHudBox(g, dx, dy, 28, 28, 0xF1C40F);
-                mFont.tahoma_7b_yellow.drawString(g, ds[i], dx + 14, dy + 9, mFont.CENTER);
+                ZeusUI.DrawParchmentBox(g, dx, dy, 28, 28);
+                mFont.tahoma_7b_dark.drawString(g, ds[i], dx + 14, dy + 9, mFont.CENTER);
             }
             if (showKQ)
             {
                 int sum = xx1 + xx2 + xx3;
-                mFont.tahoma_7b_yellow.drawString(g, sum >= 11 ? ("TÀI (" + sum + ")") : ("XỈU (" + sum + ")"), cx, dy + 32, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 62, 16, sum >= 11 ? 1 : 4, sum >= 11 ? ("TÀI (" + sum + ")") : ("XỈU (" + sum + ")"));
             }
 
-            // Left TÀI card & Right XỈU card
-            int by = py + 106;
-            ZeusUI.DrawHudBox(g, px + 44, by, 166, 76, 0xE74C3C);
-            mFont.tahoma_7b_yellow.drawString(g, "TÀI (11 - 18)", px + 127, by + 6, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Người đặt: " + plTai, px + 127, by + 20, mFont.CENTER);
-            mFont.tahoma_7b_white.drawString(g, NinjaUtil.getMoneys(goldTai), px + 127, by + 33, mFont.CENTER);
-            ZeusUI.DrawBtn(g, ZeusUI.btnRed, px + 71, by + 48, 112, 24, "ĐẶT TÀI");
+            // Left TÀI card interior (already parchment with Shenron dragon!)
+            ZeusUI.DrawDragonBtn(g, px + 102, py + 97, 86, 17, 1, "TÀI (11 - 18)");
+            mFont.tahoma_7b_dark.drawString(g, "Người đặt: " + plTai, px + 118, py + 120, mFont.LEFT);
+            mFont.tahoma_7.drawString(g, "Tổng đặt:", px + 118, py + 132, mFont.LEFT);
+            mFont.tahoma_7b_red.drawString(g, NinjaUtil.getMoneys(goldTai), px + 118, py + 144, mFont.LEFT);
+            ZeusUI.DrawDragonBtn(g, px + 54, py + 159, 134, 24, 1, "ĐẶT TÀI");
 
-            ZeusUI.DrawHudBox(g, px + 230, by, 166, 76, 0x3498DB);
-            mFont.tahoma_7b_yellow.drawString(g, "XỈU (3 - 10)", px + 313, by + 6, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Người đặt: " + plXiu, px + 313, by + 20, mFont.CENTER);
-            mFont.tahoma_7b_white.drawString(g, NinjaUtil.getMoneys(goldXiu), px + 313, by + 33, mFont.CENTER);
-            ZeusUI.DrawBtn(g, ZeusUI.btnGold, px + 257, by + 48, 112, 24, "ĐẶT XỈU");
+            // Right XỈU card interior (already parchment with Nimbus cloud!)
+            ZeusUI.DrawDragonBtn(g, px + 296, py + 97, 86, 17, 4, "XỈU (3 - 10)");
+            mFont.tahoma_7b_dark.drawString(g, "Người đặt: " + plXiu, px + 322, py + 120, mFont.CENTER);
+            mFont.tahoma_7.drawString(g, "Tổng đặt:", px + 322, py + 132, mFont.CENTER);
+            mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(goldXiu), px + 322, py + 144, mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g, px + 252, py + 159, 134, 24, 4, "ĐẶT XỈU");
 
-            // History bar + bottom action buttons
-            int hy = py + 188;
-            int start = System.Math.Max(0, history.Count - 14);
+            // History pills row to the right of LỊCH SỬ ribbon (x = px + 122, y = py + 197)
+            int hy = py + 196;
+            int start = System.Math.Max(0, history.Count - 13);
             for (int i = start; i < history.Count; i++)
             {
                 int idx = i - start;
                 bool isTai = history[i] >= 11;
-                g.setColor(isTai ? 0xC0392B : 0x2980B9);
-                g.fillRect(px + 96 + idx * 18, hy, 15, 14);
-                mFont.tahoma_7b_white.drawString(g, isTai ? "T" : "X", px + 103 + idx * 18, hy + 2, mFont.CENTER);
+                g.setColor(0x1B140C); g.fillRect(px + 120 + idx * 21, hy, 17, 14);
+                g.setColor(isTai ? 0xBD2816 : 0x1E825E); g.fillRect(px + 121 + idx * 21, hy + 1, 15, 12);
+                mFont.tahoma_7b_white.drawString(g, isTai ? "T" : "X", px + 128 + idx * 21, hy + 2, mFont.CENTER);
             }
-            ZeusUI.DrawBtn(g, ZeusUI.btnBlue, px + 44, py + 206, 68, 18, "LÀM MỚI");
-            ZeusUI.DrawBtn(g, ZeusUI.btnPurple, px + pw - 118, py + 206, 74, 18, "CHAT");
-            if (!string.IsNullOrEmpty(notice))
-                mFont.tahoma_7_white.drawString(g, notice, px + pw / 2, py + 210, mFont.CENTER);
+
+            // Bottom bar labels on baked parchment plates + disclaimer center
+            mFont.tahoma_7b_dark.drawString(g, "LÀM MỚI", px + 68, py + 221, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Minigame trong trò chơi • Mọi vật phẩm đều là ảo.", cx, py + 221, mFont.CENTER);
+            mFont.tahoma_7b_dark.drawString(g, "CHAT", px + 372, py + 221, mFont.CENTER);
         }
 
         public override void updateKey()
         {
-            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
             if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            if (GameCanvas.isPointerHoldIn(px + pw - 34, py + 4, 32, 32)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
-            int by = py + 106;
-            if (GameCanvas.isPointerHoldIn(px + 71, by + 48, 112, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(1); return; }
-            if (GameCanvas.isPointerHoldIn(px + 257, by + 48, 112, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(2); return; }
-            if (GameCanvas.isPointerHoldIn(px + 44, py + 206, 68, 20)) { GameCanvas.isPointerJustRelease = false; sendAction(0); return; }
-            if (GameCanvas.isPointerHoldIn(px + pw - 118, py + 206, 74, 20)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(3); return; }
+            if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
+            if (GameCanvas.isPointerHoldIn(px + 54, py + 159, 134, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(1); return; }
+            if (GameCanvas.isPointerHoldIn(px + 252, py + 159, 134, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(2); return; }
+            if (GameCanvas.isPointerHoldIn(px + 26, py + 214, 86, 24)) { GameCanvas.isPointerJustRelease = false; sendAction(0); return; }
+            if (GameCanvas.isPointerHoldIn(px + 328, py + 214, 86, 24)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(3); return; }
         }
     }
 
@@ -898,10 +910,13 @@ namespace Game1
         public static List<SlotTpl> templates = new List<SlotTpl>();
         public static List<PlayerSlot> playerSlots = new List<PlayerSlot>();
         public static byte activeFlag;
-        private int selSlot = 0; // 0..6 = Ngọc Rồng 1 sao .. 7 sao
+        private int curSet = 0;  // 0..4 (5 sets of 7 Dragon Balls)
+        private int selSlot = 0; // 0..6 within current set
+
+        private static readonly string[] setNames = { "Ngọc Rồng", "Ngọc Đen", "Ngọc Băng", "Ngọc Siêu Cấp", "Ngọc VIP" };
+        private static readonly int[] setBaseItem = { 14, 807, 925, 1155, 1185 };
 
         // Exact socket centers in 440x248 logical space matching zeus_dragon_khamngoc.png:
-        // 0=1★(center), 1=2★(top), 2=3★(top-right), 3=4★(bot-right), 4=5★(bot), 5=6★(bot-left), 6=7★(top-left)
         private static readonly int[] sockX = { 83, 83, 125, 128, 83, 38, 41 };
         private static readonly int[] sockY = { 128, 80, 101, 151, 178, 151, 101 };
 
@@ -962,6 +977,14 @@ namespace Game1
             catch (Exception) { }
         }
 
+        private static int GetNumSets()
+        {
+            int n = templates.Count / 7;
+            if (n < 1) n = 1;
+            if (n > setNames.Length) n = setNames.Length;
+            return n;
+        }
+
         private static int CountBagItem(int tempId)
         {
             int total = 0;
@@ -1007,15 +1030,27 @@ namespace Game1
             else
                 ZeusUI.DrawDragonFrame(g, true, px, py, "KHẢM NGỌC RỒNG", "NROZEUS");
 
-            // Header title inside top-left dragon-scale parchment bar
-            mFont.tahoma_7b_dark.drawString(g, "KHẢM NGỌC RỒNG  •  NROZEUS", px + 32, py + 17, mFont.LEFT);
+            int numSets = GetNumSets();
+            if (curSet >= numSets) curSet = 0;
+            int baseSlot = curSet * 7;
+            int globalSlot = baseSlot + selSlot;
 
-            // Draw 7 Dragon Balls inside hexagonal tray sockets + level pills
+            // Header title + Set Switcher (< Bộ 1/5: Ngọc Rồng >)
+            mFont.tahoma_7b_dark.drawString(g, "KHẢM NGỌC RỒNG", px + 32, py + 17, mFont.LEFT);
+            if (numSets > 1)
+            {
+                ZeusUI.DrawDragonBtn(g, px + 244, py + 14, 18, 16, 1, "<");
+                ZeusUI.DrawDragonBtn(g, px + 264, py + 14, 96, 16, 0, (curSet + 1) + "/" + numSets + ": " + setNames[curSet]);
+                ZeusUI.DrawDragonBtn(g, px + 362, py + 14, 18, 16, 1, ">");
+            }
+
+            // Draw 7 Dragon Balls of current set inside hexagonal tray sockets
             for (int i = 0; i < 7; i++)
             {
                 int cx = px + sockX[i];
                 int cy = py + sockY[i];
-                int curLv = (i < playerSlots.Count) ? playerSlots[i].levelNro : -1;
+                int gIdx = baseSlot + i;
+                int curLv = (gIdx < playerSlots.Count) ? playerSlots[gIdx].levelNro : -1;
                 bool isSel = (i == selSlot);
 
                 if (isSel)
@@ -1024,7 +1059,7 @@ namespace Game1
                     g.setColor(0xFFD54F); g.drawRect(cx - 13, cy - 13, 26, 26);
                 }
 
-                short dbIcon = ZeusUI.ItemIcon(14 + i);
+                short dbIcon = ZeusUI.ItemIcon(setBaseItem[curSet] + i);
                 if (dbIcon > 0)
                     SmallImage.drawSmallImage(g, dbIcon, cx, cy - 1, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                 else
@@ -1038,21 +1073,20 @@ namespace Game1
                     g.fillRect(cx - 11, cy - 11, 22, 22);
                 }
 
-                // Small cream/red pill below socket: "1★·Lv.4" or "1★·Khóa"
                 string badge = (i + 1) + "★·" + (curLv >= 0 ? ("Lv." + (curLv + 1)) : "Chưa");
-                g.setColor(0x1B140C); g.fillRect(cx - 18, cy + 9, 36, 11);
-                g.setColor(isSel ? 0xBD2816 : 0xF5E4C2); g.fillRect(cx - 17, cy + 10, 34, 9);
+                g.setColor(0x1B140C); g.fillRect(cx - 22, cy + 9, 44, 11);
+                g.setColor(isSel ? 0xBD2816 : 0xF5E4C2); g.fillRect(cx - 21, cy + 10, 42, 9);
                 mFont bf = isSel ? mFont.tahoma_7_white : mFont.tahoma_7;
                 bf.drawString(g, badge, cx, cy + 9, mFont.CENTER);
             }
 
-            // Bottom-left parchment strip: "Đang chọn: Ngọc X Sao"
-            mFont.tahoma_7b_dark.drawString(g, "Đang chọn: Ngọc " + (selSlot + 1) + " Sao", px + 83, py + 216, mFont.CENTER);
+            // Bottom-left parchment strip
+            mFont.tahoma_7b_dark.drawString(g, setNames[curSet] + " " + (selSlot + 1) + " Sao", px + 83, py + 216, mFont.CENTER);
 
             // Right Bay (x = px + 168 .. 422, w = 254)
             int rx = px + 168, rw = 254;
-            int myLv = (selSlot < playerSlots.Count) ? playerSlots[selSlot].levelNro : -1;
-            SlotTpl tpl = (selSlot < templates.Count) ? templates[selSlot] : null;
+            int myLv = (globalSlot < playerSlots.Count) ? playerSlots[globalSlot].levelNro : -1;
+            SlotTpl tpl = (globalSlot < templates.Count) ? templates[globalSlot] : null;
             int maxLv = (tpl != null && tpl.levels.Count > 0) ? tpl.levels.Count : 10;
             int curDisp = (myLv >= 0) ? (myLv + 1) : 0;
             bool isMax = (tpl != null && myLv + 1 >= tpl.levels.Count);
@@ -1062,7 +1096,7 @@ namespace Game1
             // 1. Top Header + Progress Bar Parchment Card
             int c1y = py + 50, c1h = 44;
             ZeusUI.DrawParchmentBox(g, rx, c1y, rw, c1h);
-            mFont.tahoma_7b_dark.drawString(g, "Ngọc Rồng " + (selSlot + 1) + " Sao", rx + 10, c1y + 8, mFont.LEFT);
+            mFont.tahoma_7b_dark.drawString(g, setNames[curSet] + " " + (selSlot + 1) + " Sao", rx + 10, c1y + 8, mFont.LEFT);
             mFont.tahoma_7b_dark.drawString(g, "Cấp hiện tại: " + curDisp + " / " + maxLv, rx + rw - 10, c1y + 8, mFont.RIGHT);
 
             int barX = rx + 10, barY = c1y + 25, barW = rw - 20, barH = 11;
@@ -1090,7 +1124,7 @@ namespace Game1
             if (nextOptStr.Length > 22) nextOptStr = nextOptStr.Substring(0, 21) + "..";
             mFont.tahoma_7b_red.drawString(g, nextOptStr, rx2 + halfW / 2, c2y + 18, mFont.CENTER);
 
-            // 3. Material Requirement Card: NGUYÊN LIỆU NÂNG CẤP
+            // 3. Material Requirement Card
             int c3y = py + 148, c3h = 38;
             ZeusUI.DrawParchmentBox(g, rx, c3y, rw, c3h);
             ZeusUI.DrawDragonBtn(g, rx + rw / 2 - 58, c3y - 4, 116, 13, 1, "NGUYÊN LIỆU NÂNG CẤP");
@@ -1111,7 +1145,8 @@ namespace Game1
                 mFont.tahoma_7b_dark.drawString(g, isMax ? "Viên ngọc này đã đạt cấp tối đa!" : "Đang tải dữ liệu...", rx + rw / 2, c3y + 17, mFont.CENTER);
             }
 
-            // 4. Bottom 2 Dragon Action Buttons
+            // 4. Bottom 2 Dragon Action Buttons:
+            // Left: "KÍCH HOẠT NGỌC" ONLY when curDisp == 0 (myLv < 0), "NÂNG CẤP" when curDisp >= 1, "ĐÃ TỐI ĐA" when maxed!
             int b4y = py + 193;
             string upLbl = isMax ? "ĐÃ TỐI ĐA" : (myLv < 0 ? "KÍCH HOẠT NGỌC" : "NÂNG CẤP");
             ZeusUI.DrawDragonBtn(g, rx, b4y, 124, 27, isMax ? 3 : 1, upLbl);
@@ -1129,7 +1164,25 @@ namespace Game1
 
             if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
-            // Click any of the 7 sockets in the hexagonal tray
+            int numSets = GetNumSets();
+            if (numSets > 1)
+            {
+                if (GameCanvas.isPointerHoldIn(px + 240, py + 10, 24, 24))
+                {
+                    curSet = (curSet + numSets - 1) % numSets;
+                    selSlot = 0;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(px + 358, py + 10, 24, 24))
+                {
+                    curSet = (curSet + 1) % numSets;
+                    selSlot = 0;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+            }
+
             for (int i = 0; i < 7; i++)
             {
                 int cx = px + sockX[i];
@@ -1143,16 +1196,17 @@ namespace Game1
             }
 
             int rx = px + 168, b4y = py + 193;
+            int globalSlot = curSet * 7 + selSlot;
+            // FIXED: cmd 3 = NangCapKhamNgoc(slot), cmd 2 = activeKhamNgoc(0 or 1)!
             if (GameCanvas.isPointerHoldIn(rx, b4y, 124, 27))
             {
-                sendCmd(2, (sbyte)selSlot);
+                sendCmd(3, (sbyte)globalSlot);
                 GameCanvas.isPointerJustRelease = false;
                 return;
             }
             if (GameCanvas.isPointerHoldIn(rx + 130, b4y, 124, 27))
             {
-                sendCmd(3, 0);
-                sendCmd(1, 0);
+                sendCmd(2, (sbyte)(activeFlag == 1 ? 0 : 1));
                 GameCanvas.isPointerJustRelease = false;
                 return;
             }
@@ -1226,16 +1280,32 @@ namespace Game1
                     List<CraftSlot> sl = new List<CraftSlot>();
                     for (int i = 0; i < sz; i++)
                     {
-                        CraftSlot cs = new CraftSlot();
-                        cs.idBinh = msg.reader().readInt();
-                        cs.remainMs = msg.reader().readLong();
-                        cs.status = msg.reader().readUTF();
-                        sl.Add(cs);
+                        CraftSlot cs2 = new CraftSlot();
+                        cs2.idBinh = msg.reader().readInt();
+                        cs2.remainMs = msg.reader().readLong();
+                        cs2.status = msg.reader().readUTF();
+                        sl.Add(cs2);
                     }
                     slots = sl;
                 }
             }
             catch (Exception) { }
+        }
+
+        private static int CountBag(int tempId)
+        {
+            int total = 0;
+            try
+            {
+                Item[] bag = Char.myCharz().arrItemBag;
+                if (bag != null)
+                {
+                    for (int i = 0; i < bag.Length; i++)
+                        if (bag[i] != null && bag[i].template != null && bag[i].template.id == tempId) total += bag[i].quantity;
+                }
+            }
+            catch (Exception) { }
+            return total;
         }
 
         public override void update() { GameScr.gI().update(); }
@@ -1246,63 +1316,90 @@ namespace Game1
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawPanelBg(g, ZeusUI.bgPTN, px, py, pw, ph);
 
-            mFont.tahoma_7b_yellow.drawString(g, "PHÒNG THÍ NGHIỆM", px + pw / 2, py + 20, mFont.CENTER);
+            if (ZeusUI.bgDragonPtn != null)
+                g.drawImage(ZeusUI.bgDragonPtn, px, py);
+            else
+                ZeusUI.DrawDragonFrame(g, true, px, py, "PHÒNG THÍ NGHIỆM", "NROZEUS");
 
-            int lx = px + 36, ly = py + 46, lw = 128, lh = 178;
-            int rx = px + 170, ry = py + 46, rw = 234, rh = 178;
-            ZeusUI.DrawHudBox(g, lx, ly, lw, lh, 0x2ECC71);
-            ZeusUI.DrawHudBox(g, rx, ry, rw, rh, 0x2ECC71);
+            mFont.tahoma_7b_dark.drawString(g, "PHÒNG THÍ NGHIỆM  •  NROZEUS", px + 54, py + 17, mFont.LEFT);
+
+            // Left upper 4 recipe buttons above the Yin-Yang alchemy flask (x = px + 18, w = 114, y = py + 48)
+            int lx = px + 18, ly = py + 48, lw = 114;
+            int rx = px + 146, ry = py + 48, rw = 276;
 
             if (recipes.Count == 0)
             {
-                mFont.tahoma_7_white.drawString(g, "Chưa có công thức thí nghiệm.", rx + rw / 2, ry + 76, mFont.CENTER);
+                ZeusUI.DrawParchmentBox(g, rx, ry, rw, 174);
+                mFont.tahoma_7b_dark.drawString(g, "Chưa có công thức thí nghiệm.", rx + rw / 2, ry + 78, mFont.CENTER);
                 return;
             }
             if (selIdx >= recipes.Count) selIdx = 0;
-            for (int i = 0; i < recipes.Count && i < 7; i++)
+
+            for (int i = 0; i < recipes.Count && i < 4; i++)
             {
-                int iy = ly + 6 + i * 24;
-                g.setColor(i == selIdx ? 0x27AE60 : 0x16243B);
-                g.fillRect(lx + 4, iy, lw - 8, 20);
-                g.setColor(i == selIdx ? 0xA9DFBF : 0x3B5275);
-                g.drawRect(lx + 4, iy, lw - 8, 20);
+                int iy = ly + i * 26;
                 string nm = recipes[i].binhName ?? ("Bình #" + recipes[i].id);
-                if (nm.Length > 17) nm = nm.Substring(0, 16) + "..";
-                mFont.tahoma_7b_white.drawString(g, nm, lx + lw / 2, iy + 5, mFont.CENTER);
+                if (nm.Length > 16) nm = nm.Substring(0, 15) + "..";
+                ZeusUI.DrawDragonBtn(g, lx, iy, lw, 22, i == selIdx ? 1 : 0, nm);
             }
 
+            // Right Top Parchment Recipe Header Card (y = py + 48, h = 54)
             Recipe cur = recipes[selIdx];
+            ZeusUI.DrawParchmentBox(g, rx, ry, rw, 54);
             short rIco = ZeusUI.ItemIcon(cur.rewardId);
-            if (rIco > 0) SmallImage.drawSmallImage(g, rIco, rx + 24, ry + 24, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-            mFont.tahoma_7b_yellow.drawString(g, cur.binhName ?? "", rx + 44, ry + 10, mFont.LEFT);
-            mFont.tahoma_7_white.drawString(g, "Thời gian: " + (cur.timeStr ?? "") + " | Quà: " + ZeusUI.ItemName(cur.rewardId), rx + 44, ry + 24, mFont.LEFT);
+            if (rIco > 0) SmallImage.drawSmallImage(g, rIco, rx + 22, ry + 27, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+            mFont.tahoma_7b_dark.drawString(g, cur.binhName ?? "", rx + 44, ry + 10, mFont.LEFT);
+            string tm = !string.IsNullOrEmpty(cur.timeStr) ? cur.timeStr : "10 phút";
+            ZeusUI.DrawDragonBtn(g, rx + rw - 88, ry + 7, 82, 16, 0, tm);
+            mFont.tahoma_7b_dark.drawString(g, "Thành phẩm:", rx + 44, ry + 32, mFont.LEFT);
+            string rewName = ZeusUI.ItemName(cur.rewardId);
+            if (rewName.Length > 22) rewName = rewName.Substring(0, 21) + "..";
+            ZeusUI.DrawDragonBtn(g, rx + 114, ry + 29, rw - 120, 17, 1, rewName);
 
-            int my = ry + 48;
-            mFont.tahoma_7b_white.drawString(g, "Nguyên liệu yêu cầu:", rx + 10, my, mFont.LEFT);
-            for (int i = 0; i < cur.mats.Count && i < 4; i++)
+            // Middle Ribbon: NGUYÊN LIỆU YÊU CẦU
+            ZeusUI.DrawDragonBtn(g, rx + rw / 2 - 66, ry + 60, 132, 16, 1, "NGUYÊN LIỆU YÊU CẦU");
+
+            // 3 Side-by-Side Parchment Material Cards (y = ry + 80, h = 64)
+            int mCnt = System.Math.Min(3, cur.mats.Count);
+            int cardW = 88, cardH = 64, gap = 6;
+            int totalW = mCnt * cardW + System.Math.Max(0, mCnt - 1) * gap;
+            int mx0 = rx + (rw - totalW) / 2;
+            for (int i = 0; i < mCnt; i++)
             {
-                mFont.tahoma_7_white.drawString(g, "- " + ZeusUI.ItemName(cur.mats[i].tempId) + " x" + cur.mats[i].qty, rx + 14, my + 15 + i * 14, mFont.LEFT);
+                int mx = mx0 + i * (cardW + gap);
+                int my = ry + 80;
+                ZeusUI.DrawParchmentBox(g, mx, my, cardW, cardH);
+                int tid = cur.mats[i].tempId;
+                int need = cur.mats[i].qty;
+                int have = CountBag(tid);
+                short mIco = ZeusUI.ItemIcon(tid);
+                if (mIco > 0) SmallImage.drawSmallImage(g, mIco, mx + cardW / 2, my + 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                string mName = ZeusUI.ItemName(tid);
+                if (mName.Length > 14) mName = mName.Substring(0, 13) + "..";
+                mFont.tahoma_7b_dark.drawString(g, mName, mx + cardW / 2, my + 32, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + 45, cardW - 16, 14, have >= need ? 2 : 0, "x" + need + " (" + have + ")");
             }
 
-            ZeusUI.DrawBtn(g, ZeusUI.btnGold, rx + 10, ry + 148, 102, 22, "ĐIỀU CHẾ");
-            ZeusUI.DrawBtn(g, ZeusUI.btnGreen, rx + 122, ry + 148, 102, 22, "NHẬN THÀNH PHẨM");
+            // Bottom 2 Dragon Buttons: ĐIỀU CHẾ & NHẬN THÀNH PHẨM (y = ry + 150, h = 26)
+            ZeusUI.DrawDragonBtn(g, rx + 4, ry + 150, 130, 26, 1, "ĐIỀU CHẾ");
+            ZeusUI.DrawDragonBtn(g, rx + 142, ry + 150, 130, 26, 2, "NHẬN THÀNH PHẨM");
         }
 
         public override void updateKey()
         {
-            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
             if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            if (GameCanvas.isPointerHoldIn(px + pw - 34, py + 4, 32, 32)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
+            if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
-            int lx = px + 36, ly = py + 46, lw = 128;
-            for (int i = 0; i < recipes.Count && i < 7; i++)
+            int lx = px + 18, ly = py + 48, lw = 114;
+            for (int i = 0; i < recipes.Count && i < 4; i++)
             {
-                if (GameCanvas.isPointerHoldIn(lx + 4, ly + 6 + i * 24, lw - 8, 20))
+                if (GameCanvas.isPointerHoldIn(lx, ly + i * 26, lw, 22))
                 {
                     selIdx = i;
                     GameCanvas.isPointerJustRelease = false;
@@ -1310,11 +1407,11 @@ namespace Game1
                 }
             }
 
-            int rx = px + 170, ry = py + 46;
+            int rx = px + 146, ry = py + 48;
             if (recipes.Count > 0)
             {
-                if (GameCanvas.isPointerHoldIn(rx + 10, ry + 148, 102, 24)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(2, recipes[selIdx].id, 1); return; }
-                if (GameCanvas.isPointerHoldIn(rx + 122, ry + 148, 102, 24)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(3, recipes[selIdx].id, 0); return; }
+                if (GameCanvas.isPointerHoldIn(rx + 4, ry + 150, 130, 26)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(2, recipes[selIdx].id, 1); return; }
+                if (GameCanvas.isPointerHoldIn(rx + 142, ry + 150, 130, 26)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(3, recipes[selIdx].id, 0); return; }
             }
         }
     }
