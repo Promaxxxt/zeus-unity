@@ -10760,6 +10760,12 @@ namespace Game3
                 GameCanvas.endDlg();
                 InfoDlg.showWait();
             }
+            if (idAction == 9008)
+            {
+                Service.gI().upPotential(selected, -1);
+                GameCanvas.endDlg();
+                InfoDlg\.showWait();
+            }
             if (idAction == 9002)
             {
                 Skill skill = (Skill)p;
