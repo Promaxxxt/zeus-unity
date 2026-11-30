@@ -144,7 +144,7 @@ namespace Game2
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawDragonFrame(g, false, px, py, "TRUNG TÂM GIFTCODE", "NROZEUS");
+            ZeusUI.DrawDragonFrame(g, false, px, py, "TRUNG TÂM GIFTCODE", "NRONATS");
 
             string[] tNames = new string[] { "Code Chung", "Code MTV", "Code Riêng (Top)" };
             for (int i = 0; i < 3; i++)
@@ -377,7 +377,7 @@ namespace Game2
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", "NROZEUS");
+            ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", "NRONATS");
 
             // Left Column: List of BXH Boards
             int lx = px + 46, ly = py + 64, lw = 114;

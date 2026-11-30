@@ -407,7 +407,7 @@ namespace Game2
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawDragonFrame(g, false, px, py, "CỘNG ĐỒNG • CHAT & VOICE", "NROZEUS");
+            ZeusUI.DrawDragonFrame(g, false, px, py, "CỘNG ĐỒNG • CHAT & VOICE", "NRONATS");
 
             string[] tNames = new string[] { "Thế Giới", "Bang Hội", "Chat Riêng", "Bạn Bè" };
             for (int i = 0; i < 4; i++)

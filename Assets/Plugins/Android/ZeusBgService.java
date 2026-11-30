@@ -78,7 +78,7 @@ public class ZeusBgService extends Service {
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
             NotificationChannel ch = new NotificationChannel(
                 CHANNEL_ID,
-                "NRO Zeus Background",
+                "NRO Nats Background",
                 NotificationManager.IMPORTANCE_LOW
             );
             ch.setShowBadge(false);
@@ -98,7 +98,7 @@ public class ZeusBgService extends Service {
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
 
-        b.setContentTitle("NRO Zeus")
+        b.setContentTitle("NRO Nats")
          .setContentText("Dang giu ket noi chay nen...")
          .setSmallIcon(getApplicationInfo().icon)
          .setOngoing(true);
