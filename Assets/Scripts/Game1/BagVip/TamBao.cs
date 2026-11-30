@@ -229,8 +229,8 @@ namespace Game1.BagVip
                 }
                 if (nextTarget <= 0) nextTarget = 1000;
                 int barX = X + 23, barY = Y + 71, barW = 87, barH = 9;
-                double pct = Math.Min(1.0, (double)diemQuay / (double)nextTarget);
-                int fillW = (int)Math.Round(barW * pct);
+                double pct = System.Math.Min(1.0, (double)diemQuay / (double)nextTarget);
+                int fillW = (int)System.Math.Round(barW * pct);
                 if (fillW > 0)
                 {
                     g.setColor(0x1E9E5A);
@@ -302,7 +302,7 @@ namespace Game1.BagVip
                 int wcx = X + 220;
                 int wcy = Y + 132;
                 float radius = 61f;
-                int itemCount = (TamBao_ListItem.ListItemTamBao != null) ? Math.Min(14, TamBao_ListItem.ListItemTamBao.Count) : 0;
+                int itemCount = (TamBao_ListItem.ListItemTamBao != null) ? System.Math.Min(14, TamBao_ListItem.ListItemTamBao.Length) : 0;
 
                 // Highlight vàng rực ở vị trí 12 giờ (dưới kim đỏ) khi đang quay hoặc vừa trúng
                 if (isSpinning || winFlashTicks > 0)
@@ -318,9 +318,9 @@ namespace Game1.BagVip
                     Item currentItem = TamBao_ListItem.ListItemTamBao[i];
                     if (currentItem == null || currentItem.template == null) continue;
                     double deg = wheelAngle + i * (360.0 / itemCount) - 90.0;
-                    double rad = deg * Math.PI / 180.0;
-                    int ix = wcx + (int)Math.Round(radius * Math.Cos(rad));
-                    int iy = wcy + (int)Math.Round(radius * Math.Sin(rad));
+                    double rad = deg * System.Math.PI / 180.0;
+                    int ix = wcx + (int)System.Math.Round(radius * System.Math.Cos(rad));
+                    int iy = wcy + (int)System.Math.Round(radius * System.Math.Sin(rad));
 
                     if (Char.myCharz().id_nhan != null && i < Char.myCharz().id_nhan.Length && Char.myCharz().id_nhan[i] != 0)
                     {

@@ -76,8 +76,8 @@ namespace Game2
             if (hp < 0) hp = 0;
             if (hp >= 1e12)
             {
-                int exp = (int)Math.Floor(Math.Log10(hp));
-                double mant = hp / Math.Pow(10.0, exp);
+                int exp = (int)System.Math.Floor(System.Math.Log10(hp));
+                double mant = hp / System.Math.Pow(10.0, exp);
                 return mant.ToString("0.00").Replace('.', ',') + "x10^" + exp;
             }
             if (hp >= 1e9) return (hp / 1e9).ToString("0.00").Replace('.', ',') + " Tỷ";
@@ -102,7 +102,7 @@ namespace Game2
                 double ratio = hpMax > 0 ? (hp / hpMax) : 0;
                 if (ratio < 0) ratio = 0;
                 if (ratio > 1) ratio = 1;
-                int pct = (int)Math.Round(ratio * 100.0);
+                int pct = (int)System.Math.Round(ratio * 100.0);
 
                 int barW = 216;
                 int barH = 72;
@@ -119,7 +119,7 @@ namespace Game2
                     int trackY = by + 37;
                     int trackW = 150;
                     int trackH = 10;
-                    int fillW = (int)Math.Round(trackW * ratio);
+                    int fillW = (int)System.Math.Round(trackW * ratio);
                     if (fillW > 0)
                     {
                         g.setColor(0x9E1414);

@@ -157,7 +157,7 @@ namespace Game3
 
 		public static bool trangThai;
 
-		public static bool thongBaoBoss = true;
+		public static bool thongBaoBoss = false;
 
 		public static MyVector bossVip;
 
@@ -2251,7 +2251,7 @@ namespace Game3
 			XoaBackground = false;
 			backgroundColor = "0.6 0.8 0.9";
 			trangThai = false;
-			thongBaoBoss = true;
+			thongBaoBoss = false;
 			bossVip = new MyVector();
 			lineboss = true;
 			isThongTinDeTu = false;

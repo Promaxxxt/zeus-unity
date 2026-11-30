@@ -1700,6 +1700,7 @@ namespace Game3
             public string name;
             public short head;
             public bool alive;
+            public short mapId;
             public string mapInfo;
             public string hpInfo;
             public int points;
@@ -1746,6 +1747,7 @@ namespace Game3
                         br.name = msg.reader().readUTF();
                         br.head = msg.reader().readShort();
                         br.alive = msg.reader().readBoolean();
+                        br.mapId = msg.reader().readShort();
                         br.mapInfo = msg.reader().readUTF();
                         br.hpInfo = msg.reader().readUTF();
                         br.points = msg.reader().readInt();
@@ -1845,29 +1847,38 @@ namespace Game3
                     // Divider 1
                     g.setColor(0xC99945); g.fillRect(rx + 96, rowY + 3, 1, 21);
 
-                    // Col 2: Map Name ONLY (x: rx+98..rx+186)
+                    // Col 2: Map Name + Spawn Time (x: rx+98..rx+186)
                     string mp = b.alive ? (b.mapInfo ?? "Đang xuất hiện") : "Chưa xuất hiện";
                     if (mp.Length > 16) mp = mp.Substring(0, 15) + "..";
                     if (b.alive)
-                        mFont.tahoma_7b_green2.drawString(g, mp, rx + 142, rowY + 8, mFont.CENTER);
+                    {
+                        mFont.tahoma_7b_green2.drawString(g, mp, rx + 142, rowY + 3, mFont.CENTER);
+                        mFont.tahoma_7_yellow.drawString(g, b.hpInfo ?? "Vừa xuất hiện", rx + 142, rowY + 14, mFont.CENTER);
+                    }
                     else
+                    {
                         mFont.tahoma_7_grey.drawString(g, mp, rx + 142, rowY + 8, mFont.CENTER);
+                    }
 
                     // Divider 2
                     g.setColor(0xC99945); g.fillRect(rx + 186, rowY + 3, 1, 21);
 
-                    // Col 3: Wider Drop Item Icons (up to 6 items) + Boss Points (x: rx+188..rx+348)
+                    // Col 3: Drop Item Icons (up to 5 items) + Fast Travel "ĐẾN" button (or +pts)
                     if (b.drops != null)
                     {
-                        for (int k = 0; k < b.drops.Length && k < 6; k++)
+                        for (int k = 0; k < b.drops.Length && k < 5; k++)
                         {
                             short dIco = ZeusUI.ItemIcon(b.drops[k]);
-                            int ix = rx + 199 + k * 19;
+                            int ix = rx + 198 + k * 19;
                             if (dIco > 0)
                                 SmallImage.drawSmallImage(g, dIco, ix, rowY + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                         }
                     }
-                    ZeusUI.DrawDragonBtn(g, rx + rw - 34, rowY + 5, 30, 16, 1, "+" + b.points + "đ");
+                    if (b.alive && b.mapId >= 0)
+                    {
+                        ZeusUI.DrawDragonBtn(g, rx + rw - 56, rowY + 5, 26, 16, 2, "ĐẾN");
+                    }
+                    ZeusUI.DrawDragonBtn(g, rx + rw - 28, rowY + 5, 25, 16, 1, "+" + b.points + "đ");
                 }
             }
 
@@ -1902,6 +1913,24 @@ namespace Game3
             int pyBot = py + 202;
             if (GameCanvas.isPointerHoldIn(rx, pyBot, 64, 20)) { if (curPage > 0) curPage--; GameCanvas.isPointerJustRelease = false; return; }
             if (GameCanvas.isPointerHoldIn(rx + rw - 64, pyBot, 64, 20)) { if (curPage < totalPages - 1) curPage++; GameCanvas.isPointerJustRelease = false; return; }
+
+            // Click "ĐẾN" button on any alive Boss row -> Fast Travel via XmapController!
+            int hy = py + 68;
+            int startIdx = curPage * 4;
+            for (int i = 0; i < 4 && startIdx + i < list.Count; i++)
+            {
+                BossRow b = list[startIdx + i];
+                int rowY = hy + 16 + i * 29;
+                if (b.alive && b.mapId >= 0 && GameCanvas.isPointerHoldIn(rx + rw - 58, rowY + 3, 30, 20))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    GameScr.gI().switchToMe();
+                    if (Pk9rXmap.IsXmapRunning) XmapController.FinishXmap();
+                    XmapController.StartRunToMapId(b.mapId);
+                    if (GameScr.info1 != null) GameScr.info1.addInfo("Đang bay nhanh tới " + (b.mapInfo ?? "map Boss") + "...", 0);
+                    return;
+                }
+            }
         }
     }
 
