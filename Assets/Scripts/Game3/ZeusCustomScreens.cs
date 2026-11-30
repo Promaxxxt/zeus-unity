@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Game1
+namespace Game3
 {
     public static class ZeusUI
     {
