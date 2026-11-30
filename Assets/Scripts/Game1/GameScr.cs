@@ -2316,7 +2316,7 @@ namespace Game1
                 else
                 {
                     wSkill = 40;
-                    xSkill = 10;
+                    xSkill = (GameCanvas.w / 2 - 3 * wSkill > 95 ? GameCanvas.w / 2 - 3 * wSkill : 95);
                     ySkill = GameCanvas.h - wSkill + 7;
                 }
                 for (int j = 0; j < xS.Length; j++)
@@ -2336,7 +2336,7 @@ namespace Game1
             {
                 return;
             }
-            xSkill = 17;
+            xSkill = (GameCanvas.w / 2 - 3 * wSkill > 95 ? GameCanvas.w / 2 - 3 * wSkill : 95);
             ySkill = GameCanvas.h - 40;
             if (gamePad.isSmallGamePad && isAnalog == 1)
             {
@@ -7871,7 +7871,7 @@ namespace Game1
                 xTG = (xF = GameCanvas.w - 45);
                 if (gamePad.isLargeGamePad)
                 {
-                    xSkill = gamePad.wZone / 2 + 40;
+                    xSkill = (GameCanvas.w / 2 - 105 > gamePad.wZone / 2 + 85 ? GameCanvas.w / 2 - 105 : gamePad.wZone / 2 + 85);
                     wSkill = 35;
                     xHP = xF - 45;
                 }

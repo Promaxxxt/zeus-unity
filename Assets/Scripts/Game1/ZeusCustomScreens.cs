@@ -297,6 +297,12 @@ namespace Game1
                     for (int i = 0; i < chatSize; i++) msg.reader().readUTF();
                 }
                 else if (sub == 4) notice = msg.reader().readUTF();
+                else if (sub == 99)
+                {
+                    bool enabled = msg.reader().readByte() == 1;
+                    BagVip.IconChucNang.hideTaiXiu = !enabled;
+                    if (!enabled && GameCanvas.currentScreen == gI()) GameScr.gI().switchToMe();
+                }
             }
             catch (Exception) { }
         }
@@ -505,7 +511,7 @@ namespace Game1
             int py = (GameCanvas.h - ph) / 2;
             ZeusUI.DrawPanelBg(g, ZeusUI.bgRuong, px, py, pw, ph);
 
-            mFont.tahoma_7b_yellow.drawString(g, tabNames[curTab] + " — Đang dùng: " + tabs[curTab].Count + " / " + maxSlots[curTab] + " ô", px + pw / 2 + 24, py + 16, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, tabNames[curTab] + " — Đang dùng: " + tabs[curTab].Count + " / " + maxSlots[curTab] + " ô", px + pw / 2 + 24, py + 11, mFont.CENTER);
 
             // Top sub-mode switcher above right grid
             int rx = px + 134, rw = 270;
@@ -602,7 +608,7 @@ namespace Game1
             }
 
             // 4 buttons: action=0 (MANG/BỎ VÀO) takes type=0..4 & item tempId! action=1 (LẤY RA) takes type=0..4 & tempId! action=2 (MỞ Ô) takes type=0..4!
-            ZeusUI.DrawBtn(g, ZeusUI.btnGold, rx + 6, dy + 46, 58, 18, viewMode == 1 ? "BỎ VÀO" : "MANG");
+            ZeusUI.DrawBtn(g, ZeusUI.btnTabSel, rx + 6, dy + 46, 58, 18, viewMode == 1 ? "BỎ VÀO" : "MANG");
             ZeusUI.DrawBtn(g, ZeusUI.btnTab, rx + 68, dy + 46, 56, 18, "LẤY RA");
             ZeusUI.DrawBtn(g, ZeusUI.btnTabSel, rx + 128, dy + 46, 72, 18, "MỞ THÊM Ô");
             ZeusUI.DrawBtn(g, ZeusUI.btnBlue, rx + 204, dy + 46, 62, 18, activeAll == 1 ? "KÍCH:BẬT" : "KÍCH:TẮT");

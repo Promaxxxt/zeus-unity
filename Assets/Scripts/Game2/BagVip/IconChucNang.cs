@@ -7,6 +7,7 @@ namespace Game2.BagVip
     {
         private static IconChucNang instance;
         public bool isShow = false;
+        public static bool hideTaiXiu = false;
         private Image bgSize;
         private Image imgX;
 
@@ -145,13 +146,16 @@ namespace Game2.BagVip
                 g.setClip(X + 5, Y + 5, W - 10, H - 10);
                 g.translate(scrollIcon.cmx, -scrollIcon.cmy);
 
+                int visIdx = 0;
                 for (int i = 0; i < imgIcon.Length; i++)
                 {
-                    if (i != 0 && i % 4 == 0)
+                    if (i == 7 && hideTaiXiu) continue;
+                    if (visIdx != 0 && visIdx % 4 == 0)
                     {
                         xuongDong++;
                         cot = 0;
                     }
+                    visIdx++;
                     //vẽ icon Chức năng
                     g.drawImage(imgIcon[i], x_icon + (imgIcon[i].getWidth() + khoangCachX) * cot, y_icon + xuongDong * (imgIcon[i].getHeight() + khoangCachY), 0);
                     //vẽ tên Chức năng
