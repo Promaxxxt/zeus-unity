@@ -407,43 +407,39 @@ namespace Game3
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawPanelBg(g, ZeusUI.bgBangTin, px, py, pw, ph);
-
-            mFont.tahoma_7b_yellow.drawString(g, "CỘNG ĐỒNG • CHAT & VOICE", px + pw / 2, py + 20, mFont.CENTER);
+            ZeusUI.DrawDragonFrame(g, false, px, py, "CỘNG ĐỒNG • CHAT & VOICE", "NROZEUS");
 
             string[] tNames = new string[] { "Thế Giới", "Bang Hội", "Chat Riêng", "Bạn Bè" };
             for (int i = 0; i < 4; i++)
             {
-                int tx = px + 40 + i * 91;
-                g.setColor(curTab == i ? 0xD35400 : 0x16243B);
-                g.fillRect(tx, py + 45, 86, 21);
-                g.setColor(curTab == i ? 0xF1C40F : 0x3B5275);
-                g.drawRect(tx, py + 45, 86, 21);
-                mFont.tahoma_7b_white.drawString(g, tNames[i], tx + 43, py + 50, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, px + 52 + i * 85, py + 47, 82, 19, curTab == i ? 1 : 0, tNames[i]);
             }
 
-            int lx = px + 40, ly = py + 72, lw = 360, lh = 114;
-            ZeusUI.DrawHudBox(g, lx, ly, lw, lh, 0xD4AF37);
+            int lx = px + 52, ly = py + 70, lw = 338, lh = 122;
+            ZeusUI.DrawParchmentBox(g, lx, ly, lw, lh);
 
             if (curTab == 3)
             {
                 if (friends.Count == 0)
-                    mFont.tahoma_7_white.drawString(g, "Danh sách bạn bè đang trống.", lx + lw / 2, ly + 48, mFont.CENTER);
+                {
+                    if (ZeusUI.imgRadarEmpty != null) g.drawImage(ZeusUI.imgRadarEmpty, lx + lw / 2 - 38, ly + 18);
+                    mFont.tahoma_7b_dark.drawString(g, "Danh sách bạn bè đang trống.", lx + lw / 2, ly + 74, mFont.CENTER);
+                }
                 else
                 {
                     int totalH = friends.Count * 24 + 6;
                     maxScrollY = System.Math.Max(0, totalH - (lh - 8));
-                    g.setClip(lx + 3, ly + 3, lw - 10, lh - 6);
+                    g.setClip(lx + 4, ly + 4, lw - 10, lh - 8);
                     for (int i = 0; i < friends.Count; i++)
                     {
-                        int ry = ly + 5 + i * 24 - scrollY;
+                        int ry = ly + 6 + i * 24 - scrollY;
                         if (ry < ly - 24 || ry > ly + lh) continue;
                         FriendRow fr = friends[i];
-                        g.setColor(0x111C30); g.fillRect(lx + 6, ry, lw - 18, 20);
-                        g.setColor(fr.online ? 0x2ECC71 : 0x4A698A); g.drawRect(lx + 6, ry, lw - 18, 20);
-                        mFont.tahoma_7b_yellow.drawString(g, fr.name, lx + 14, ry + 4, mFont.LEFT);
-                        mFont.tahoma_7_white.drawString(g, fr.online ? ("Online: " + fr.mapName) : "Ngoại tuyến", lx + 160, ry + 4, mFont.LEFT);
-                        mFont.tahoma_7b_white.drawString(g, "[Nhắn]", lx + lw - 18, ry + 4, mFont.RIGHT);
+                        g.setColor(0xC99945); g.fillRect(lx + 7, ry, lw - 20, 20);
+                        g.setColor(0xFFF6DF); g.fillRect(lx + 8, ry + 1, lw - 22, 18);
+                        mFont.tahoma_7b_dark.drawString(g, fr.name, lx + 14, ry + 5, mFont.LEFT);
+                        mFont.tahoma_7.drawString(g, fr.online ? ("Online: " + fr.mapName) : "Ngoại tuyến", lx + 142, ry + 5, mFont.LEFT);
+                        ZeusUI.DrawDragonBtn(g, lx + lw - 62, ry + 2, 46, 16, fr.online ? 2 : 3, "Nhắn");
                     }
                     g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
                 }
@@ -452,17 +448,21 @@ namespace Game3
             {
                 List<string> logs = chatLogs[curTab];
                 if (logs.Count == 0)
-                    mFont.tahoma_7_white.drawString(g, "Chưa có tin nhắn nào. Bấm NHẮN TIN bên dưới!", lx + lw / 2, ly + 48, mFont.CENTER);
+                {
+                    if (ZeusUI.imgRadarEmpty != null) g.drawImage(ZeusUI.imgRadarEmpty, lx + lw / 2 - 38, ly + 16);
+                    mFont.tahoma_7b_dark.drawString(g, "Chưa có tin nhắn nào.", lx + lw / 2, ly + 72, mFont.CENTER);
+                    mFont.tahoma_7.drawString(g, "Bấm NHẮN TIN bên dưới để bắt đầu.", lx + lw / 2, ly + 86, mFont.CENTER);
+                }
                 else
                 {
                     int totalH = logs.Count * 15 + 8;
                     maxScrollY = System.Math.Max(0, totalH - (lh - 8));
-                    g.setClip(lx + 4, ly + 4, lw - 10, lh - 8);
+                    g.setClip(lx + 5, ly + 5, lw - 12, lh - 10);
                     for (int i = 0; i < logs.Count; i++)
                     {
-                        int ry = ly + 6 + i * 15 - scrollY;
+                        int ry = ly + 7 + i * 15 - scrollY;
                         if (ry < ly - 15 || ry > ly + lh) continue;
-                        mFont.tahoma_7_white.drawString(g, logs[i], lx + 8, ry, mFont.LEFT);
+                        mFont.tahoma_7.drawString(g, logs[i], lx + 10, ry, mFont.LEFT);
                     }
                     g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
                 }
@@ -472,30 +472,30 @@ namespace Game3
             {
                 string btnLbl = (curTab == 2 && !string.IsNullOrEmpty(pmTarget)) ? ("NHẮN " + pmTarget) : "NHẮN TIN";
                 if (btnLbl.Length > 14) btnLbl = btnLbl.Substring(0, 13) + "..";
-                ZeusUI.DrawBtn(g, ZeusUI.btnGold, px + 88, py + 195, 112, 24, btnLbl);
-                ZeusUI.DrawBtn(g, ZeusUI.btnBlue, px + 240, py + 195, 68, 18, "LÀM MỚI");
+                ZeusUI.DrawDragonBtn(g, px + 88, py + 198, 124, 23, 1, btnLbl);
+                ZeusUI.DrawDragonBtn(g, px + 228, py + 198, 124, 23, 0, "LÀM MỚI");
             }
             else
             {
-                mFont.tahoma_7_white.drawString(g, "Bấm vào tên bạn bè để mở Chat Riêng ngay!", px + pw / 2, py + 201, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, "Bấm vào tên bạn bè để mở Chat Riêng ngay!", px + pw / 2, py + 204, mFont.CENTER);
             }
 
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
         }
 
         public override void updateKey()
-        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
+        {
             if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
-            if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
+            if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
-            if (GameCanvas.isPointerHoldIn(px + pw - 34, py + 4, 32, 32)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
+            if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
             for (int i = 0; i < 4; i++)
             {
-                if (GameCanvas.isPointerHoldIn(px + 40 + i * 91, py + 45, 86, 21))
+                if (GameCanvas.isPointerHoldIn(px + 52 + i * 85, py + 47, 82, 19))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     curTab = i; scrollY = 0;
@@ -504,9 +504,9 @@ namespace Game3
                 }
             }
 
-            if (curTab == 3 && GameCanvas.isPointerHoldIn(px + 40, py + 72, 360, 114))
+            if (curTab == 3 && GameCanvas.isPointerHoldIn(px + 52, py + 70, 338, 122))
             {
-                int idx = (GameCanvas.py - (py + 77) + scrollY) / 24;
+                int idx = (GameCanvas.py - (py + 76) + scrollY) / 24;
                 if (idx >= 0 && idx < friends.Count)
                 {
                     GameCanvas.isPointerJustRelease = false;
@@ -519,7 +519,7 @@ namespace Game3
 
             if (curTab < 3)
             {
-                if (GameCanvas.isPointerHoldIn(px + 88, py + 195, 112, 26))
+                if (GameCanvas.isPointerHoldIn(px + 88, py + 198, 124, 23))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     ChatTextField.gI().strChat = "Gửi tin nhắn";
@@ -527,7 +527,7 @@ namespace Game3
                     ChatTextField.gI().startChat2(this, string.Empty);
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(px + 240, py + 195, 68, 20))
+                if (GameCanvas.isPointerHoldIn(px + 228, py + 198, 124, 23))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     sendSync((sbyte)curTab);
