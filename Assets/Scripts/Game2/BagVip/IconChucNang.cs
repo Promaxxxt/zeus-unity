@@ -31,15 +31,15 @@ namespace Game2.BagVip
         {
             if (bgSize == null)
             {
-                bgSize = GameCanvas.loadImage("/iconchucnang/bgshowicon.png");
+                bgSize = GameCanvas.loadImage("/IconChucNang/bgshowicon.png");
             }
-            imgX = GameCanvas.loadImage("/iconchucnang/imgx.png");
+            imgX = GameCanvas.loadImage("/IconChucNang/imgx.png");
 
             for (int i = 0; i < imgIcon.Length; i++)
             {
                 if (imgIcon[i] == null)
                 {
-                    imgIcon[i] = GameCanvas.loadImage("/iconchucnang/" + namePNG[i] + ".png");
+                    imgIcon[i] = GameCanvas.loadImage("/IconChucNang/" + namePNG[i] + ".png");
                 }
             }
 
@@ -96,7 +96,7 @@ namespace Game2.BagVip
                 int h = H - 10;
 
                 int khoangCachY = 38;
-                int h_cachnhau = imgIcon[0].getHeight() + khoangCachY;
+                int h_cachnhau = ((imgIcon[0] != null) ? imgIcon[0].getHeight() : 32) + khoangCachY;
 
                 GameCanvas.clearAllPointerEvent();
                 scrollIcon = new Scroll();
@@ -149,7 +149,7 @@ namespace Game2.BagVip
                 int visIdx = 0;
                 for (int i = 0; i < imgIcon.Length; i++)
                 {
-                    if (i == 7 && hideTaiXiu) continue;
+                    if ((i == 7 && hideTaiXiu) || imgIcon[i] == null) continue;
                     if (visIdx != 0 && visIdx % 4 == 0)
                     {
                         xuongDong++;

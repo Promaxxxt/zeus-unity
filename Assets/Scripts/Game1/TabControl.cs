@@ -64,6 +64,70 @@ namespace Game1
             }
         }
 
+        private static string FormatSciHp(double v)
+        {
+            if (v < 0) v = 0;
+            if (v >= 1e12)
+            {
+                int exp = (int)System.Math.Floor(System.Math.Log10(v));
+                double mant = v / System.Math.Pow(10.0, exp);
+                return mant.ToString("0.00").Replace('.', ',') + "x10^" + exp;
+            }
+            if (v >= 1e9) return (v / 1e9).ToString("0.00").Replace('.', ',') + " Tỷ";
+            if (v >= 1e6) return (v / 1e6).ToString("0.00").Replace('.', ',') + " Tr";
+            if (v >= 1e3) return (v / 1e3).ToString("0.0").Replace('.', ',') + "K";
+            return ((long)v).ToString();
+        }
+
+        private static void PaintBossHpBar(mGraphics g)
+        {
+            try
+            {
+                Char me = Char.myCharz();
+                if (me == null) return;
+                Char cf = me.charFocus;
+                if (cf == null || cf.charID >= 0 || cf.isPet || cf.cHPFull <= 0) return;
+                if (string.IsNullOrEmpty(cf.cName) || cf.cName.StartsWith("$")) return;
+
+                int bw = 196, bh = 30;
+                int bx = (GameCanvas.w - bw) / 2;
+                int by = 4;
+
+                // Dragon Ball Gold-Tech Dark Frame
+                g.setColor(0x1B140C); g.fillRect(bx, by, bw, bh);
+                g.setColor(0xD9A438); g.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+                g.setColor(0x182529); g.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+
+                // Boss Name + Percent
+                double hp = cf.cHP < 0 ? 0 : cf.cHP;
+                double hpMax = cf.cHPFull > 0 ? cf.cHPFull : 1;
+                double ratio = hp / hpMax;
+                if (ratio < 0) ratio = 0;
+                if (ratio > 1) ratio = 1;
+                int pct = (int)(ratio * 100.0);
+
+                string bName = cf.cName;
+                if (bName.Length > 20) bName = bName.Substring(0, 19) + "..";
+                mFont.tahoma_7b_yellow.drawString(g, bName, bx + 6, by + 3, mFont.LEFT);
+                mFont.tahoma_7b_white.drawString(g, pct + "%", bx + bw - 6, by + 3, mFont.RIGHT);
+
+                // Crimson HP Bar
+                int barX = bx + 5, barY = by + 15, barW = bw - 10, barH = 11;
+                g.setColor(0x0D1417); g.fillRect(barX, barY, barW, barH);
+                g.setColor(0x4A3718); g.drawRect(barX, barY, barW - 1, barH - 1);
+                int fillW = (int)((barW - 2) * ratio);
+                if (fillW > 0)
+                {
+                    g.setColor(0xC62818); g.fillRect(barX + 1, barY + 1, fillW, barH - 2);
+                    g.setColor(0xEE4B32); g.fillRect(barX + 1, barY + 1, fillW, 3);
+                }
+
+                string hpTxt = FormatSciHp(hp) + " / " + FormatSciHp(hpMax);
+                mFont.tahoma_7_white.drawString(g, hpTxt, bx + bw / 2, barY, mFont.CENTER);
+            }
+            catch { }
+        }
+
         public override void paint(mGraphics g)
         {
             if (!isShow) return;
@@ -79,6 +143,7 @@ namespace Game1
                 ZeusUI.DrawDragonBtn(g, bossX, bossY + 2, 28, 24, 1, "BOSS");
             }
             paintTab(g);
+            PaintBossHpBar(g);
             base.paint(g);
         }
 
