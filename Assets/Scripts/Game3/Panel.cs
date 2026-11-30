@@ -2904,7 +2904,7 @@ namespace Game3
                     if (pointerDownTime > 5 && pointerDownFirstX == GameCanvas.py && !isDownWhenRunning)
                     {
                         pointerDownFirstX = -1000;
-                        selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT;
+                        if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
                         if (selected >= currentListLength)
                         {
                             selected = -1;
@@ -2962,7 +2962,7 @@ namespace Game3
                 cmRun = 0;
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
-                selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT;
+                if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
                 if (selected >= currentListLength)
                 {
                     selected = -1;
@@ -3121,17 +3121,17 @@ namespace Game3
                         pointerDownFirstX = -1000;
                         if (isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT > Char.myCharz().arrItemBody.Length - 1)
                         {
-                            var row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length + 1;
-                            var col = (GameCanvas.px - xScroll) / 37;
+                            int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length;
+                            int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll));
                             if (position == 1)
                             {
                                 col = (GameCanvas.px - xScroll) / 37;
                             }
-                            selected = (row * 5 + col) + (Char.myCharz().arrItemBody.Length - 5);
+                            selected = Char.myCharz().arrItemBody.Length + row * 5 + col;
                         }
                         else
                         {
-                            selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT;
+                            if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
                         }
                         checkOptionSelect();
                     }
@@ -3186,7 +3186,7 @@ namespace Game3
                 cmRun = 0;
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
-                selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT;
+                if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
                 if (selected >= currentListLength)
                 {
                     selected = -1;

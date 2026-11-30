@@ -1895,7 +1895,7 @@ namespace Game1
                                                 PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].arrItemPhucLoi[uuu].itemOption = new ItemOption[eee];
                                                 for (int ooo = 0; ooo < PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].arrItemPhucLoi[uuu].itemOption.Length; ooo++)
                                                 {
-                                                    int ttt = msg.readIdOption();
+                                                    int ttt = msg.reader().readUnsignedByte();
                                                     int ppp = msg.reader().readInt();
                                                     if (ttt != -1)
                                                     {
@@ -1940,7 +1940,7 @@ namespace Game1
                                         TamBao_ListItem.ListItemTamBao[i].itemOption = new ItemOption[opsSize];
                                         for (int k = 0; k < TamBao_ListItem.ListItemTamBao[i].itemOption.Length; k++)
                                         {
-                                            int id = msg.readIdOption();
+                                            int id = msg.reader().readUnsignedByte();
                                             int param = msg.reader().readInt();
                                             if (id != -1)
                                             {
@@ -1974,7 +1974,7 @@ namespace Game1
                                         TamBao.Moc_TamBao[i].itemOption = new ItemOption[opsSize];
                                         for (int k = 0; k < TamBao.Moc_TamBao[i].itemOption.Length; k++)
                                         {
-                                            int id = msg.readIdOption();
+                                            int id = msg.reader().readUnsignedByte();
                                             int param = msg.reader().readInt();
                                             if (id != -1)
                                             {

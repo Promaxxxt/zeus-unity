@@ -213,7 +213,7 @@ namespace Game1
 					{
 						yM = (yC = GameCanvas.h - 45);
 					}
-					isGamePad = false;
+					if (isGamePad) { GameCanvas.isPointerJustRelease = false; GameCanvas.isPointerClick = false; } isGamePad = false;
 					resetHold();
 				}
 			}
