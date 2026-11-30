@@ -15,7 +15,7 @@ namespace Game1.BagVip
 
         public static string[] namePNG = new string[14] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial" };
 
-        public static string[] nameChucNang = new string[14] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Rương ST", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng" };
+        public static string[] nameChucNang = new string[14] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Sưu Tầm", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng" };
 
         private Scroll scrollIcon;
         private int X, Y, W, H;

@@ -481,6 +481,7 @@ namespace Game3
             }
 
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()

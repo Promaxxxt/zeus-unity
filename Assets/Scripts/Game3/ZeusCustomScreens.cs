@@ -157,13 +157,14 @@ namespace Game3
         private static ZeusBangTinScr _instance;
         public static List<Entry> items = new List<Entry>();
         private int sel = 0;
+        private int leftPage = 0;
         private int scrollY = 0;
         private int maxScrollY = 0;
         private bool dragging = false;
         private int lastDragY = 0;
 
         public static ZeusBangTinScr gI() { if (_instance == null) _instance = new ZeusBangTinScr(); return _instance; }
-        public static void open() { ZeusUI.Load(); Service.gI().loadBangTin(); gI().scrollY = 0; gI().switchToMe(); }
+        public static void open() { ZeusUI.Load(); Service.gI().loadBangTin(); gI().scrollY = 0; gI().leftPage = 0; gI().switchToMe(); }
 
         public static void onMessage(Message msg)
         {
@@ -182,6 +183,7 @@ namespace Game3
                 }
                 items = list;
                 gI().sel = 0;
+                gI().leftPage = 0;
                 gI().scrollY = 0;
             }
             catch (Exception) { }
@@ -225,23 +227,39 @@ namespace Game3
             {
                 ZeusUI.DrawParchmentBox(g, rx, ry, rw, rh);
                 mFont.tahoma_7b_dark.drawString(g, "Chưa có bảng tin nào.", rx + rw / 2, ry + 68, mFont.CENTER);
+                if (GameScr.info1 != null) GameScr.info1.paint(g);
                 return;
             }
             if (sel >= items.Count) sel = 0;
 
-            for (int i = 0; i < items.Count && i < 7; i++)
+            int perPage = 6;
+            int totalPages = System.Math.Max(1, (items.Count + perPage - 1) / perPage);
+            if (leftPage >= totalPages) leftPage = totalPages - 1;
+            if (leftPage < 0) leftPage = 0;
+            int startIdx = leftPage * perPage;
+
+            for (int i = 0; i < perPage && startIdx + i < items.Count; i++)
             {
+                int realIdx = startIdx + i;
                 int iy = ly + i * 22;
-                string t = items[i].title ?? ("Tin #" + (i + 1));
+                string t = (items[realIdx].title ?? ("Tin #" + (realIdx + 1))).Replace("\r", "").Replace("\n", " ");
                 if (t.Length > 15) t = t.Substring(0, 14) + "..";
-                ZeusUI.DrawDragonBtn(g, lx, iy, lw, 19, i == sel ? 1 : 0, t);
+                ZeusUI.DrawDragonBtn(g, lx, iy, lw, 19, realIdx == sel ? 1 : 0, t);
+            }
+
+            if (totalPages > 1)
+            {
+                int pyNav = ly + 136;
+                ZeusUI.DrawDragonBtn(g, lx, pyNav, 28, 17, 0, "<");
+                mFont.tahoma_7b_white.drawString(g, (leftPage + 1) + "/" + totalPages, lx + lw / 2, pyNav + 4, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, lx + lw - 28, pyNav, 28, 17, 0, ">");
             }
 
             // Right Parchment Sheet
             ZeusUI.DrawParchmentBox(g, rx, ry, rw, rh);
             Entry cur = items[sel];
             ZeusUI.DrawDragonBtn(g, rx + 7, ry + 7, 30, 15, 1, "MỚI");
-            string hdr = cur.title ?? "";
+            string hdr = (cur.title ?? "").Replace("\r", "").Replace("\n", " ");
             if (hdr.Length > 26) hdr = hdr.Substring(0, 25) + "..";
             mFont.tahoma_7b_dark.drawString(g, hdr, rx + 42, ry + 10, mFont.LEFT);
             g.setColor(0x5A4326);
@@ -272,6 +290,7 @@ namespace Game3
                 int thumbY = viewY + (int)((viewH - thumbH) * (float)scrollY / maxScrollY);
                 g.setColor(0xE8B43C); g.fillRect(rx + rw - 9, thumbY, 4, thumbH);
             }
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
@@ -290,27 +309,42 @@ namespace Game3
                 return;
             }
             int lx = px + 46, ly = py + 64, lw = 114;
-            for (int i = 0; i < items.Count && i < 7; i++)
+            int perPage = 6;
+            int totalPages = System.Math.Max(1, (items.Count + perPage - 1) / perPage);
+            int startIdx = leftPage * perPage;
+            for (int i = 0; i < perPage && startIdx + i < items.Count; i++)
             {
                 if (GameCanvas.isPointerHoldIn(lx, ly + i * 22, lw, 19))
                 {
-                    sel = i; scrollY = 0;
+                    sel = startIdx + i; scrollY = 0;
                     GameCanvas.isPointerJustRelease = false;
                     return;
                 }
+            }
+            if (totalPages > 1)
+            {
+                int pyNav = ly + 136;
+                if (GameCanvas.isPointerHoldIn(lx, pyNav, 28, 17)) { leftPage = System.Math.Max(0, leftPage - 1); GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(lx + lw - 28, pyNav, 28, 17)) { leftPage = System.Math.Min(totalPages - 1, leftPage + 1); GameCanvas.isPointerJustRelease = false; return; }
             }
         }
     }
 
     // ==================== 2. TÀI XỈU (111) - 440x248 ====================
-    public class ZeusTaiXiuScr : mScreen
+    public class ZeusTaiXiuScr : mScreen, IChatable
     {
         private static ZeusTaiXiuScr _instance;
         public static long remainSec, goldTai, goldXiu, lastSyncMs;
         public static int soPhien, plTai, plXiu, xx1, xx2, xx3;
         public static bool showKQ, nanKG;
         public static List<int> history = new List<int>();
+        public static List<string> chatLines = new List<string>();
         public static string notice = "";
+
+        private bool showChatOverlay = false;
+        private int inputMode = 0; // 1 = Đặt Tài, 2 = Đặt Xỉu, 3 = Chat
+        private long lastAutoSyncMs = 0;
+        private int animTick = 0;
 
         public static ZeusTaiXiuScr gI() { if (_instance == null) _instance = new ZeusTaiXiuScr(); return _instance; }
         public static void sendAction(sbyte act)
@@ -320,7 +354,28 @@ namespace Game3
             catch (Exception) { }
             finally { if (m != null) m.cleanup(); }
         }
-        public static void open() { ZeusUI.Load(); sendAction(0); gI().switchToMe(); }
+        public static void sendBetDirect(sbyte act, long amount)
+        {
+            Message m = null;
+            try { m = new Message((sbyte)111); m.writer().writeByte(act); m.writer().writeLong(amount); Session_ME.gI().sendMessage(m); }
+            catch (Exception) { }
+            finally { if (m != null) m.cleanup(); }
+        }
+        public static void sendChatDirect(string txt)
+        {
+            Message m = null;
+            try { m = new Message((sbyte)111); m.writer().writeByte(6); m.writer().writeUTF(txt ?? ""); Session_ME.gI().sendMessage(m); }
+            catch (Exception) { }
+            finally { if (m != null) m.cleanup(); }
+        }
+        public static void open()
+        {
+            ZeusUI.Load();
+            gI().showChatOverlay = false;
+            gI().lastAutoSyncMs = mSystem.currentTimeMillis();
+            sendAction(0);
+            gI().switchToMe();
+        }
 
         public static void onMessage(Message msg)
         {
@@ -347,7 +402,9 @@ namespace Game3
                     for (int i = 0; i < kqSize; i++) h.Add(msg.reader().readInt());
                     history = h;
                     int chatSize = msg.reader().readInt();
-                    for (int i = 0; i < chatSize; i++) msg.reader().readUTF();
+                    List<string> cl = new List<string>();
+                    for (int i = 0; i < chatSize; i++) cl.Add(msg.reader().readUTF());
+                    chatLines = cl;
                 }
                 else if (sub == 4) notice = msg.reader().readUTF();
                 else if (sub == 99)
@@ -360,7 +417,51 @@ namespace Game3
             catch (Exception) { }
         }
 
-        public override void update() { GameScr.gI().update(); }
+        public void onChatFromMe(string text, string to)
+        {
+            ChatTextField.gI().isShow = false;
+            if (string.IsNullOrEmpty(text)) return;
+            string t = text.Trim();
+            if (inputMode == 1 || inputMode == 2)
+            {
+                long amt = 0;
+                if (long.TryParse(t, out amt) && amt > 0)
+                {
+                    sendBetDirect(inputMode == 1 ? (sbyte)4 : (sbyte)5, amt);
+                }
+                else
+                {
+                    GameScr.info1.addInfo("Vui lòng chỉ nhập số tiền cược hợp lệ!", 0);
+                }
+            }
+            else if (inputMode == 3)
+            {
+                sendChatDirect(t);
+            }
+            inputMode = 0;
+        }
+
+        public void onCancelChat()
+        {
+            ChatTextField.gI().isShow = false;
+            inputMode = 0;
+        }
+
+        public override void update()
+        {
+            GameScr.gI().update();
+            if (ChatTextField.gI().isShow) { ChatTextField.gI().update(); return; }
+            animTick++;
+            long now = mSystem.currentTimeMillis();
+            long curSec = System.Math.Max(0, remainSec - (now - lastSyncMs) / 1000);
+            // Auto-sync live every 2s when shaking/ending or every 4s normally so clock, dice & chat stay fresh!
+            long syncInterval = (nanKG || curSec <= 3 || showKQ) ? 1800 : 4000;
+            if (now - lastAutoSyncMs >= syncInterval)
+            {
+                lastAutoSyncMs = now;
+                sendAction(0);
+            }
+        }
 
         public override void paint(mGraphics g)
         {
@@ -375,61 +476,129 @@ namespace Game3
                 ZeusUI.DrawDragonFrame(g, false, px, py, "TÀI XỈU", "NRONATS");
 
             long curSec = System.Math.Max(0, remainSec - (mSystem.currentTimeMillis() - lastSyncMs) / 1000);
-            // Header bar: Title left, Phiên & Còn Xs right
-            mFont.tahoma_7b_dark.drawString(g, "TÀI XỈU  •  NRONATS", px + 62, py + 17, mFont.LEFT);
-            ZeusUI.DrawDragonBtn(g, px + 252, py + 14, 62, 16, 0, "Phiên #" + soPhien);
-            ZeusUI.DrawDragonBtn(g, px + 318, py + 14, 64, 16, 1, "Còn " + curSec + "s");
+            bool isShaking = nanKG || (curSec <= 2 && !showKQ);
 
-            // 3 Dice boxes centered below KẾT QUẢ ribbon (y = py + 58)
+            // Header bar: Title left, Phiên & Live Countdown Clock right
+            mFont.tahoma_7b_dark.drawString(g, "TÀI XỈU  •  NRONATS", px + 62, py + 17, mFont.LEFT);
+            ZeusUI.DrawDragonBtn(g, px + 244, py + 14, 62, 16, 0, "Phiên #" + soPhien);
+            string clockStr = isShaking ? "ĐANG LẮC" : ("⏱ " + curSec + "s");
+            ZeusUI.DrawDragonBtn(g, px + 310, py + 14, 70, 16, isShaking ? 4 : 1, clockStr);
+
+            // 3 Black Dragon Ball Dice (1-6 sao = item IDs 807..812) with live shake animation!
             int cx = px + pw / 2;
             int dy = py + 58;
-            string[] ds = showKQ ? new string[] { "" + xx1, "" + xx2, "" + xx3 } : new string[] { "?", "?", "?" };
-            for (int i = 0; i < 3; i++)
+            int[] diceVals = new int[3];
+            if (isShaking)
             {
-                int dx = cx - 50 + i * 36;
-                ZeusUI.DrawParchmentBox(g, dx, dy, 28, 28);
-                mFont.tahoma_7b_dark.drawString(g, ds[i], dx + 14, dy + 9, mFont.CENTER);
+                diceVals[0] = ((animTick / 2 + 1) % 6) + 1;
+                diceVals[1] = ((animTick / 2 + 3) % 6) + 1;
+                diceVals[2] = ((animTick / 2 + 5) % 6) + 1;
             }
-            if (showKQ)
+            else if (showKQ && xx1 >= 1 && xx1 <= 6 && xx2 >= 1 && xx2 <= 6 && xx3 >= 1 && xx3 <= 6)
             {
-                int sum = xx1 + xx2 + xx3;
-                ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 62, 16, sum >= 11 ? 1 : 4, sum >= 11 ? ("TÀI (" + sum + ")") : ("XỈU (" + sum + ")"));
+                diceVals[0] = xx1; diceVals[1] = xx2; diceVals[2] = xx3;
+            }
+            else
+            {
+                diceVals[0] = 0; diceVals[1] = 0; diceVals[2] = 0;
             }
 
-            // Left TÀI card interior (already parchment with Shenron dragon!)
+            for (int i = 0; i < 3; i++)
+            {
+                int shakeX = isShaking ? (((animTick + i * 3) % 3) - 1) * 2 : 0;
+                int shakeY = isShaking ? (((animTick + i * 2) % 3) - 1) : 0;
+                int dx = cx - 50 + i * 36 + shakeX;
+                int ddy = dy + shakeY;
+                ZeusUI.DrawParchmentBox(g, dx, ddy, 28, 28);
+                if (diceVals[i] >= 1 && diceVals[i] <= 6)
+                {
+                    short ballIco = ZeusUI.ItemIcon(806 + diceVals[i]); // 807..812 = Ngọc đen 1..6 sao!
+                    if (ballIco > 0)
+                        SmallImage.drawSmallImage(g, ballIco, dx + 14, ddy + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                    else
+                        mFont.tahoma_7b_red.drawString(g, "" + diceVals[i], dx + 14, ddy + 9, mFont.CENTER);
+                }
+                else
+                {
+                    mFont.tahoma_7b_dark.drawString(g, "?", dx + 14, ddy + 9, mFont.CENTER);
+                }
+            }
+
+            if (isShaking)
+            {
+                ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 68, 16, 4, "LẮC NGỌC...");
+            }
+            else if (showKQ && xx1 >= 1)
+            {
+                int sum = xx1 + xx2 + xx3;
+                ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 68, 16, sum >= 11 ? 1 : 2, sum >= 11 ? ("TÀI (" + sum + ")") : ("XỈU (" + sum + ")"));
+            }
+
+            // Left TÀI card
             ZeusUI.DrawDragonBtn(g, px + 102, py + 97, 86, 17, 1, "TÀI (11 - 18)");
             mFont.tahoma_7b_dark.drawString(g, "Người đặt: " + plTai, px + 118, py + 120, mFont.LEFT);
             mFont.tahoma_7.drawString(g, "Tổng đặt:", px + 118, py + 132, mFont.LEFT);
             mFont.tahoma_7b_red.drawString(g, NinjaUtil.getMoneys(goldTai), px + 118, py + 144, mFont.LEFT);
             ZeusUI.DrawDragonBtn(g, px + 54, py + 159, 134, 24, 1, "ĐẶT TÀI");
 
-            // Right XỈU card interior (already parchment with Nimbus cloud!)
+            // Right XỈU card
             ZeusUI.DrawDragonBtn(g, px + 296, py + 97, 86, 17, 4, "XỈU (3 - 10)");
             mFont.tahoma_7b_dark.drawString(g, "Người đặt: " + plXiu, px + 322, py + 120, mFont.CENTER);
             mFont.tahoma_7.drawString(g, "Tổng đặt:", px + 322, py + 132, mFont.CENTER);
             mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(goldXiu), px + 322, py + 144, mFont.CENTER);
             ZeusUI.DrawDragonBtn(g, px + 252, py + 159, 134, 24, 4, "ĐẶT XỈU");
 
-            // History pills row to the right of LỊCH SỬ ribbon (x = px + 122, y = py + 197)
+            // History pills (FIXED: Server GameDuDoan stores 0 = TÀI, 1 = XỈU!)
             int hy = py + 196;
             int start = System.Math.Max(0, history.Count - 13);
             for (int i = start; i < history.Count; i++)
             {
                 int idx = i - start;
-                bool isTai = history[i] >= 11;
+                bool isTai = (history[i] == 0);
                 g.setColor(0x1B140C); g.fillRect(px + 120 + idx * 21, hy, 17, 14);
                 g.setColor(isTai ? 0xBD2816 : 0x1E825E); g.fillRect(px + 121 + idx * 21, hy + 1, 15, 12);
                 mFont.tahoma_7b_white.drawString(g, isTai ? "T" : "X", px + 128 + idx * 21, hy + 2, mFont.CENTER);
             }
 
-            // Bottom bar labels on baked parchment plates + disclaimer center
+            // Bottom bar labels
             mFont.tahoma_7b_dark.drawString(g, "LÀM MỚI", px + 68, py + 221, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Minigame trong trò chơi • Mọi vật phẩm đều là ảo.", cx, py + 221, mFont.CENTER);
-            mFont.tahoma_7b_dark.drawString(g, "CHAT", px + 372, py + 221, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Minigame công bằng 100% • Vật phẩm ảo", cx, py + 221, mFont.CENTER);
+            mFont.tahoma_7b_dark.drawString(g, showChatOverlay ? "ĐÓNG CHAT" : ("CHAT (" + chatLines.Count + ")"), px + 372, py + 221, mFont.CENTER);
+
+            // Live Chat Overlay Panel (when toggled ON — view & send chat without leaving Tài Xỉu!)
+            if (showChatOverlay)
+            {
+                int chX = px + 66, chY = py + 62, chW = 308, chH = 148;
+                ZeusUI.DrawParchmentBox(g, chX, chY, chW, chH);
+                ZeusUI.DrawDragonBtn(g, chX + 6, chY + 5, 136, 16, 1, "PHÒNG CHAT TÀI XỈU");
+                ZeusUI.DrawDragonBtn(g, chX + chW - 46, chY + 5, 40, 16, 0, "ĐÓNG");
+                g.setColor(0x5A4326); g.fillRect(chX + 6, chY + 24, chW - 12, 1);
+
+                if (chatLines.Count == 0)
+                {
+                    mFont.tahoma_7.drawString(g, "Chưa có ai chat. Bấm GỬI CHAT bên dưới!", chX + chW / 2, chY + 62, mFont.CENTER);
+                }
+                else
+                {
+                    int showCnt = System.Math.Min(7, chatLines.Count);
+                    int stC = chatLines.Count - showCnt;
+                    for (int i = 0; i < showCnt; i++)
+                    {
+                        string ln = chatLines[stC + i];
+                        if (ln.Length > 44) ln = ln.Substring(0, 43) + "..";
+                        mFont.tahoma_7.drawString(g, ln, chX + 10, chY + 29 + i * 13, mFont.LEFT);
+                    }
+                }
+                ZeusUI.DrawDragonBtn(g, chX + chW / 2 - 58, chY + chH - 24, 116, 19, 2, "GỬI TIN NHẮN");
+            }
+
+            if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
         {
+            if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
             if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
             if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
             if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
@@ -437,10 +606,61 @@ namespace Game3
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
             if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
-            if (GameCanvas.isPointerHoldIn(px + 54, py + 159, 134, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(1); return; }
-            if (GameCanvas.isPointerHoldIn(px + 252, py + 159, 134, 26)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(2); return; }
-            if (GameCanvas.isPointerHoldIn(px + 26, py + 214, 86, 24)) { GameCanvas.isPointerJustRelease = false; sendAction(0); return; }
-            if (GameCanvas.isPointerHoldIn(px + 328, py + 214, 86, 24)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); sendAction(3); return; }
+
+            if (showChatOverlay)
+            {
+                int chX = px + 66, chY = py + 62, chW = 308, chH = 148;
+                if (GameCanvas.isPointerHoldIn(chX + chW - 48, chY + 3, 44, 20) || GameCanvas.isPointerHoldIn(px + 328, py + 214, 86, 24))
+                {
+                    showChatOverlay = false; GameCanvas.isPointerJustRelease = false; return;
+                }
+                if (GameCanvas.isPointerHoldIn(chX + chW / 2 - 58, chY + chH - 24, 116, 20))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    inputMode = 3;
+                    ChatTextField.gI().strChat = "Chat Tài Xỉu";
+                    ChatTextField.gI().tfChat.name = "Nhập nội dung...";
+                    ChatTextField.gI().startChat2(this, string.Empty);
+                    return;
+                }
+                return;
+            }
+
+            // Inline Bet TÀI (stays inside TaiXiu screen!)
+            if (GameCanvas.isPointerHoldIn(px + 54, py + 159, 134, 26))
+            {
+                GameCanvas.isPointerJustRelease = false;
+                inputMode = 1;
+                ChatTextField.gI().strChat = "Đặt TÀI";
+                ChatTextField.gI().tfChat.name = "Nhập số Đồng Zeni cược TÀI...";
+                ChatTextField.gI().startChat2(this, string.Empty);
+                return;
+            }
+            // Inline Bet XỈU (stays inside TaiXiu screen!)
+            if (GameCanvas.isPointerHoldIn(px + 252, py + 159, 134, 26))
+            {
+                GameCanvas.isPointerJustRelease = false;
+                inputMode = 2;
+                ChatTextField.gI().strChat = "Đặt XỈU";
+                ChatTextField.gI().tfChat.name = "Nhập số Đồng Zeni cược XỈU...";
+                ChatTextField.gI().startChat2(this, string.Empty);
+                return;
+            }
+            // Refresh
+            if (GameCanvas.isPointerHoldIn(px + 26, py + 214, 86, 24))
+            {
+                GameCanvas.isPointerJustRelease = false;
+                sendAction(0);
+                return;
+            }
+            // Toggle live Chat overlay
+            if (GameCanvas.isPointerHoldIn(px + 328, py + 214, 86, 24))
+            {
+                GameCanvas.isPointerJustRelease = false;
+                showChatOverlay = !showChatOverlay;
+                sendAction(0);
+                return;
+            }
         }
     }
 
@@ -696,6 +916,7 @@ namespace Game3
                 // Bottom 2 buttons on TỔNG CHỈ SỐ tab: MỞ THÊM Ô | KÍCH: BẬT/TẮT
                 ZeusUI.DrawDragonBtn(g, rx, by0, 128, 20, 0, "MỞ THÊM Ô");
                 ZeusUI.DrawDragonBtn(g, rx + 134, by0, 132, 20, activeAll == 1 ? 2 : 3, activeAll == 1 ? "KÍCH HOẠT: BẬT" : "KÍCH HOẠT: TẮT");
+                if (GameScr.info1 != null) GameScr.info1.paint(g);
                 return;
             }
 
@@ -826,6 +1047,7 @@ namespace Game3
                 ZeusUI.DrawDragonBtn(g, rx + 90, by0, 86, 20, 0, "MỞ THÊM Ô");
                 ZeusUI.DrawDragonBtn(g, rx + 180, by0, 86, 20, activeAll == 1 ? 2 : 3, activeAll == 1 ? "KÍCH: BẬT" : "KÍCH: TẮT");
             }
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
@@ -1039,7 +1261,7 @@ namespace Game3
             int globalSlot = baseSlot + selSlot;
 
             // Header title + Set Switcher (< Bộ 1/5: Ngọc Rồng >)
-            mFont.tahoma_7b_dark.drawString(g, "KHẢM NGỌC RỒNG", px + 32, py + 17, mFont.LEFT);
+            mFont.tahoma_7b_dark.drawString(g, "KHẢM NGỌC RỒNG", px + 106, py + 16, mFont.CENTER);
             if (numSets > 1)
             {
                 ZeusUI.DrawDragonBtn(g, px + 244, py + 14, 18, 16, 1, "<");
@@ -1084,7 +1306,7 @@ namespace Game3
             }
 
             // Bottom-left parchment strip
-            mFont.tahoma_7b_dark.drawString(g, setNames[curSet] + " " + (selSlot + 1) + " Sao", px + 83, py + 216, mFont.CENTER);
+            mFont.tahoma_7b_dark.drawString(g, setNames[curSet] + " " + (selSlot + 1) + " Sao", px + 83, py + 213, mFont.CENTER);
 
             // Right Bay (x = px + 168 .. 422, w = 254)
             int rx = px + 168, rw = 254;
@@ -1154,6 +1376,7 @@ namespace Game3
             string upLbl = isMax ? "ĐÃ TỐI ĐA" : (myLv < 0 ? "KÍCH HOẠT NGỌC" : "NÂNG CẤP");
             ZeusUI.DrawDragonBtn(g, rx, b4y, 124, 27, isMax ? 3 : 1, upLbl);
             ZeusUI.DrawDragonBtn(g, rx + 130, b4y, 124, 27, activeFlag == 1 ? 2 : 0, activeFlag == 1 ? "KÍCH HOẠT: BẬT" : "KÍCH HOẠT: TẮT");
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
@@ -1387,6 +1610,7 @@ namespace Game3
             // Bottom 2 Dragon Buttons: ĐIỀU CHẾ & NHẬN THÀNH PHẨM (y = ry + 150, h = 26)
             ZeusUI.DrawDragonBtn(g, rx + 4, ry + 150, 130, 26, 1, "ĐIỀU CHẾ");
             ZeusUI.DrawDragonBtn(g, rx + 142, ry + 150, 130, 26, 2, "NHẬN THÀNH PHẨM");
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()

@@ -201,6 +201,7 @@ namespace Game3
             ZeusUI.DrawDragonBtn(g, px + 228, py + 198, 124, 23, 0, "NHẬP MÃ ẨN");
 
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
@@ -451,6 +452,7 @@ namespace Game3
             {
                 ZeusUI.DrawDragonBtn(g, px + 56, py + 224, pw - 112, 17, 1, toastMsg);
             }
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
