@@ -340,8 +340,28 @@ namespace Game2
         public static List<int> history = new List<int>();
         public static List<string> chatLines = new List<string>();
         public static string notice = "";
+        public static long noticeTimeMs = 0;
 
         private bool showChatOverlay = false;
+
+        private static long GetZeniCount()
+        {
+            long total = 0;
+            try
+            {
+                Item[] bag = Char.myCharz().arrItemBag;
+                if (bag != null)
+                {
+                    for (int i = 0; i < bag.Length; i++)
+                    {
+                        if (bag[i] != null && bag[i].template != null && bag[i].template.id == 1816)
+                            total += bag[i].quantity;
+                    }
+                }
+            }
+            catch { }
+            return total;
+        }
         private int inputMode = 0; // 1 = Đặt Tài, 2 = Đặt Xỉu, 3 = Chat
         private long lastAutoSyncMs = 0;
         private int animTick = 0;
@@ -406,7 +426,13 @@ namespace Game2
                     for (int i = 0; i < chatSize; i++) cl.Add(msg.reader().readUTF());
                     chatLines = cl;
                 }
-                else if (sub == 4) notice = msg.reader().readUTF();
+                else if (sub == 4)
+                {
+                    notice = msg.reader().readUTF();
+                    noticeTimeMs = mSystem.currentTimeMillis();
+                    if (!string.IsNullOrEmpty(notice) && GameScr.info1 != null)
+                        GameScr.info1.addInfo(notice, 0);
+                }
                 else if (sub == 99)
                 {
                     bool enabled = msg.reader().readByte() == 1;
@@ -455,7 +481,7 @@ namespace Game2
             long now = mSystem.currentTimeMillis();
             long curSec = System.Math.Max(0, remainSec - (now - lastSyncMs) / 1000);
             // Auto-sync live every 2s when shaking/ending or every 4s normally so clock, dice & chat stay fresh!
-            long syncInterval = (nanKG || curSec <= 3 || showKQ) ? 1800 : 4000;
+            long syncInterval = (nanKG || curSec <= 3 || showKQ) ? 1000 : 3000;
             if (now - lastAutoSyncMs >= syncInterval)
             {
                 lastAutoSyncMs = now;
@@ -481,10 +507,19 @@ namespace Game2
             // Header bar: Title left, Phiên & Live Countdown Clock right
             mFont.tahoma_7b_dark.drawString(g, "TÀI XỈU  •  NRONATS", px + 62, py + 17, mFont.LEFT);
             ZeusUI.DrawDragonBtn(g, px + 244, py + 14, 62, 16, 0, "Phiên #" + soPhien);
-            string clockStr = isShaking ? "ĐANG LẮC" : ("⏱ " + curSec + "s");
+            string clockStr = isShaking ? "ĐANG LẮC" : ("Còn " + curSec + "s");
             ZeusUI.DrawDragonBtn(g, px + 310, py + 14, 70, 16, isShaking ? 4 : 1, clockStr);
 
-            // 3 Black Dragon Ball Dice (1-6 sao = item IDs 807..812) with live shake animation!
+            // Live Đồng Zeni (1816) balance box on the left of the result zone
+            long myZeni = GetZeniCount();
+            ZeusUI.DrawParchmentBox(g, px + 54, py + 60, 108, 24);
+            short zeniIco = ZeusUI.ItemIcon(1816);
+            if (zeniIco > 0)
+                SmallImage.drawSmallImage(g, zeniIco, px + 67, py + 72, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+            mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(myZeni), px + 80, py + 63, mFont.LEFT);
+            mFont.tahoma_7_grey.drawString(g, "Đồng Zeni", px + 80, py + 73, mFont.LEFT);
+
+            // 3 Black Dragon Ball Dice (1-6 sao = item IDs 807..812) with live shake & persistent last result!
             int cx = px + pw / 2;
             int dy = py + 58;
             int[] diceVals = new int[3];
@@ -494,7 +529,7 @@ namespace Game2
                 diceVals[1] = ((animTick / 2 + 3) % 6) + 1;
                 diceVals[2] = ((animTick / 2 + 5) % 6) + 1;
             }
-            else if (showKQ && xx1 >= 1 && xx1 <= 6 && xx2 >= 1 && xx2 <= 6 && xx3 >= 1 && xx3 <= 6)
+            else if (xx1 >= 1 && xx1 <= 6 && xx2 >= 1 && xx2 <= 6 && xx3 >= 1 && xx3 <= 6)
             {
                 diceVals[0] = xx1; diceVals[1] = xx2; diceVals[2] = xx3;
             }
@@ -528,7 +563,7 @@ namespace Game2
             {
                 ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 68, 16, 4, "LẮC NGỌC...");
             }
-            else if (showKQ && xx1 >= 1)
+            else if (xx1 >= 1 && xx2 >= 1 && xx3 >= 1)
             {
                 int sum = xx1 + xx2 + xx3;
                 ZeusUI.DrawDragonBtn(g, cx + 62, dy + 6, 68, 16, sum >= 11 ? 1 : 2, sum >= 11 ? ("TÀI (" + sum + ")") : ("XỈU (" + sum + ")"));
@@ -562,7 +597,21 @@ namespace Game2
 
             // Bottom bar labels
             mFont.tahoma_7b_dark.drawString(g, "LÀM MỚI", px + 68, py + 221, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Minigame công bằng 100% • Vật phẩm ảo", cx, py + 221, mFont.CENTER);
+            bool hasNotice = !string.IsNullOrEmpty(notice) && (mSystem.currentTimeMillis() - noticeTimeMs < 15000);
+            if (hasNotice)
+            {
+                bool isWin = notice.Contains("THẮNG") || notice.Contains("+");
+                g.setColor(isWin ? 0x1E825E : 0xB82A1E);
+                g.fillRect(px + 122, py + 216, 196, 16);
+                g.setColor(0xF5D06B);
+                g.drawRect(px + 122, py + 216, 195, 15);
+                string nTxt = notice.Length > 34 ? notice.Substring(0, 33) + ".." : notice;
+                mFont.tahoma_7b_yellow.drawString(g, nTxt, cx, py + 219, mFont.CENTER);
+            }
+            else
+            {
+                mFont.tahoma_7_white.drawString(g, "Minigame công bằng 100% • Vật phẩm ảo", cx, py + 221, mFont.CENTER);
+            }
             mFont.tahoma_7b_dark.drawString(g, showChatOverlay ? "ĐÓNG CHAT" : ("CHAT (" + chatLines.Count + ")"), px + 372, py + 221, mFont.CENTER);
 
             // Live Chat Overlay Panel (when toggled ON — view & send chat without leaving Tài Xỉu!)
@@ -1759,13 +1808,13 @@ namespace Game2
             ZeusUI.DrawDragonBtn(g, rx + 162, py + 47, 72, 17, filterMode == 2 ? 3 : 0, "ĐÃ CHẾT");
             ZeusUI.DrawDragonBtn(g, rx + rw - 74, py + 47, 74, 17, 4, "LÀM MỚI");
 
-            // 3-Column Table Header
+            // 3-Column Table Header (Wider Drop Column + Map-Only Location Column)
             int hy = py + 68;
             g.setColor(0x223B3F); g.fillRect(rx, hy, rw, 14);
             g.setColor(0xC99945); g.drawRect(rx, hy, rw - 1, 13);
-            mFont.tahoma_7b_yellow.drawString(g, "BOSS", rx + 52, hy + 2, mFont.CENTER);
-            mFont.tahoma_7b_yellow.drawString(g, "VỊ TRÍ • TRẠNG THÁI • HP", rx + 168, hy + 2, mFont.CENTER);
-            mFont.tahoma_7b_yellow.drawString(g, "PHẦN THƯỞNG & ĐIỂM", rx + 292, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "BOSS", rx + 48, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "VỊ TRÍ", rx + 142, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "ĐỒ RƠI & ĐIỂM", rx + 268, hy + 2, mFont.CENTER);
 
             List<BossRow> list = GetFiltered();
             int perPage = 4;
@@ -1787,39 +1836,38 @@ namespace Game2
                     int rowY = hy + 16 + i * 29;
                     ZeusUI.DrawParchmentBox(g, rx, rowY, rw, 27);
 
-                    // Col 1: Boss Icon + Name (x: rx..rx+106)
-                    DrawBossHead(g, b.head, rx + 16, rowY + 13);
+                    // Col 1: Boss Icon + Name (x: rx..rx+96)
+                    DrawBossHead(g, b.head, rx + 14, rowY + 13);
                     string bn = b.name ?? "Boss";
-                    if (bn.Length > 13) bn = bn.Substring(0, 12) + "..";
-                    mFont.tahoma_7b_dark.drawString(g, bn, rx + 31, rowY + 8, mFont.LEFT);
+                    if (bn.Length > 12) bn = bn.Substring(0, 11) + "..";
+                    mFont.tahoma_7b_dark.drawString(g, bn, rx + 28, rowY + 8, mFont.LEFT);
 
                     // Divider 1
-                    g.setColor(0xC99945); g.fillRect(rx + 106, rowY + 3, 1, 21);
+                    g.setColor(0xC99945); g.fillRect(rx + 96, rowY + 3, 1, 21);
 
-                    // Col 2: Location + Alive/Dead + HP (x: rx+108..rx+232)
-                    string mp = b.mapInfo ?? "Chờ hồi sinh";
-                    if (mp.Length > 20) mp = mp.Substring(0, 19) + "..";
-                    mFont.tahoma_7.drawString(g, mp, rx + 111, rowY + 3, mFont.LEFT);
-                    g.setColor(b.alive ? 0x1E825E : 0x7F8C8D);
-                    g.fillRect(rx + 111, rowY + 15, 28, 9);
-                    mFont.tahoma_7_white.drawString(g, b.alive ? "SỐNG" : "CHẾT", rx + 125, rowY + 14, mFont.CENTER);
-                    mFont.tahoma_7b_red.drawString(g, b.alive ? ("HP:" + b.hpInfo) : "Chờ ra", rx + 143, rowY + 14, mFont.LEFT);
+                    // Col 2: Map Name ONLY (x: rx+98..rx+186)
+                    string mp = b.alive ? (b.mapInfo ?? "Đang xuất hiện") : "Chưa xuất hiện";
+                    if (mp.Length > 16) mp = mp.Substring(0, 15) + "..";
+                    if (b.alive)
+                        mFont.tahoma_7b_green2.drawString(g, mp, rx + 142, rowY + 8, mFont.CENTER);
+                    else
+                        mFont.tahoma_7_grey.drawString(g, mp, rx + 142, rowY + 8, mFont.CENTER);
 
                     // Divider 2
-                    g.setColor(0xC99945); g.fillRect(rx + 232, rowY + 3, 1, 21);
+                    g.setColor(0xC99945); g.fillRect(rx + 186, rowY + 3, 1, 21);
 
-                    // Col 3: Drop Item Icons + Boss Points (x: rx+234..rx+348)
+                    // Col 3: Wider Drop Item Icons (up to 6 items) + Boss Points (x: rx+188..rx+348)
                     if (b.drops != null)
                     {
-                        for (int k = 0; k < b.drops.Length && k < 4; k++)
+                        for (int k = 0; k < b.drops.Length && k < 6; k++)
                         {
                             short dIco = ZeusUI.ItemIcon(b.drops[k]);
-                            int ix = rx + 245 + k * 19;
+                            int ix = rx + 199 + k * 19;
                             if (dIco > 0)
                                 SmallImage.drawSmallImage(g, dIco, ix, rowY + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                         }
                     }
-                    ZeusUI.DrawDragonBtn(g, rx + rw - 36, rowY + 5, 32, 16, 1, "+" + b.points + "đ");
+                    ZeusUI.DrawDragonBtn(g, rx + rw - 34, rowY + 5, 30, 16, 1, "+" + b.points + "đ");
                 }
             }
 

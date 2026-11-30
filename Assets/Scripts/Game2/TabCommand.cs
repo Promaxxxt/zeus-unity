@@ -9,8 +9,8 @@ namespace Game2
         {
             this.caption = caption;
             this.action = action;
-            this.w = menu.getWidth();
-            this.h = menu.getHeight();
+            this.w = (menu != null) ? menu.getWidth() : 28;
+            this.h = (menu != null) ? menu.getHeight() : 28;
         }
         public static void loadBG()
         {
@@ -19,8 +19,17 @@ namespace Game2
         }
         public override void paint(mGraphics g)
         {
-            g.drawImage(isFocus ? menu1 : menu, x, y);
-            mFont.tahoma_7b_dark.drawString(g, caption, x + w / 2 + 1, y + h / 2 - mFont.tahoma_7b_dark.getHeight() / 2, 3);
+            Image bg = (isFocus && menu1 != null) ? menu1 : menu;
+            if (bg != null)
+            {
+                this.w = bg.getWidth();
+                this.h = bg.getHeight();
+                g.drawImage(bg, x, y);
+            }
+            int cx = x + w / 2;
+            int cy = y + h / 2 - mFont.tahoma_7b_yellow.getHeight() / 2;
+            mFont.tahoma_7b_dark.drawString(g, caption, cx + 1, cy + 1, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, caption, cx, cy, mFont.CENTER);
         }
 
         public override bool isPointerInside()

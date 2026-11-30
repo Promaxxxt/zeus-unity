@@ -1,5 +1,6 @@
 namespace Game3
 {
+    using System;
     using System.Linq;
     using UnityEngine.SceneManagement;
 
@@ -22,6 +23,7 @@ namespace Game3
         private static sbyte tabIndex = 0;
         private static TabCommand firstCommand;
         private static Image imgHudBoss;
+        private static Image imgBossHpFrame;
         private static int bossX, bossY;
 
         private static TabCommand[] TransferTab = Enumerable.Range(0, 3)
@@ -38,8 +40,13 @@ namespace Game3
                 Image mIco = GameCanvas.loadImage("/ZeusUI/hud_menu.png");
                 if (mIco != null) GameScr.imgModMenu = mIco;
                 Image tIco = GameCanvas.loadImage("/ZeusUI/hud_tab.png");
-                if (tIco != null) TabCommand.menu = tIco;
+                if (tIco != null)
+                {
+                    TabCommand.menu = tIco;
+                    TabCommand.menu1 = tIco;
+                }
                 if (imgHudBoss == null) imgHudBoss = GameCanvas.loadImage("/ZeusUI/hud_boss.png");
+                if (imgBossHpFrame == null) imgBossHpFrame = GameCanvas.loadImage("/ZeusUI/boss_hp_frame.png");
             }
             catch { }
         }
@@ -50,7 +57,7 @@ namespace Game3
             int menuW = (GameScr.imgModMenu != null) ? GameScr.imgModMenu.getWidth() : 28;
             int tabW = (TabCommand.menu != null) ? TabCommand.menu.getWidth() : 28;
             int x_menu = 160 + menuW + 4;
-            firstCommand = new TabCommand("Tab 3", () => showTabSelect());
+            firstCommand = new TabCommand("Tab 1", () => showTabSelect());
             firstCommand.x = x_menu;
             firstCommand.y = 0;
 
@@ -64,66 +71,81 @@ namespace Game3
             }
         }
 
-        private static string FormatSciHp(double v)
+        private static string FormatBossHp(double hp)
         {
-            if (v < 0) v = 0;
-            if (v >= 1e12)
+            if (hp < 0) hp = 0;
+            if (hp >= 1e12)
             {
-                int exp = (int)System.Math.Floor(System.Math.Log10(v));
-                double mant = v / System.Math.Pow(10.0, exp);
+                int exp = (int)Math.Floor(Math.Log10(hp));
+                double mant = hp / Math.Pow(10.0, exp);
                 return mant.ToString("0.00").Replace('.', ',') + "x10^" + exp;
             }
-            if (v >= 1e9) return (v / 1e9).ToString("0.00").Replace('.', ',') + " Tỷ";
-            if (v >= 1e6) return (v / 1e6).ToString("0.00").Replace('.', ',') + " Tr";
-            if (v >= 1e3) return (v / 1e3).ToString("0.0").Replace('.', ',') + "K";
-            return ((long)v).ToString();
+            if (hp >= 1e9) return (hp / 1e9).ToString("0.00").Replace('.', ',') + " Tỷ";
+            if (hp >= 1e6) return (hp / 1e6).ToString("0.00").Replace('.', ',') + " Tr";
+            if (hp >= 1e3) return (hp / 1e3).ToString("0.0").Replace('.', ',') + "K";
+            return ((long)hp).ToString();
         }
 
-        private static void PaintBossHpBar(mGraphics g)
+        private static void paintBossHpBar(mGraphics g)
         {
             try
             {
                 Char me = Char.myCharz();
-                if (me == null) return;
-                Char cf = me.charFocus;
-                if (cf == null || cf.charID >= 0 || cf.isPet || cf.cHPFull <= 0) return;
-                if (string.IsNullOrEmpty(cf.cName) || cf.cName.StartsWith("$")) return;
+                if (me == null || me.charFocus == null) return;
+                Char target = me.charFocus;
+                // Chỉ hiện khi đang chỉ vào Boss (không phải người chơi / đệ tử)
+                if (target.charID >= 0 || target.isPet || target.cHPFull <= 0) return;
+                if (target.cName == null || target.cName.Length == 0 || target.cName.StartsWith("$")) return;
 
-                int bw = 196, bh = 30;
-                int bx = (GameCanvas.w - bw) / 2;
-                int by = 4;
-
-                // Dragon Ball Gold-Tech Dark Frame
-                g.setColor(0x1B140C); g.fillRect(bx, by, bw, bh);
-                g.setColor(0xD9A438); g.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
-                g.setColor(0x182529); g.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
-
-                // Boss Name + Percent
-                double hp = cf.cHP < 0 ? 0 : cf.cHP;
-                double hpMax = cf.cHPFull > 0 ? cf.cHPFull : 1;
-                double ratio = hp / hpMax;
+                double hp = target.cHP < 0 ? 0 : target.cHP;
+                double hpMax = target.cHPFull;
+                double ratio = hpMax > 0 ? (hp / hpMax) : 0;
                 if (ratio < 0) ratio = 0;
                 if (ratio > 1) ratio = 1;
-                int pct = (int)(ratio * 100.0);
+                int pct = (int)Math.Round(ratio * 100.0);
 
-                string bName = cf.cName;
-                if (bName.Length > 20) bName = bName.Substring(0, 19) + "..";
-                mFont.tahoma_7b_yellow.drawString(g, bName, bx + 6, by + 3, mFont.LEFT);
-                mFont.tahoma_7b_white.drawString(g, pct + "%", bx + bw - 6, by + 3, mFont.RIGHT);
+                int barW = 216;
+                int barH = 72;
+                int bx = (GameCanvas.w - barW) / 2;
+                int by = 22; // Dịch xuống dưới 1 chút cho thoáng HUD trên
 
-                // Crimson HP Bar
-                int barX = bx + 5, barY = by + 15, barW = bw - 10, barH = 11;
-                g.setColor(0x0D1417); g.fillRect(barX, barY, barW, barH);
-                g.setColor(0x4A3718); g.drawRect(barX, barY, barW - 1, barH - 1);
-                int fillW = (int)((barW - 2) * ratio);
-                if (fillW > 0)
+                if (imgBossHpFrame == null) imgBossHpFrame = GameCanvas.loadImage("/ZeusUI/boss_hp_frame.png");
+                if (imgBossHpFrame != null)
                 {
-                    g.setColor(0xC62818); g.fillRect(barX + 1, barY + 1, fillW, barH - 2);
-                    g.setColor(0xEE4B32); g.fillRect(barX + 1, barY + 1, fillW, 3);
-                }
+                    g.drawImage(imgBossHpFrame, bx, by, 0);
 
-                string hpTxt = FormatSciHp(hp) + " / " + FormatSciHp(hpMax);
-                mFont.tahoma_7_white.drawString(g, hpTxt, bx + bw / 2, barY, mFont.CENTER);
+                    // Vẽ thanh máu đỏ phát sáng khớp rãnh trong khung (x: +50..+200, y: +37..+47)
+                    int trackX = bx + 50;
+                    int trackY = by + 37;
+                    int trackW = 150;
+                    int trackH = 10;
+                    int fillW = (int)Math.Round(trackW * ratio);
+                    if (fillW > 0)
+                    {
+                        g.setColor(0x9E1414);
+                        g.fillRect(trackX, trackY, fillW, trackH);
+                        g.setColor(0xDC2626);
+                        g.fillRect(trackX, trackY + 1, fillW, trackH - 3);
+                        g.setColor(0xFF6B4A);
+                        g.fillRect(trackX, trackY + 1, fillW, 2);
+                        if (fillW < trackW)
+                        {
+                            g.setColor(0xFFE066);
+                            g.fillRect(trackX + fillW - 1, trackY, 2, trackH);
+                        }
+                    }
+
+                    // Tên Boss nổi bật phía trên bảng BOSS (kèm viền bóng tối cho dễ đọc)
+                    string bName = target.cName;
+                    if (bName.Length > 24) bName = bName.Substring(0, 23) + "..";
+                    mFont.tahoma_7b_dark.drawString(g, bName, bx + 122, by + 6, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, bName, bx + 121, by + 5, mFont.CENTER);
+
+                    // Chỉ số HP / MaxHP (XX%) căn giữa bên trong thanh máu
+                    string hpTxt = FormatBossHp(hp) + " / " + FormatBossHp(hpMax) + " (" + pct + "%)";
+                    mFont.tahoma_7b_dark.drawString(g, hpTxt, trackX + trackW / 2 + 1, trackY, mFont.CENTER);
+                    mFont.tahoma_7_white.drawString(g, hpTxt, trackX + trackW / 2, trackY - 1, mFont.CENTER);
+                }
             }
             catch { }
         }
@@ -131,9 +153,8 @@ namespace Game3
         public override void paint(mGraphics g)
         {
             if (!isShow) return;
-            if (imgHudBoss == null) LoadDragonHudIcons();
+            if (imgHudBoss == null || imgBossHpFrame == null) LoadDragonHudIcons();
             firstCommand.paint(g);
-            // Draw BOSS HUD button right next to Tab 1
             if (imgHudBoss != null)
             {
                 g.drawImage(imgHudBoss, bossX, bossY);
@@ -143,7 +164,7 @@ namespace Game3
                 ZeusUI.DrawDragonBtn(g, bossX, bossY + 2, 28, 24, 1, "BOSS");
             }
             paintTab(g);
-            PaintBossHpBar(g);
+            paintBossHpBar(g);
             base.paint(g);
         }
 

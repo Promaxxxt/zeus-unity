@@ -743,7 +743,7 @@ namespace Game2
 					Char char2 = (Char)GameScr.vCharInMap.elementAt(k);
 					if (char2 != null && char2.cTypePk == 5 && !char2.isMiniPet)
 					{
-						mFont.tahoma_7b_red.drawString(g, char2.cName + " [" + NinjaUtil.getMoneys(char2.cHP).ToString() + "/" + NinjaUtil.NumberText(char2.cHPFull).ToString() + "]", GameCanvas.w / 2, num5, mFont.CENTER);
+						// mFont.tahoma_7b_red.drawString(g, char2.cName + " [" + NinjaUtil.getMoneys(char2.cHP).ToString() + "/" + NinjaUtil.NumberText(char2.cHPFull).ToString() + "]", GameCanvas.w / 2, num5, mFont.CENTER);
 						num5 -= 10;
 					}
 				}
