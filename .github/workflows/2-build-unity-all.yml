@@ -103,7 +103,7 @@ jobs:
           ZEUS_ARCH: ${{ github.event.inputs.arch || 'arm64' }}
         run: |
           export ZEUS_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
-          command -v xvfb-run >/dev/null || (sudo apt-get update && sudo apt-get install -y xvfb)
+          (ldconfig -p | grep -q libxml2.so.2 && command -v xvfb-run >/dev/null) || (sudo apt-get update && (sudo apt-get install -y xvfb libxml2 || (sudo apt-get install -y xvfb libxml2-16 && sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2) || true))
           xvfb-run --auto-servernum --server-args='-screen 0 640x480x24' \
             "${UNITY_EDITOR_PATH}" \
             -batchmode -nographics -quit \
