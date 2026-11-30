@@ -1642,4 +1642,219 @@ namespace Game1
             }
         }
     }
+
+    // ==================== 6. THÔNG TIN BOSS (120) - 3 CỘT NGỌC RỒNG ====================
+    public class ZeusBossInfoScr : mScreen
+    {
+        public class BossRow
+        {
+            public string name;
+            public short head;
+            public bool alive;
+            public string mapInfo;
+            public string hpInfo;
+            public int points;
+            public short[] drops;
+        }
+
+        private static ZeusBossInfoScr _instance;
+        public static List<BossRow> allBosses = new List<BossRow>();
+        public static int myBossPoints = 0;
+        private int filterMode = 0; // 0 = Tất cả, 1 = Còn sống, 2 = Đã chết
+        private int curPage = 0;
+
+        public static ZeusBossInfoScr gI() { if (_instance == null) _instance = new ZeusBossInfoScr(); return _instance; }
+
+        public static void sendLoad()
+        {
+            Message m = null;
+            try { m = new Message((sbyte)120); m.writer().writeByte(0); Session_ME.gI().sendMessage(m); }
+            catch (Exception) { }
+            finally { if (m != null) m.cleanup(); }
+        }
+
+        public static void open()
+        {
+            ZeusUI.Load();
+            gI().curPage = 0;
+            sendLoad();
+            gI().switchToMe();
+        }
+
+        public static void onMessage(Message msg)
+        {
+            try
+            {
+                sbyte sub = msg.reader().readByte();
+                if (sub == 0)
+                {
+                    myBossPoints = msg.reader().readInt();
+                    int cnt = msg.reader().readUnsignedByte();
+                    List<BossRow> list = new List<BossRow>();
+                    for (int i = 0; i < cnt; i++)
+                    {
+                        BossRow br = new BossRow();
+                        br.name = msg.reader().readUTF();
+                        br.head = msg.reader().readShort();
+                        br.alive = msg.reader().readBoolean();
+                        br.mapInfo = msg.reader().readUTF();
+                        br.hpInfo = msg.reader().readUTF();
+                        br.points = msg.reader().readInt();
+                        int dCnt = msg.reader().readUnsignedByte();
+                        br.drops = new short[dCnt];
+                        for (int k = 0; k < dCnt; k++) br.drops[k] = msg.reader().readShort();
+                        list.Add(br);
+                    }
+                    allBosses = list;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private List<BossRow> GetFiltered()
+        {
+            if (filterMode == 0) return allBosses;
+            List<BossRow> res = new List<BossRow>();
+            for (int i = 0; i < allBosses.Count; i++)
+            {
+                if (filterMode == 1 && allBosses[i].alive) res.Add(allBosses[i]);
+                else if (filterMode == 2 && !allBosses[i].alive) res.Add(allBosses[i]);
+            }
+            return res;
+        }
+
+        private static void DrawBossHead(mGraphics g, short headId, int cx, int cy)
+        {
+            try
+            {
+                if (headId >= 0 && GameScr.parts != null && headId < GameScr.parts.Length)
+                {
+                    Part p = GameScr.parts[headId];
+                    if (p != null && p.pi != null && p.pi.Length > 0 && p.pi[0].id > 0)
+                    {
+                        SmallImage.drawSmallImage(g, p.pi[0].id, cx, cy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        return;
+                    }
+                }
+            }
+            catch (Exception) { }
+            g.setColor(0xBD2816); g.fillRect(cx - 7, cy - 7, 14, 14);
+            mFont.tahoma_7b_yellow.drawString(g, "B", cx, cy - 5, mFont.CENTER);
+        }
+
+        public override void update() { GameScr.gI().update(); }
+
+        public override void paint(mGraphics g)
+        {
+            GameScr.gI().paint(g);
+            int pw = 440, ph = 248;
+            int px = (GameCanvas.w - pw) / 2;
+            int py = (GameCanvas.h - ph) / 2;
+            ZeusUI.DrawDragonFrame(g, false, px, py, "THÔNG TIN BOSS", "NRONATS • Điểm Boss của bạn: " + myBossPoints);
+
+            // Top Filter Tabs + Refresh
+            int rx = px + 46, rw = 348;
+            ZeusUI.DrawDragonBtn(g, rx, py + 47, 78, 17, filterMode == 0 ? 1 : 0, "TẤT CẢ(" + allBosses.Count + ")");
+            ZeusUI.DrawDragonBtn(g, rx + 82, py + 47, 76, 17, filterMode == 1 ? 2 : 0, "CÒN SỐNG");
+            ZeusUI.DrawDragonBtn(g, rx + 162, py + 47, 72, 17, filterMode == 2 ? 3 : 0, "ĐÃ CHẾT");
+            ZeusUI.DrawDragonBtn(g, rx + rw - 74, py + 47, 74, 17, 4, "LÀM MỚI");
+
+            // 3-Column Table Header
+            int hy = py + 68;
+            g.setColor(0x223B3F); g.fillRect(rx, hy, rw, 14);
+            g.setColor(0xC99945); g.drawRect(rx, hy, rw - 1, 13);
+            mFont.tahoma_7b_yellow.drawString(g, "BOSS", rx + 52, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "VỊ TRÍ • TRẠNG THÁI • HP", rx + 168, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "PHẦN THƯỞNG & ĐIỂM", rx + 292, hy + 2, mFont.CENTER);
+
+            List<BossRow> list = GetFiltered();
+            int perPage = 4;
+            int totalPages = System.Math.Max(1, (list.Count + perPage - 1) / perPage);
+            if (curPage >= totalPages) curPage = totalPages - 1;
+            if (curPage < 0) curPage = 0;
+            int start = curPage * perPage;
+
+            if (list.Count == 0)
+            {
+                ZeusUI.DrawParchmentBox(g, rx, hy + 18, rw, 110);
+                mFont.tahoma_7b_dark.drawString(g, "Không có Boss nào trong mục này.", rx + rw / 2, hy + 66, mFont.CENTER);
+            }
+            else
+            {
+                for (int i = 0; i < perPage && start + i < list.Count; i++)
+                {
+                    BossRow b = list[start + i];
+                    int rowY = hy + 16 + i * 29;
+                    ZeusUI.DrawParchmentBox(g, rx, rowY, rw, 27);
+
+                    // Col 1: Boss Icon + Name (x: rx..rx+106)
+                    DrawBossHead(g, b.head, rx + 16, rowY + 13);
+                    string bn = b.name ?? "Boss";
+                    if (bn.Length > 13) bn = bn.Substring(0, 12) + "..";
+                    mFont.tahoma_7b_dark.drawString(g, bn, rx + 31, rowY + 8, mFont.LEFT);
+
+                    // Divider 1
+                    g.setColor(0xC99945); g.fillRect(rx + 106, rowY + 3, 1, 21);
+
+                    // Col 2: Location + Alive/Dead + HP (x: rx+108..rx+232)
+                    string mp = b.mapInfo ?? "Chờ hồi sinh";
+                    if (mp.Length > 20) mp = mp.Substring(0, 19) + "..";
+                    mFont.tahoma_7.drawString(g, mp, rx + 111, rowY + 3, mFont.LEFT);
+                    g.setColor(b.alive ? 0x1E825E : 0x7F8C8D);
+                    g.fillRect(rx + 111, rowY + 15, 28, 9);
+                    mFont.tahoma_7_white.drawString(g, b.alive ? "SỐNG" : "CHẾT", rx + 125, rowY + 14, mFont.CENTER);
+                    mFont.tahoma_7b_red.drawString(g, b.alive ? ("HP:" + b.hpInfo) : "Chờ ra", rx + 143, rowY + 14, mFont.LEFT);
+
+                    // Divider 2
+                    g.setColor(0xC99945); g.fillRect(rx + 232, rowY + 3, 1, 21);
+
+                    // Col 3: Drop Item Icons + Boss Points (x: rx+234..rx+348)
+                    if (b.drops != null)
+                    {
+                        for (int k = 0; k < b.drops.Length && k < 4; k++)
+                        {
+                            short dIco = ZeusUI.ItemIcon(b.drops[k]);
+                            int ix = rx + 245 + k * 19;
+                            if (dIco > 0)
+                                SmallImage.drawSmallImage(g, dIco, ix, rowY + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        }
+                    }
+                    ZeusUI.DrawDragonBtn(g, rx + rw - 36, rowY + 5, 32, 16, 1, "+" + b.points + "đ");
+                }
+            }
+
+            // Bottom Pagination Bar
+            int pyBot = py + 202;
+            ZeusUI.DrawDragonBtn(g, rx, pyBot, 64, 20, 0, "< TRƯỚC");
+            mFont.tahoma_7b_white.drawString(g, "Trang " + (curPage + 1) + " / " + totalPages, rx + rw / 2, pyBot + 5, mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g, rx + rw - 64, pyBot, 64, 20, 0, "SAU >");
+
+            if (GameScr.info1 != null) GameScr.info1.paint(g);
+        }
+
+        public override void updateKey()
+        {
+            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
+            int pw = 440, ph = 248;
+            int px = (GameCanvas.w - pw) / 2;
+            int py = (GameCanvas.h - ph) / 2;
+
+            if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
+
+            int rx = px + 46, rw = 348;
+            if (GameCanvas.isPointerHoldIn(rx, py + 47, 78, 17)) { filterMode = 0; curPage = 0; GameCanvas.isPointerJustRelease = false; return; }
+            if (GameCanvas.isPointerHoldIn(rx + 82, py + 47, 76, 17)) { filterMode = 1; curPage = 0; GameCanvas.isPointerJustRelease = false; return; }
+            if (GameCanvas.isPointerHoldIn(rx + 162, py + 47, 72, 17)) { filterMode = 2; curPage = 0; GameCanvas.isPointerJustRelease = false; return; }
+            if (GameCanvas.isPointerHoldIn(rx + rw - 74, py + 47, 74, 17)) { sendLoad(); GameCanvas.isPointerJustRelease = false; return; }
+
+            List<BossRow> list = GetFiltered();
+            int totalPages = System.Math.Max(1, (list.Count + 3) / 4);
+            int pyBot = py + 202;
+            if (GameCanvas.isPointerHoldIn(rx, pyBot, 64, 20)) { if (curPage > 0) curPage--; GameCanvas.isPointerJustRelease = false; return; }
+            if (GameCanvas.isPointerHoldIn(rx + rw - 64, pyBot, 64, 20)) { if (curPage < totalPages - 1) curPage++; GameCanvas.isPointerJustRelease = false; return; }
+        }
+    }
+
 }
