@@ -1,3 +1,4 @@
+using Game1.AssemblyCSharp.Mod.Xmap;
 using System;
 using System.Collections.Generic;
 
@@ -7,6 +8,7 @@ namespace Game1
     {
         public static Image bgBangTin, bgTaiXiu, bgRuong, bgKhamNgoc, bgPTN, bgDragon2Col, bgDragon1Col, bgDragonKhamNgoc, bgDragonTaiXiu, bgDragonPtn, imgRadarEmpty;
         public static Image btnGold, btnRed, btnBlue, btnGreen, btnPurple, btnClose, btnTab, btnTabSel, diceSlot;
+        public static Image neonSlotNormal, neonSlotSelected, neonSlotVip, neonSlotLocked;
         private static bool loaded;
 
         public static void Load()
@@ -33,6 +35,10 @@ namespace Game1
             bgDragonKhamNgoc = GameCanvas.loadImage("/ZeusUI/zeus_dragon_khamngoc.png");
             bgDragonTaiXiu = GameCanvas.loadImage("/ZeusUI/zeus_dragon_taixiu.png");
             bgDragonPtn = GameCanvas.loadImage("/ZeusUI/zeus_dragon_ptn.png");
+            neonSlotNormal = GameCanvas.loadImage("/ZeusUI/neon_slot_normal.png");
+            neonSlotSelected = GameCanvas.loadImage("/ZeusUI/neon_slot_selected.png");
+            neonSlotVip = GameCanvas.loadImage("/ZeusUI/neon_slot_vip.png");
+            neonSlotLocked = GameCanvas.loadImage("/ZeusUI/neon_slot_locked.png");
         }
 
         public static void DrawPanelBg(mGraphics g, Image bg, int px, int py, int pw, int ph)
@@ -87,20 +93,62 @@ namespace Game1
             g.setColor(0xFFF6DF); g.fillRect(x + 2, y + 2, w - 4, 2);
         }
 
+        public static void DrawNeonSlot(mGraphics g, int cx, int cy, int style)
+        {
+            Image img = (style == 1) ? neonSlotSelected : (style == 2 ? neonSlotVip : (style == 3 ? neonSlotLocked : neonSlotNormal));
+            if (img != null)
+            {
+                g.drawImage(img, cx, cy, mGraphics.VCENTER | mGraphics.HCENTER);
+            }
+        }
+
         public static void DrawDragonBtn(mGraphics g, int x, int y, int w, int h, int style, string label)
         {
-            // style: 0=Cream, 1=Crimson, 2=Emerald, 3=Slate
-            int border = (style == 1) ? 0xF0B43A : ((style == 2) ? 0xD9B24C : ((style == 3) ? 0x607880 : ((style == 4) ? 0xD98218 : 0xC99945)));
-            int fill = (style == 1) ? 0xBD2816 : ((style == 2) ? 0x1E825E : ((style == 3) ? 0x3A4C52 : ((style == 4) ? 0xF4B731 : 0xF5E4C2)));
-            int top = (style == 1) ? 0xE04128 : ((style == 2) ? 0x2FA87C : ((style == 3) ? 0x526970 : ((style == 4) ? 0xFFE27A : 0xFFF7E4)));
-            int bot = (style == 1) ? 0x8F1A0D : ((style == 2) ? 0x145E43 : ((style == 3) ? 0x263438 : ((style == 4) ? 0xC98314 : 0xD8BE8E)));
-            g.setColor(0x1B140C); g.fillRect(x, y, w, h);
-            g.setColor(border); g.fillRect(x + 1, y + 1, w - 2, h - 2);
-            g.setColor(fill); g.fillRect(x + 2, y + 2, w - 4, h - 4);
-            g.setColor(top); g.fillRect(x + 2, y + 2, w - 4, 2);
-            g.setColor(bot); g.fillRect(x + 2, y + h - 4, w - 4, 2);
-            mFont f = (style == 0 || style == 4) ? mFont.tahoma_7b_dark : mFont.tahoma_7b_white;
-            f.drawString(g, label, x + w / 2, y + (h - 10) / 2, mFont.CENTER);
+            // Mẫu 1: Neon Huyền Ngọc & Vàng Rồng (Dark glossy glass + bright neon rim + outer glow + gold corners)
+            int glowOuter, rimNeon, bgDark, bgGloss;
+            mFont fnt = mFont.tahoma_7b_white;
+            if (style == 1) // Fiery Crimson-Gold Neon (Attack / Primary)
+            {
+                glowOuter = 0x7A1C14; rimNeon = 0xFF7B29; bgDark = 0x3D0B10; bgGloss = 0x6B1820; fnt = mFont.tahoma_7b_yellow;
+            }
+            else if (style == 2) // Emerald-Cyan Jade Neon (Skill / Confirm / Go)
+            {
+                glowOuter = 0x0B5E52; rimNeon = 0x2AF5C8; bgDark = 0x0B2B29; bgGloss = 0x164E49; fnt = mFont.tahoma_7b_white;
+            }
+            else if (style == 3 || style == 4) // Golden Dragon Neon (Ultimate / VIP)
+            {
+                glowOuter = 0x7A540E; rimNeon = 0xFFD84D; bgDark = 0x3A2408; bgGloss = 0x613D0E; fnt = mFont.tahoma_7b_yellow;
+            }
+            else // Dark Slate-Gold Neon (Upgrade / Default Tab)
+            {
+                glowOuter = 0x4A4636; rimNeon = 0xD4C28A; bgDark = 0x1D252C; bgGloss = 0x303D47; fnt = mFont.tahoma_7_white;
+            }
+
+            // Soft outer neon halo
+            g.setColor(glowOuter);
+            g.drawRect(x - 1, y - 1, w + 1, h + 1);
+            // Dark glossy glass interior
+            g.setColor(bgDark);
+            g.fillRect(x + 1, y + 1, w - 2, h - 2);
+            // Top glass sheen highlight
+            g.setColor(bgGloss);
+            g.fillRect(x + 2, y + 2, w - 4, System.Math.Max(2, (h - 4) / 2));
+            // Luminous neon inner border
+            g.setColor(rimNeon);
+            g.drawRect(x, y, w - 1, h - 1);
+            // Ornate gold corner accents
+            g.setColor(0xF5D06B);
+            g.fillRect(x, y, 2, 2);
+            g.fillRect(x + w - 2, y, 2, 2);
+            g.fillRect(x, y + h - 2, 2, 2);
+            g.fillRect(x + w - 2, y + h - 2, 2, 2);
+
+            if (!string.IsNullOrEmpty(label))
+            {
+                int cy = y + (h - 10) / 2;
+                mFont.tahoma_7b_dark.drawString(g, label, x + w / 2 + 1, cy + 1, mFont.CENTER);
+                fnt.drawString(g, label, x + w / 2, cy, mFont.CENTER);
+            }
         }
 
         public static void DrawFlatBtn(mGraphics g, int x, int y, int w, int h, int bgHex, int borderHex, string label)

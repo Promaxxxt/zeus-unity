@@ -156,8 +156,13 @@ namespace Game3.BagVip
                         cot = 0;
                     }
                     visIdx++;
-                    //vẽ icon Chức năng
-                    g.drawImage(imgIcon[i], x_icon + (imgIcon[i].getWidth() + khoangCachX) * cot, y_icon + xuongDong * (imgIcon[i].getHeight() + khoangCachY), 0);
+                    //vẽ khung Neon Huyền Ngọc & Vàng Rồng (Mẫu 1) + icon Chức năng
+                    int icX = x_icon + (imgIcon[i].getWidth() + khoangCachX) * cot;
+                    int icY = y_icon + xuongDong * (imgIcon[i].getHeight() + khoangCachY);
+                    bool isHover = GameCanvas.isPointerHoldIn(icX, icY - scrollIcon.cmy, imgIcon[i].getWidth(), imgIcon[i].getHeight()) && GameCanvas.isPointerHoldIn(X, Y, W, H);
+                    ZeusUI.Load();
+                    ZeusUI.DrawNeonSlot(g, icX + imgIcon[i].getWidth() / 2, icY + imgIcon[i].getHeight() / 2, isHover ? 1 : 0);
+                    g.drawImage(imgIcon[i], icX, icY, 0);
                     //vẽ tên Chức năng
                     mFont.tahoma_7_white.drawString(g, nameChucNang[i],
                         x_icon + (imgIcon[i].getWidth() + khoangCachX) * cot + imgIcon[i].getWidth() / 2
