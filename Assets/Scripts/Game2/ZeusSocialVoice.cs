@@ -486,7 +486,7 @@ namespace Game2
         public override void updateKey()
         { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
-            if (!GameCanvas.isPointerJustRelease) return;
+            if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;

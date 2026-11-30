@@ -1421,7 +1421,7 @@ namespace Game3
         }
 
         public int getAvatar(int headId)
-        {
+        { if (idHead == null || idAvatar == null) return -1;
             for (int i = 0; i < idHead.Length; i++)
             {
                 if (headId == idHead[i])

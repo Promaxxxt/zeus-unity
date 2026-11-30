@@ -128,7 +128,7 @@ namespace Game1.BagVip
                 g.drawImage(imgX, x_close, y_close, 0);
                 if (GameCanvas.isPointerHoldIn(x_close, y_close, imgX.getWidth(), imgX.getHeight()))
                 {
-                    if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+                    if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12 && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12)
                     {
                         isShow = false;
                         GameCanvas.clearAllPointerEvent();
@@ -162,7 +162,7 @@ namespace Game1.BagVip
 
                     if (!GameCanvas.isPointerHoldIn(X, Y, W, H))
                     {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12 && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12)
                         {
                             isShow = false;
                             GameCanvas.clearAllPointerEvent();
@@ -172,7 +172,7 @@ namespace Game1.BagVip
                         y_icon + xuongDong * (imgIcon[i].getHeight() + khoangCachY) - scrollIcon.cmy, imgIcon[i].getWidth(), imgIcon[i].getHeight())
                         && GameCanvas.isPointerHoldIn(X, Y, W, H))
                     {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12 && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12)
                         {
                             if (i == 0)
                             {

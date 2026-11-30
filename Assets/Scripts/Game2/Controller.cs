@@ -5712,7 +5712,7 @@ namespace Game2
                             catch (Exception)
                             {
                             }
-                            Char.myCharz().arrItemBag = new Item[msg.reader().readByte()];
+                            Char.myCharz().arrItemBag = new Item[msg.reader().readUnsignedByte()];
                             GameScr.hpPotion = 0;
                             for (int m = 0; m < Char.myCharz().arrItemBag.Length; m++)
                             {
@@ -5747,7 +5747,7 @@ namespace Game2
                                     GameScr.hpPotion += Char.myCharz().arrItemBag[m].quantity;
                                 }
                             }
-                            Char.myCharz().arrItemBox = new Item[msg.reader().readByte()];
+                            Char.myCharz().arrItemBox = new Item[msg.reader().readUnsignedByte()];
                             GameCanvas.panel.hasUse = 0;
                             for (int num11 = 0; num11 < Char.myCharz().arrItemBox.Length; num11++)
                             {
