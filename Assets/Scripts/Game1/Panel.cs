@@ -4208,9 +4208,9 @@ namespace Game1
                 return;
             }
             GameCanvas.paintz.paintFrameSimple(X, Y, W, H, g);
-            paintTopInfo(g);
-            paintBottomMoneyInfo(g);
-            paintTab(g);
+            try { paintTopInfo(g); } catch (System.Exception ex) { mFont.tahoma_7_yellow.drawString(g, "TopErr:" + ex.GetType().Name, X + 5, Y + 15, 0); }
+            try { paintBottomMoneyInfo(g); } catch { }
+            try { paintTab(g); } catch (System.Exception ex2) { mFont.tahoma_7_yellow.drawString(g, "TabErr:" + ex2.GetType().Name, X + 5, Y + 30, 0); }
             switch (type)
             {
                 case 9:

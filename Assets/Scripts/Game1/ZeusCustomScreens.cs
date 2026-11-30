@@ -222,7 +222,7 @@ namespace Game1
         }
 
         public override void updateKey()
-        {
+        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -361,7 +361,7 @@ namespace Game1
         }
 
         public override void updateKey()
-        {
+        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -531,7 +531,7 @@ namespace Game1
         }
 
         public override void updateKey()
-        {
+        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -709,7 +709,7 @@ namespace Game1
         }
 
         public override void updateKey()
-        {
+        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -880,7 +880,7 @@ namespace Game1
         }
 
         public override void updateKey()
-        {
+        { if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); return; } if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
