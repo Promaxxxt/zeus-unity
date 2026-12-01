@@ -95,6 +95,8 @@ namespace Game3
                 Char target = me.charFocus;
                 // Chỉ hiện khi đang chỉ vào Boss (không phải người chơi / đệ tử)
                 if (target.charID >= 0 || target.isPet || target.cHPFull <= 0) return;
+                if (target.charID == -me.charID || target.isMiniPet || target.cTypePk == 0) return;
+                if (target.cName != null && (target.cName.IndexOf("Đệ", System.StringComparison.OrdinalIgnoreCase) >= 0 || target.cName.IndexOf("Pet", System.StringComparison.OrdinalIgnoreCase) >= 0)) return;
                 if (target.cName == null || target.cName.Length == 0 || target.cName.StartsWith("$")) return;
 
                 double hp = target.cHP < 0 ? 0 : target.cHP;
@@ -144,7 +146,7 @@ namespace Game3
                     // Chỉ số HP / MaxHP (XX%) căn giữa bên trong thanh máu
                     string hpTxt = FormatBossHp(hp) + " / " + FormatBossHp(hpMax) + " (" + pct + "%)";
                     mFont.tahoma_7b_dark.drawString(g, hpTxt, trackX + trackW / 2 + 1, trackY, mFont.CENTER);
-                    mFont.tahoma_7_white.drawString(g, hpTxt, trackX + trackW / 2, trackY - 1, mFont.CENTER);
+                    mFont.tahoma_7b_white.drawString(g, hpTxt, trackX + trackW / 2, trackY - 1, mFont.CENTER);
                 }
             }
             catch { }

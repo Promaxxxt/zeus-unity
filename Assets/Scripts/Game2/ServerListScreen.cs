@@ -1008,7 +1008,7 @@ namespace Game2
 
 		static ServerListScreen()
         {
-            smartPhoneVN = "Test:127.0.0.1:14445:0,0,0";
+            smartPhoneVN = "NroNats WiFi:192.168.1.63:14445:0,NroNats Local:127.0.0.1:14445:0,0,0";
             javaVN = smartPhoneVN;
 			smartPhoneIn = smartPhoneVN;
 			javaIn = smartPhoneVN;
