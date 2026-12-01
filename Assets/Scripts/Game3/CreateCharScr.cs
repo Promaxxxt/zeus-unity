@@ -286,6 +286,25 @@ namespace Game3
 
 		public override void updateKey()
 		{
+                        if (GameCanvas.isPointerJustRelease)
+                        {
+                                int btnY = yButton + disY + 32;
+                                int btnW = 76, btnH = 22;
+                                int backX = GameCanvas.w / 2 - btnW - 8;
+                                int okX = GameCanvas.w / 2 + 8;
+                                if (GameCanvas.isPointerHoldIn(backX, btnY, btnW, btnH))
+                                {
+                                        GameCanvas.isPointerJustRelease = false;
+                                        perform(8001, null);
+                                        return;
+                                }
+                                if (GameCanvas.isPointerHoldIn(okX, btnY, btnW, btnH))
+                                {
+                                        GameCanvas.isPointerJustRelease = false;
+                                        perform(8000, null);
+                                        return;
+                                }
+                        }
 			if (GameCanvas.keyPressed[(!Main.isPC) ? 2 : 21])
 			{
 				selected--;
@@ -550,6 +569,13 @@ namespace Game3
 					mFont.tahoma_7b_dark.drawString(g, mResources.hairStyleName[indexGender][m], GameCanvas.w / 2 - num6 + m * num6, yButton + disY - 5, mFont.CENTER);
 				}
 				tAddName.paint(g);
+                                // ZeusCreateBtns
+                                int btnY = yButton + disY + 32;
+                                int btnW = 76, btnH = 22;
+                                int backX = GameCanvas.w / 2 - btnW - 8;
+                                int okX = GameCanvas.w / 2 + 8;
+                                ZeusUI.DrawDragonBtn(g, backX, btnY, btnW, btnH, 0, "QUAY LẠI");
+                                ZeusUI.DrawDragonBtn(g, okX, btnY, btnW, btnH, 1, "TẠO MỚI");
 			}
 			g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
 			mFont.tahoma_7b_white.drawString(g, mResources.server + " " + LoginScr.serverName, 5, 5, 0, mFont.tahoma_7b_dark);
