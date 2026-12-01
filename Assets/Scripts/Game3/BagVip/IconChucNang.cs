@@ -95,7 +95,7 @@ namespace Game3.BagVip
                 int w = W - 10;
                 int h = H - 10;
 
-                int khoangCachY = 38;
+                int khoangCachY = 24;
                 int h_cachnhau = ((imgIcon[0] != null) ? imgIcon[0].getHeight() : 32) + khoangCachY;
 
                 GameCanvas.clearAllPointerEvent();
@@ -136,10 +136,12 @@ namespace Game3.BagVip
                     }
                 }
                 //vẽ icon
-                int x_icon = X + 15;
-                int y_icon = Y + 15;
-                int khoangCachX = 35;
-                int khoangCachY = 38;
+                int iconW = (imgIcon[0] != null) ? imgIcon[0].getWidth() : 32;
+                int khoangCachX = 22;
+                int khoangCachY = 24;
+                int gridW = 4 * iconW + 3 * khoangCachX;
+                int x_icon = X + (W - gridW) / 2;
+                int y_icon = Y + 20;
                 int cot = 0;
                 int xuongDong = 0;
 

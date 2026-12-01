@@ -1,4 +1,3 @@
-using Game3.AssemblyCSharp.Mod.Xmap;
 using System;
 using System.Collections.Generic;
 
@@ -478,7 +477,7 @@ namespace Game3
                 {
                     notice = msg.reader().readUTF();
                     noticeTimeMs = mSystem.currentTimeMillis();
-                    if (!string.IsNullOrEmpty(notice) && GameScr.info1 != null)
+                    if (!string.IsNullOrEmpty(notice) && GameCanvas.currentScreen == gI() && GameScr.info1 != null)
                         GameScr.info1.addInfo(notice, 0);
                 }
                 else if (sub == 99)
@@ -653,8 +652,19 @@ namespace Game3
                 g.fillRect(px + 122, py + 216, 196, 16);
                 g.setColor(0xF5D06B);
                 g.drawRect(px + 122, py + 216, 195, 15);
-                string nTxt = notice.Length > 34 ? notice.Substring(0, 33) + ".." : notice;
-                mFont.tahoma_7b_yellow.drawString(g, nTxt, cx, py + 219, mFont.CENTER);
+                g.setClip(px + 124, py + 216, 192, 16);
+                int tw = mFont.tahoma_7b_yellow.getWidth(notice);
+                if (tw > 186)
+                {
+                    int span = tw + 192;
+                    int sx = (px + 316) - ((animTick * 2) % span);
+                    mFont.tahoma_7b_yellow.drawString(g, notice, sx, py + 219, mFont.LEFT);
+                }
+                else
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, notice, cx, py + 219, mFont.CENTER);
+                }
+                g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
             }
             else
             {
@@ -702,6 +712,24 @@ namespace Game3
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
+            if (statModalMode != 0)
+            {
+                statModalMode = 0;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(px + 18, py + 204, 63, 22))
+            {
+                statModalMode = 1;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(px + 85, py + 204, 65, 22))
+            {
+                statModalMode = 2;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
             if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
             if (showChatOverlay)
@@ -1234,6 +1262,7 @@ namespace Game3
         public static byte activeFlag;
         private int curSet = 0;  // 0..4 (5 sets of 7 Dragon Balls)
         private int selSlot = 0; // 0..6 within current set
+        private int statModalMode = 0; // 0 = đóng, 1 = chỉ số bộ này, 2 = tổng chỉ số cả 5 bộ
 
         private static readonly string[] setNames = { "Ngọc Rồng", "Ngọc Đen", "Ngọc Băng", "Ngọc Siêu Cấp", "Ngọc VIP" };
         private static readonly int[] setBaseItem = { 14, 807, 925, 1155, 1185 };
@@ -1402,8 +1431,9 @@ namespace Game3
                 bf.drawString(g, badge, cx, cy + 9, mFont.CENTER);
             }
 
-            // Bottom-left parchment strip
-            mFont.tahoma_7b_dark.drawString(g, setNames[curSet] + " " + (selSlot + 1) + " Sao", px + 83, py + 213, mFont.CENTER);
+            // Bottom-left 2 Neon Stat Buttons: [CS BỘ NÀY] & [TỔNG 5 BỘ]
+            ZeusUI.DrawDragonBtn(g, px + 18, py + 206, 63, 18, 2, "CS BỘ NÀY");
+            ZeusUI.DrawDragonBtn(g, px + 85, py + 206, 65, 18, 4, "TỔNG 5 BỘ");
 
             // Right Bay (x = px + 168 .. 422, w = 254)
             int rx = px + 168, rw = 254;
@@ -1473,6 +1503,57 @@ namespace Game3
             string upLbl = isMax ? "ĐÃ TỐI ĐA" : (myLv < 0 ? "KÍCH HOẠT NGỌC" : "NÂNG CẤP");
             ZeusUI.DrawDragonBtn(g, rx, b4y, 124, 27, isMax ? 3 : 1, upLbl);
             ZeusUI.DrawDragonBtn(g, rx + 130, b4y, 124, 27, activeFlag == 1 ? 2 : 0, activeFlag == 1 ? "KÍCH HOẠT: BẬT" : "KÍCH HOẠT: TẮT");
+
+            // Modal xem chỉ số 1 bộ hoặc tổng cả 5 bộ Khảm Ngọc
+            if (statModalMode == 1 || statModalMode == 2)
+            {
+                int mw = 310, mh = 186;
+                int mx = (GameCanvas.w - mw) / 2;
+                int my = (GameCanvas.h - mh) / 2;
+                g.setColor(0x000000, 0.65f);
+                g.fillRect(px, py, pw, ph);
+                ZeusUI.DrawParchmentBox(g, mx, my, mw, mh);
+                g.setColor(0x223B3F);
+                g.fillRect(mx + 2, my + 2, mw - 4, 20);
+                string mTitle = (statModalMode == 1) ? ("CHỈ SỐ BỘ: " + setNames[curSet].ToUpper()) : "TỔNG CHỈ SỐ CẢ 5 BỘ NGỌC RỒNG";
+                mFont.tahoma_7b_yellow.drawString(g, mTitle, mx + mw / 2, my + 6, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, mx + mw - 22, my + 3, 19, 17, 1, "X");
+
+                Dictionary<int, int> sumOpts = new Dictionary<int, int>();
+                int startS = (statModalMode == 1) ? (curSet * 7) : 0;
+                int endS = (statModalMode == 1) ? System.Math.Min(templates.Count, curSet * 7 + 7) : templates.Count;
+                int activeCount = 0;
+                for (int si = startS; si < endS && si < playerSlots.Count; si++)
+                {
+                    int lv = playerSlots[si].levelNro;
+                    if (lv >= 0 && si < templates.Count && lv < templates[si].levels.Count)
+                    {
+                        activeCount++;
+                        LevelInfo li = templates[si].levels[lv];
+                        if (sumOpts.ContainsKey(li.optId)) sumOpts[li.optId] += li.optParam;
+                        else sumOpts[li.optId] = li.optParam;
+                    }
+                }
+                int ly = my + 28;
+                mFont.tahoma_7b_dark.drawString(g, "Số viên đã kích hoạt: " + activeCount + " / " + (endS - startS) + (activeFlag == 1 ? " (Đang BẬT)" : " (Đang TẮT)"), mx + 10, ly, mFont.LEFT);
+                ly += 15;
+                if (sumOpts.Count == 0)
+                {
+                    mFont.tahoma_7_grey.drawString(g, "Chưa có viên ngọc nào được kích hoạt.", mx + mw / 2, my + 90, mFont.CENTER);
+                }
+                else
+                {
+                    int drawn = 0;
+                    foreach (KeyValuePair<int, int> kv in sumOpts)
+                    {
+                        if (drawn >= 9) break;
+                        mFont.tahoma_7b_green2.drawString(g, "• " + FormatOpt(kv.Key, kv.Value), mx + 12, ly, mFont.LEFT);
+                        ly += 13;
+                        drawn++;
+                    }
+                }
+                ZeusUI.DrawDragonBtn(g, mx + mw / 2 - 40, my + mh - 24, 80, 18, 0, "ĐÓNG");
+            }
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
@@ -1745,6 +1826,7 @@ namespace Game3
     {
         public class BossRow
         {
+            public int serverIdx;
             public string name;
             public short head;
             public bool alive;
@@ -1792,6 +1874,7 @@ namespace Game3
                     for (int i = 0; i < cnt; i++)
                     {
                         BossRow br = new BossRow();
+                        br.serverIdx = i;
                         br.name = msg.reader().readUTF();
                         br.head = msg.reader().readShort();
                         br.alive = msg.reader().readBoolean();
@@ -1901,7 +1984,7 @@ namespace Game3
                     if (b.alive)
                     {
                         mFont.tahoma_7b_green2.drawString(g, mp, rx + 142, rowY + 3, mFont.CENTER);
-                        mFont.tahoma_7_yellow.drawString(g, b.hpInfo ?? "Vừa xuất hiện", rx + 142, rowY + 14, mFont.CENTER);
+                        mFont.tahoma_7b_red.drawString(g, b.hpInfo ?? "Vừa xuất hiện", rx + 142, rowY + 14, mFont.CENTER);
                     }
                     else
                     {
@@ -1973,9 +2056,16 @@ namespace Game3
                 {
                     GameCanvas.isPointerJustRelease = false;
                     GameScr.gI().switchToMe();
-                    if (Pk9rXmap.IsXmapRunning) XmapController.FinishXmap();
-                    XmapController.StartRunToMapId(b.mapId);
-                    if (GameScr.info1 != null) GameScr.info1.addInfo("Đang bay nhanh tới " + (b.mapInfo ?? "map Boss") + "...", 0);
+                    Message mt = null;
+                    try
+                    {
+                        mt = new Message((sbyte)120);
+                        mt.writer().writeByte(1);
+                        mt.writer().writeByte((sbyte)b.serverIdx);
+                        Session_ME.gI().sendMessage(mt);
+                    }
+                    catch (Exception) { }
+                    finally { if (mt != null) mt.cleanup(); }
                     return;
                 }
             }

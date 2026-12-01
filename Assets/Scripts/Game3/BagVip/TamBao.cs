@@ -304,11 +304,12 @@ namespace Game3.BagVip
                 float radius = 61f;
                 int itemCount = (TamBao_ListItem.ListItemTamBao != null) ? System.Math.Min(14, TamBao_ListItem.ListItemTamBao.Length) : 0;
 
-                // Highlight khung Neon Vàng Rồng tại vị trí kim đỏ 12 giờ khi đang quay hoặc vừa trúng
+                // Vòng sáng vàng trong suốt (không che nền bánh xe) quanh vị trí kim đỏ 12 giờ khi đang quay/trúng
                 if (isSpinning || winFlashTicks > 0)
                 {
-                    ZeusUI.Load();
-                    ZeusUI.DrawNeonSlot(g, wcx, wcy - (int)radius, 1);
+                    bool pulse = (winFlashTicks > 0) ? ((winFlashTicks / 3) % 2 == 0) : ((GameCanvas.gameTick / 2) % 2 == 0);
+                    g.setColor(pulse ? 0xFFE066 : 0xF59E0B);
+                    g.drawRect(wcx - 12, wcy - (int)radius - 12, 24, 24);
                 }
 
                 for (int i = 0; i < itemCount; i++)

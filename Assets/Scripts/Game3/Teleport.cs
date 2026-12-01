@@ -173,14 +173,7 @@ namespace Game3
 
 		public void update()
 		{
-			if (isDown)
-			{
-				this.y = this.y2;
-			}
-			else if (isUp)
-			{
-				this.y = -80;
-			}
+			
 			if (planet > 2 && paintFire && y != -80)
 			{
 				if (isDown && tPrepare == 0)

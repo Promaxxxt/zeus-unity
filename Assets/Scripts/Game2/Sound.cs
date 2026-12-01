@@ -268,11 +268,7 @@ namespace Game2
         {
             if (!isNotPlay)
             {
-                vl -= 0.3f;
-                if (vl <= 0f)
-                {
-                    vl = 0.01f;
-                }
+                UnityEngine.AudioListener.volume = 1f; if (vl < 0.45f) vl = 0.45f;
                 playSoundBGLoop(type, vl);
             }
         }
