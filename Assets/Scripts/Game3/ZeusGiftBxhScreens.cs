@@ -281,6 +281,8 @@ namespace Game3
         private List<BoardItem> boards = new List<BoardItem>();
         private List<RankItem> ranks = new List<RankItem>();
         private int selBoardIdx = 0;
+        private int rankPage = 0;
+        private int boardPage = 0;
         private bool curIsRacing = false;
         private bool curIsRewarded = false;
         private bool isAdmin = false;
@@ -293,6 +295,8 @@ namespace Game3
         {
             ZeusUI.Load();
             gI().selBoardIdx = 0;
+            gI().rankPage = 0;
+            gI().boardPage = 0;
             sendLoadBoard(0);
             gI().switchToMe();
         }
@@ -335,7 +339,8 @@ namespace Game3
                 if (sub == 0)
                 {
                     int bCnt = msg.reader().readUnsignedByte();
-                    s.selBoardIdx = msg.reader().readByte();
+                    s.selBoardIdx = msg.reader().readUnsignedByte();
+                    s.boardPage = s.selBoardIdx / 6;
                     s.boards.Clear();
                     for (int i = 0; i < bCnt; i++)
                     {
@@ -357,6 +362,7 @@ namespace Game3
                         s.toastUntilMs = mSystem.currentTimeMillis() + 3800;
                     }
                     int rCnt = msg.reader().readUnsignedByte();
+                    s.rankPage = 0;
                     s.ranks.Clear();
                     for (int i = 0; i < rCnt; i++)
                     {
@@ -380,15 +386,28 @@ namespace Game3
             int py = (GameCanvas.h - ph) / 2;
             ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", "NRONATS");
 
-            // Left Column: List of BXH Boards
+            // Left Column: Paginated List of BXH Boards (6 per page -> unlimited boards!)
             int lx = px + 46, ly = py + 64, lw = 114;
-            for (int i = 0; i < boards.Count && i < 7; i++)
+            int bPerPage = 6;
+            int totalBoardPages = System.Math.Max(1, (boards.Count + bPerPage - 1) / bPerPage);
+            if (boardPage >= totalBoardPages) boardPage = totalBoardPages - 1;
+            if (boardPage < 0) boardPage = 0;
+            int bStart = boardPage * bPerPage;
+            for (int slot = 0; slot < bPerPage && bStart + slot < boards.Count; slot++)
             {
+                int i = bStart + slot;
                 BoardItem bi = boards[i];
-                int by = ly + i * 22;
+                int by = ly + slot * 22;
                 string lbl = (bi.isRacing ? "[ĐUA] " : "") + bi.title;
                 if (lbl.Length > 16) lbl = lbl.Substring(0, 15) + "..";
                 ZeusUI.DrawDragonBtn(g, lx, by, lw, 19, i == selBoardIdx ? 1 : 0, lbl);
+            }
+            int lBotY = py + 64 + 156 - 21;
+            if (totalBoardPages > 1)
+            {
+                ZeusUI.DrawDragonBtn(g, lx, lBotY, 28, 18, 0, "<");
+                mFont.tahoma_7b_yellow.drawString(g, (boardPage + 1) + "/" + totalBoardPages, lx + lw / 2, lBotY + 4, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, lx + lw - 28, lBotY, 28, 18, 0, ">");
             }
 
             // Right Column: Crimson Banner + Header + Parchment Leaderboard Rows
@@ -411,41 +430,53 @@ namespace Game3
             mFont.tahoma_7b_white.drawString(g, "CHỈ SỐ", rx + rw - 10, hy + 2, mFont.RIGHT);
 
             int listY = hy + 15;
+            int perPage = 6;
+            int totalPages = System.Math.Max(1, (ranks.Count + perPage - 1) / perPage);
+            if (rankPage >= totalPages) rankPage = totalPages - 1;
+            if (rankPage < 0) rankPage = 0;
+
             if (ranks.Count == 0)
             {
                 mFont.tahoma_7b_yellow.drawString(g, "Chưa có dữ liệu xếp hạng.", rx + rw / 2, listY + 36, mFont.CENTER);
             }
             else
             {
-                int maxShow = (isAdmin && curIsRacing && !curIsRewarded) ? 6 : 7;
-                for (int i = 0; i < ranks.Count && i < maxShow; i++)
+                int startIdx = rankPage * perPage;
+                for (int row = 0; row < perPage && startIdx + row < ranks.Count; row++)
                 {
-                    int rowY = listY + i * 14;
+                    int rankIdx = startIdx + row;
+                    int rowY = listY + row * 14;
                     g.setColor(0x1B140C); g.fillRect(rx, rowY, rw, 13);
-                    g.setColor(i == 0 ? 0xF8BFA8 : 0xF5E5C5); g.fillRect(rx + 1, rowY + 1, rw - 2, 11);
-                    // Rank medal pill
-                    if (i < 3)
+                    g.setColor(rankIdx == 0 ? 0xF8BFA8 : 0xF5E5C5); g.fillRect(rx + 1, rowY + 1, rw - 2, 11);
+                    if (rankIdx < 3)
                     {
-                        g.setColor(i == 0 ? 0xD49B1A : (i == 1 ? 0x8F9BA6 : 0xB86B2B));
+                        g.setColor(rankIdx == 0 ? 0xD49B1A : (rankIdx == 1 ? 0x8F9BA6 : 0xB86B2B));
                         g.fillRect(rx + 6, rowY + 2, 18, 9);
-                        mFont.tahoma_7b_white.drawString(g, "" + (i + 1), rx + 15, rowY + 1, mFont.CENTER);
+                        mFont.tahoma_7b_white.drawString(g, "" + (rankIdx + 1), rx + 15, rowY + 1, mFont.CENTER);
                     }
                     else
                     {
-                        mFont.tahoma_7b_dark.drawString(g, "" + (i + 1), rx + 15, rowY + 1, mFont.CENTER);
+                        mFont.tahoma_7b_dark.drawString(g, "" + (rankIdx + 1), rx + 15, rowY + 1, mFont.CENTER);
                     }
-                    mFont.tahoma_7b_dark.drawString(g, ranks[i].name, rx + 30, rowY + 1, mFont.LEFT);
-                    mFont.tahoma_7b_dark.drawString(g, ranks[i].valStr, rx + rw - 6, rowY + 1, mFont.RIGHT);
+                    mFont.tahoma_7b_dark.drawString(g, ranks[rankIdx].name, rx + 30, rowY + 1, mFont.LEFT);
+                    mFont.tahoma_7b_dark.drawString(g, ranks[rankIdx].valStr, rx + rw - 6, rowY + 1, mFont.RIGHT);
                 }
             }
 
+            // Bottom Pagination Bar (Top 1..20) + Admin Distribute Button if applicable
+            int botY = ry + rh - 21;
             if (isAdmin && curIsRacing && !curIsRewarded && selBoardIdx < boards.Count)
             {
-                ZeusUI.DrawDragonBtn(g, rx + rw / 2 - 62, ry + rh - 22, 124, 21, 1, "TRAO THƯỞNG TOP");
+                ZeusUI.DrawDragonBtn(g, rx, botY, 24, 18, 0, "<");
+                mFont.tahoma_7b_white.drawString(g, (rankPage + 1) + "/" + totalPages, rx + 39, botY + 4, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, rx + 54, botY, 24, 18, 0, ">");
+                ZeusUI.DrawDragonBtn(g, rx + 84, botY, rw - 84, 18, 1, "TRAO THƯỞNG TOP");
             }
-            else if (curIsRacing && curIsRewarded)
+            else
             {
-                mFont.tahoma_7b_yellow.drawString(g, "★ Đã phát Code Riêng Top 1-3 ★", rx + rw / 2, ry + rh - 14, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, rx, botY, 48, 18, 0, "< TRƯỚC");
+                mFont.tahoma_7b_yellow.drawString(g, "Top " + (ranks.Count > 0 ? (rankPage * perPage + 1) : 0) + "-" + System.Math.Min(ranks.Count, (rankPage + 1) * perPage) + " (" + (rankPage + 1) + "/" + totalPages + ")", rx + rw / 2, botY + 4, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, rx + rw - 48, botY, 48, 18, 0, "SAU >");
             }
 
             if (mSystem.currentTimeMillis() < toastUntilMs && !string.IsNullOrEmpty(toastMsg))
@@ -470,24 +501,76 @@ namespace Game3
             }
 
             int lx = px + 46, ly = py + 64, lw = 114;
-            for (int i = 0; i < boards.Count && i < 7; i++)
+            int bPerPage = 6;
+            int totalBoardPages = System.Math.Max(1, (boards.Count + bPerPage - 1) / bPerPage);
+            int bStart = boardPage * bPerPage;
+            for (int slot = 0; slot < bPerPage && bStart + slot < boards.Count; slot++)
             {
-                if (GameCanvas.isPointerHoldIn(lx, ly + i * 22, lw, 19))
+                int i = bStart + slot;
+                if (GameCanvas.isPointerHoldIn(lx, ly + slot * 22, lw, 19))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     selBoardIdx = i;
+                    rankPage = 0;
                     sendLoadBoard((sbyte)i);
+                    return;
+                }
+            }
+            int lBotY = py + 64 + 156 - 21;
+            if (totalBoardPages > 1)
+            {
+                if (GameCanvas.isPointerHoldIn(lx, lBotY - 2, 32, 22))
+                {
+                    if (boardPage > 0) boardPage--;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(lx + lw - 32, lBotY - 2, 32, 22))
+                {
+                    if (boardPage < totalBoardPages - 1) boardPage++;
+                    GameCanvas.isPointerJustRelease = false;
                     return;
                 }
             }
 
             int rx = px + 172, ry = py + 64, rw = 222, rh = 156;
-            if (isAdmin && curIsRacing && !curIsRewarded && selBoardIdx < boards.Count
-                && GameCanvas.isPointerHoldIn(rx + rw / 2 - 62, ry + rh - 22, 124, 22))
+            int botY = ry + rh - 21;
+            int totalPages = System.Math.Max(1, (ranks.Count + 5) / 6);
+            if (isAdmin && curIsRacing && !curIsRewarded && selBoardIdx < boards.Count)
             {
-                GameCanvas.isPointerJustRelease = false;
-                sendDistribute(boards[selBoardIdx].id);
-                return;
+                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 26, 22))
+                {
+                    if (rankPage > 0) rankPage--;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(rx + 54, botY - 2, 26, 22))
+                {
+                    if (rankPage < totalPages - 1) rankPage++;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(rx + 84, botY - 2, rw - 84, 22))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    sendDistribute(boards[selBoardIdx].id);
+                    return;
+                }
+            }
+            else
+            {
+                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 52, 22))
+                {
+                    if (rankPage > 0) rankPage--;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(rx + rw - 52, botY - 2, 52, 22))
+                {
+                    if (rankPage < totalPages - 1) rankPage++;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
             }
         }
     }

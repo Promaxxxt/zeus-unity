@@ -59,20 +59,28 @@ namespace Game3
 			this.dir = dir;
 			this.planet = planet;
 			tPrepare = 0;
-			int num = 0;
-			while (num < 100)
-			{
-				num++;
-				y2 += 12;
-				if (TileMap.tileTypeAt(x, y2, 2))
-				{
-					if (y2 % 24 != 0)
-					{
-						y2 -= y2 % 24;
-					}
-					break;
-				}
-			}
+			int origY = y2;
+                        y2 = (origY > 48) ? (origY - 48) : 5;
+                        int num = 0;
+                        bool foundGround = false;
+                        while (num < 120)
+                        {
+                                if (TileMap.tileTypeAt(x, y2, 2))
+                                {
+                                        if (y2 % 24 != 0)
+                                        {
+                                                y2 -= y2 % 24;
+                                        }
+                                        foundGround = true;
+                                        break;
+                                }
+                                y2 += 12;
+                                num++;
+                        }
+                        if (!foundGround)
+                        {
+                                y2 = origY;
+                        }
 			isDown = true;
 			if (this.planet > 2)
 			{
