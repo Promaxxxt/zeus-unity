@@ -712,24 +712,6 @@ namespace Game2
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            if (statModalMode != 0)
-            {
-                statModalMode = 0;
-                GameCanvas.isPointerJustRelease = false;
-                return;
-            }
-            if (GameCanvas.isPointerHoldIn(px + 18, py + 204, 63, 22))
-            {
-                statModalMode = 1;
-                GameCanvas.isPointerJustRelease = false;
-                return;
-            }
-            if (GameCanvas.isPointerHoldIn(px + 85, py + 204, 65, 22))
-            {
-                statModalMode = 2;
-                GameCanvas.isPointerJustRelease = false;
-                return;
-            }
             if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
             if (showChatOverlay)
@@ -1566,6 +1548,24 @@ namespace Game2
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
+            if (statModalMode != 0)
+            {
+                statModalMode = 0;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(px + 18, py + 204, 63, 22))
+            {
+                statModalMode = 1;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(px + 85, py + 204, 65, 22))
+            {
+                statModalMode = 2;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
             if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
             int numSets = GetNumSets();
