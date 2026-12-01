@@ -266,10 +266,13 @@ namespace Game1
     }
 
     // ==================== BẢNG XẾP HẠNG & ĐUA TOP (118) ====================
-    public class ZeusBxhScr : mScreen
+    public class ZeusBxhScr : mScreen, IChatable
     {
         public class BoardItem { public int id; public string title; public bool isRacing; }
         public class RankItem { public string name; public string valStr; }
+        public class RewardOpt { public short id; public int param; public string text; }
+        public class RewardItem { public short id; public string name; public int qty; public List<RewardOpt> opts = new List<RewardOpt>(); }
+        public class RankReward { public int rank; public List<RewardItem> items = new List<RewardItem>(); }
 
         private static ZeusBxhScr _instance;
         public static ZeusBxhScr gI()
@@ -291,14 +294,37 @@ namespace Game1
         private string toastMsg = "";
         private long toastUntilMs = 0;
 
+        // Modal Xem Phần Thưởng (sub 2)
+        private bool rewardModalOpen = false;
+        private int rewardBoardId = 0;
+        private string rewardBoardTitle = "";
+        private int rewardMaxRank = 5;
+        private int rewardSelRank = 1;
+        private int rewardItemPage = 0;
+        private List<RankReward> rewardRanks = new List<RankReward>();
+
+        // Modal Admin Cài Đặt Đua Top (sub 3)
+        private bool adminModalOpen = false;
+        private bool admRacing = true;
+        private int admMaxRank = 5;
+        private bool admResetRewarded = true;
+        private string admStartStr = "2026-12-02 00:00";
+        private string admEndStr = "2026-12-09 23:59";
+        private int admEditRank = 1;
+        private Dictionary<int, List<RewardItem>> admRewards = new Dictionary<int, List<RewardItem>>();
+        private int chatInputMode = 0; // 1=start, 2=end, 3=add item
+
         public static void open()
         {
             ZeusUI.Load();
-            gI().selBoardIdx = 0;
-            gI().rankPage = 0;
-            gI().boardPage = 0;
+            ZeusBxhScr s = gI();
+            s.selBoardIdx = 0;
+            s.rankPage = 0;
+            s.boardPage = 0;
+            s.rewardModalOpen = false;
+            s.adminModalOpen = false;
             sendLoadBoard(0);
-            gI().switchToMe();
+            s.switchToMe();
         }
 
         private static void sendLoadBoard(sbyte idx)
@@ -327,6 +353,70 @@ namespace Game1
             }
             catch (Exception) { }
             finally { if (m != null) m.cleanup(); }
+        }
+
+        private static void sendLoadRewards(int boardId)
+        {
+            Message m = null;
+            try
+            {
+                m = new Message((sbyte)118);
+                m.writer().writeByte(2);
+                m.writer().writeInt(boardId);
+                Session_ME.gI().sendMessage(m);
+            }
+            catch (Exception) { }
+            finally { if (m != null) m.cleanup(); }
+        }
+
+        private void sendAdminSaveConfig()
+        {
+            if (selBoardIdx < 0 || selBoardIdx >= boards.Count) return;
+            Message m = null;
+            try
+            {
+                m = new Message((sbyte)118);
+                m.writer().writeByte(3);
+                m.writer().writeInt(boards[selBoardIdx].id);
+                m.writer().writeByte((sbyte)(admRacing ? 1 : 0));
+                m.writer().writeUTF(admStartStr ?? "");
+                m.writer().writeUTF(admEndStr ?? "");
+                m.writer().writeByte((sbyte)admMaxRank);
+                m.writer().writeByte((sbyte)(admResetRewarded ? 1 : 0));
+                m.writer().writeByte((sbyte)admMaxRank);
+                for (int r = 1; r <= admMaxRank; r++)
+                {
+                    m.writer().writeByte((sbyte)r);
+                    m.writer().writeUTF(BuildRewardJson(admRewards.ContainsKey(r) ? admRewards[r] : null));
+                }
+                Session_ME.gI().sendMessage(m);
+                adminModalOpen = false;
+                toastMsg = "Đang đồng bộ Đua Top lên SQL...";
+                toastUntilMs = mSystem.currentTimeMillis() + 3000;
+            }
+            catch (Exception) { }
+            finally { if (m != null) m.cleanup(); }
+        }
+
+        private static string BuildRewardJson(List<RewardItem> list)
+        {
+            if (list == null || list.Count == 0) return "[]";
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.Append("[");
+            for (int i = 0; i < list.Count; i++)
+            {
+                RewardItem it = list[i];
+                if (i > 0) sb.Append(",");
+                sb.Append("{\"id\":").Append(it.id).Append(",\"quantity\":").Append(System.Math.Max(1, it.qty)).Append(",\"options\":[");
+                for (int k = 0; k < it.opts.Count; k++)
+                {
+                    if (k > 0) sb.Append(",");
+                    sb.Append("[").Append(it.opts[k].id).Append(",").Append(it.opts[k].param).Append("]");
+                }
+                sb.Append("]}");
+            }
+            sb.Append("]");
+            return sb.ToString();
         }
 
         public static void handleMessage(Message msg)
@@ -372,11 +462,120 @@ namespace Game1
                         s.ranks.Add(ri);
                     }
                 }
+                else if (sub == 2)
+                {
+                    s.rewardBoardId = msg.reader().readInt();
+                    s.rewardBoardTitle = msg.reader().readUTF();
+                    s.rewardMaxRank = msg.reader().readUnsignedByte();
+                    s.rewardRanks.Clear();
+                    for (int r = 0; r < s.rewardMaxRank; r++)
+                    {
+                        RankReward rr = new RankReward();
+                        rr.rank = msg.reader().readUnsignedByte();
+                        int ic = msg.reader().readUnsignedByte();
+                        for (int i = 0; i < ic; i++)
+                        {
+                            RewardItem ri = new RewardItem();
+                            ri.id = msg.reader().readShort();
+                            ri.name = msg.reader().readUTF();
+                            ri.qty = msg.reader().readInt();
+                            int oc = msg.reader().readUnsignedByte();
+                            for (int k = 0; k < oc; k++)
+                            {
+                                RewardOpt ro = new RewardOpt();
+                                ro.id = msg.reader().readShort();
+                                ro.param = msg.reader().readInt();
+                                ro.text = msg.reader().readUTF();
+                                ri.opts.Add(ro);
+                            }
+                            rr.items.Add(ri);
+                        }
+                        s.rewardRanks.Add(rr);
+                    }
+                    s.rewardSelRank = 1;
+                    s.rewardItemPage = 0;
+                    if (!s.adminModalOpen)
+                    {
+                        s.rewardModalOpen = true;
+                    }
+                    else
+                    {
+                        s.admMaxRank = System.Math.Max(1, System.Math.Min(10, s.rewardMaxRank));
+                        s.admRewards.Clear();
+                        for (int i = 0; i < s.rewardRanks.Count; i++)
+                        {
+                            s.admRewards[s.rewardRanks[i].rank] = new List<RewardItem>(s.rewardRanks[i].items);
+                        }
+                    }
+                }
             }
             catch (Exception) { }
         }
 
-        public override void update() { GameScr.gI().update(); }
+        private void openChatInput(int mode, string title)
+        {
+            chatInputMode = mode;
+            ChatTextField.gI().strChat = title;
+            ChatTextField.gI().tfChat.name = title;
+            ChatTextField.gI().isShow = true;
+            ChatTextField.gI().startChat2(this, string.Empty);
+        }
+
+        public void onChatFromMe(string text, string to)
+        {
+            ChatTextField.gI().isShow = false;
+            if (string.IsNullOrEmpty(text)) return;
+            string t = text.Trim();
+            if (chatInputMode == 1) { admStartStr = t; }
+            else if (chatInputMode == 2) { admEndStr = t; }
+            else if (chatInputMode == 3)
+            {
+                // Format: id,sl hoặc id,sl,opt1:val1,opt2:val2
+                try
+                {
+                    string[] parts = t.Split(',');
+                    if (parts.Length >= 2)
+                    {
+                        RewardItem ri = new RewardItem();
+                        ri.id = short.Parse(parts[0].Trim());
+                        ri.qty = System.Math.Max(1, int.Parse(parts[1].Trim()));
+                        ri.name = ZeusUI.ItemName(ri.id);
+                        for (int k = 2; k < parts.Length; k++)
+                        {
+                            string[] kv = parts[k].Trim().Split(':');
+                            if (kv.Length == 2)
+                            {
+                                RewardOpt ro = new RewardOpt();
+                                ro.id = short.Parse(kv[0].Trim());
+                                ro.param = int.Parse(kv[1].Trim());
+                                ro.text = new ItemOption(ro.id, ro.param).getOptionString();
+                                ri.opts.Add(ro);
+                            }
+                        }
+                        if (!admRewards.ContainsKey(admEditRank)) admRewards[admEditRank] = new List<RewardItem>();
+                        admRewards[admEditRank].Add(ri);
+                    }
+                }
+                catch (Exception)
+                {
+                    toastMsg = "Sai cú pháp! Nhập: id,sl hoặc id,sl,opt:val";
+                    toastUntilMs = mSystem.currentTimeMillis() + 3500;
+                }
+            }
+            chatInputMode = 0;
+        }
+
+        public void onCancelChat()
+        {
+            ChatTextField.gI().isShow = false;
+            chatInputMode = 0;
+        }
+
+        public override void update()
+        {
+            GameScr.gI().update();
+            if (ChatTextField.gI().isShow) ChatTextField.gI().update();
+        }
 
         public override void paint(mGraphics g)
         {
@@ -386,7 +585,7 @@ namespace Game1
             int py = (GameCanvas.h - ph) / 2;
             ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", "NRONATS");
 
-            // Left Column: Paginated List of BXH Boards (6 per page -> unlimited boards!)
+            // Left Column: Paginated List of BXH Boards
             int lx = px + 46, ly = py + 64, lw = 114;
             int bPerPage = 6;
             int totalBoardPages = System.Math.Max(1, (boards.Count + bPerPage - 1) / bPerPage);
@@ -410,18 +609,26 @@ namespace Game1
                 ZeusUI.DrawDragonBtn(g, lx + lw - 28, lBotY, 28, 18, 0, ">");
             }
 
-            // Right Column: Crimson Banner + Header + Parchment Leaderboard Rows
+            // Right Column
             int rx = px + 172, ry = py + 64, rw = 222, rh = 156;
-            // Top Crimson Race Banner
+            // Top Banner + Nút THƯỞNG & Nút CÀI ĐẶT (Admin)
             g.setColor(0x1B140C); g.fillRect(rx, ry, rw, 27);
             g.setColor(0xE8B43C); g.fillRect(rx + 1, ry + 1, rw - 2, 25);
             g.setColor(curIsRacing ? 0xB52716 : 0x224149); g.fillRect(rx + 2, ry + 2, rw - 4, 23);
-            mFont.tahoma_7b_white.drawString(g, timeText, rx + rw / 2, ry + 4, mFont.CENTER);
+            int btnAreaW = isAdmin ? 96 : 52;
+            string tt = timeText ?? "";
+            if (tt.Length > (isAdmin ? 20 : 28)) tt = tt.Substring(0, (isAdmin ? 19 : 27)) + "..";
+            mFont.tahoma_7b_white.drawString(g, tt, rx + 5, ry + 4, mFont.LEFT);
             string rn = rewardNote ?? "";
-            if (rn.Length > 36) rn = rn.Substring(0, 35) + "..";
-            mFont.tahoma_7b_yellow.drawString(g, rn, rx + rw / 2, ry + 15, mFont.CENTER);
+            if (rn.Length > (isAdmin ? 20 : 28)) rn = rn.Substring(0, (isAdmin ? 19 : 27)) + "..";
+            mFont.tahoma_7b_yellow.drawString(g, rn, rx + 5, ry + 15, mFont.LEFT);
+            if (isAdmin)
+            {
+                ZeusUI.DrawDragonBtn(g, rx + rw - 94, ry + 5, 44, 17, 4, "CÀI ĐẶT");
+            }
+            ZeusUI.DrawDragonBtn(g, rx + rw - 48, ry + 5, 45, 17, 2, "THƯỞNG");
 
-            // Dark Teal Table Header
+            // Table Header
             int hy = ry + 30;
             g.setColor(0x223B3F); g.fillRect(rx, hy, rw, 13);
             g.setColor(0x88A0A4); g.drawRect(rx, hy, rw - 1, 12);
@@ -463,7 +670,7 @@ namespace Game1
                 }
             }
 
-            // Bottom Pagination Bar (Top 1..20) + Admin Distribute Button if applicable
+            // Bottom Pagination + Admin Distribute
             int botY = ry + rh - 21;
             if (isAdmin && curIsRacing && !curIsRewarded && selBoardIdx < boards.Count)
             {
@@ -479,19 +686,211 @@ namespace Game1
                 ZeusUI.DrawDragonBtn(g, rx + rw - 48, botY, 48, 18, 0, "SAU >");
             }
 
+            // ===== MODAL XEM PHẦN THƯỞNG ĐUA TOP (TOP 1..10) =====
+            if (rewardModalOpen)
+            {
+                int mw = 340, mh = 198;
+                int mx = (GameCanvas.w - mw) / 2, my = (GameCanvas.h - mh) / 2;
+                g.setColor(0x000000, 0.70f); g.fillRect(px, py, pw, ph);
+                ZeusUI.DrawParchmentBox(g, mx, my, mw, mh);
+                g.setColor(0x223B3F); g.fillRect(mx + 2, my + 2, mw - 4, 20);
+                mFont.tahoma_7b_yellow.drawString(g, "PHẦN THƯỞNG: " + rewardBoardTitle.ToUpper(), mx + mw / 2, my + 6, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, mx + mw - 22, my + 3, 19, 17, 1, "X");
+
+                // Rank selector (< TOP 1 / 10 >)
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + 26, 26, 17, 0, "<");
+                ZeusUI.DrawDragonBtn(g, mx + 38, my + 26, mw - 76, 17, 1, "HẠNG TOP " + rewardSelRank + " / " + rewardMaxRank + " (Trao qua Code Riêng)");
+                ZeusUI.DrawDragonBtn(g, mx + mw - 34, my + 26, 26, 17, 0, ">");
+
+                RankReward curRR = null;
+                for (int i = 0; i < rewardRanks.Count; i++) if (rewardRanks[i].rank == rewardSelRank) { curRR = rewardRanks[i]; break; }
+                List<RewardItem> rItems = (curRR != null) ? curRR.items : new List<RewardItem>();
+                int rPer = 3;
+                int rPages = System.Math.Max(1, (rItems.Count + rPer - 1) / rPer);
+                if (rewardItemPage >= rPages) rewardItemPage = rPages - 1;
+                if (rewardItemPage < 0) rewardItemPage = 0;
+
+                if (rItems.Count == 0)
+                {
+                    mFont.tahoma_7_grey.drawString(g, "Chưa thiết lập phần thưởng cho Top " + rewardSelRank + ".", mx + mw / 2, my + 98, mFont.CENTER);
+                }
+                else
+                {
+                    int st = rewardItemPage * rPer;
+                    for (int k = 0; k < rPer && st + k < rItems.Count; k++)
+                    {
+                        RewardItem it = rItems[st + k];
+                        int iy = my + 48 + k * 40;
+                        ZeusUI.DrawParchmentBox(g, mx + 8, iy, mw - 16, 37);
+                        short ico = ZeusUI.ItemIcon(it.id);
+                        if (ico > 0) SmallImage.drawSmallImage(g, ico, mx + 24, iy + 18, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        mFont.tahoma_7b_red.drawString(g, it.name + "  x" + it.qty, mx + 42, iy + 4, mFont.LEFT);
+                        string opLine = "";
+                        for (int oi = 0; oi < it.opts.Count; oi++)
+                        {
+                            if (oi > 0) opLine += " | ";
+                            opLine += it.opts[oi].text;
+                        }
+                        if (string.IsNullOrEmpty(opLine)) opLine = "Chỉ số mặc định";
+                        if (opLine.Length > 52) opLine = opLine.Substring(0, 51) + "..";
+                        mFont.tahoma_7b_green2.drawString(g, opLine, mx + 42, iy + 19, mFont.LEFT);
+                    }
+                }
+                if (rPages > 1)
+                {
+                    ZeusUI.DrawDragonBtn(g, mx + 10, my + mh - 24, 52, 18, 0, "< TRANG");
+                    mFont.tahoma_7b_dark.drawString(g, (rewardItemPage + 1) + "/" + rPages, mx + mw / 2, my + mh - 20, mFont.CENTER);
+                    ZeusUI.DrawDragonBtn(g, mx + mw - 62, my + mh - 24, 52, 18, 0, "TRANG >");
+                }
+                else
+                {
+                    ZeusUI.DrawDragonBtn(g, mx + mw / 2 - 42, my + mh - 24, 84, 18, 0, "ĐÓNG");
+                }
+            }
+
+            // ===== MODAL ADMIN CÀI ĐẶT ĐUA TOP & ĐỒNG BỘ SQL =====
+            if (adminModalOpen && isAdmin)
+            {
+                int mw = 348, mh = 206;
+                int mx = (GameCanvas.w - mw) / 2, my = (GameCanvas.h - mh) / 2;
+                g.setColor(0x000000, 0.72f); g.fillRect(px, py, pw, ph);
+                ZeusUI.DrawParchmentBox(g, mx, my, mw, mh);
+                g.setColor(0x223B3F); g.fillRect(mx + 2, my + 2, mw - 4, 20);
+                string bTitle = (selBoardIdx < boards.Count) ? boards[selBoardIdx].title : "Đua Top";
+                mFont.tahoma_7b_yellow.drawString(g, "ADMIN CÀI ĐẶT: " + bTitle.ToUpper(), mx + mw / 2, my + 6, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, mx + mw - 22, my + 3, 19, 17, 1, "X");
+
+                // Row 1: Bật/Tắt + Số Top (5/10) + Reset đã trao
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + 26, 104, 18, admRacing ? 2 : 3, admRacing ? "ĐUA TOP: BẬT" : "ĐUA TOP: TẮT");
+                ZeusUI.DrawDragonBtn(g, mx + 116, my + 26, 108, 18, 4, "PHÁT: TOP 1-" + admMaxRank);
+                ZeusUI.DrawDragonBtn(g, mx + 228, my + 26, 112, 18, admResetRewarded ? 1 : 0, admResetRewarded ? "RESET MÙA: CÓ" : "RESET MÙA: KO");
+
+                // Row 2: Thời gian Từ ngày -> Đến ngày
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + 48, 162, 18, 0, "TỪ: " + admStartStr);
+                ZeusUI.DrawDragonBtn(g, mx + 178, my + 48, 162, 18, 0, "ĐẾN: " + admEndStr);
+
+                // Row 3: Chọn Top đang chỉnh + Thêm món + Xóa cuối
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + 70, 24, 18, 0, "<");
+                ZeusUI.DrawDragonBtn(g, mx + 35, my + 70, 90, 18, 1, "SỬA TOP " + admEditRank + "/" + admMaxRank);
+                ZeusUI.DrawDragonBtn(g, mx + 128, my + 70, 24, 18, 0, ">");
+                ZeusUI.DrawDragonBtn(g, mx + 158, my + 70, 94, 18, 2, "+ THÊM MÓN");
+                ZeusUI.DrawDragonBtn(g, mx + 256, my + 70, 84, 18, 3, "XÓA CUỐI");
+
+                // Box danh sách món của Top đang sửa
+                ZeusUI.DrawParchmentBox(g, mx + 8, my + 92, mw - 16, 82);
+                List<RewardItem> curList = admRewards.ContainsKey(admEditRank) ? admRewards[admEditRank] : null;
+                if (curList == null || curList.Count == 0)
+                {
+                    mFont.tahoma_7_grey.drawString(g, "Top " + admEditRank + " chưa có món nào. Bấm + THÊM MÓN (vd: 457,500 hoặc 1400,10,50:20)", mx + mw / 2, my + 126, mFont.CENTER);
+                }
+                else
+                {
+                    for (int k = 0; k < curList.Count && k < 5; k++)
+                    {
+                        RewardItem it = curList[k];
+                        string line = "• #" + it.id + " " + it.name + " x" + it.qty + (it.opts.Count > 0 ? (" (" + it.opts.Count + " opt)") : "");
+                        if (line.Length > 52) line = line.Substring(0, 51) + "..";
+                        mFont.tahoma_7b_dark.drawString(g, line, mx + 14, my + 97 + k * 14, mFont.LEFT);
+                    }
+                }
+
+                // Bottom Save & Sync SQL button
+                ZeusUI.DrawDragonBtn(g, mx + 8, my + mh - 26, 224, 20, 2, "LƯU & ĐỒNG BỘ SQL");
+                ZeusUI.DrawDragonBtn(g, mx + 238, my + mh - 26, 102, 20, 0, "ĐÓNG");
+            }
+
             if (mSystem.currentTimeMillis() < toastUntilMs && !string.IsNullOrEmpty(toastMsg))
             {
                 ZeusUI.DrawDragonBtn(g, px + 56, py + 224, pw - 112, 17, 1, toastMsg);
             }
+            if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
         public override void updateKey()
         {
+            if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
+
+            // Modal Xem Phần Thưởng
+            if (rewardModalOpen)
+            {
+                int mw = 340, mh = 198;
+                int mx = (GameCanvas.w - mw) / 2, my = (GameCanvas.h - mh) / 2;
+                if (GameCanvas.isPointerHoldIn(mx + mw - 26, my, 28, 24) || GameCanvas.isPointerHoldIn(mx + mw / 2 - 42, my + mh - 26, 84, 22))
+                {
+                    rewardModalOpen = false;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + 6, my + 24, 30, 21))
+                {
+                    rewardSelRank = (rewardSelRank > 1) ? (rewardSelRank - 1) : rewardMaxRank;
+                    rewardItemPage = 0;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + mw - 36, my + 24, 30, 21))
+                {
+                    rewardSelRank = (rewardSelRank < rewardMaxRank) ? (rewardSelRank + 1) : 1;
+                    rewardItemPage = 0;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + 8, my + mh - 26, 56, 22))
+                {
+                    if (rewardItemPage > 0) rewardItemPage--;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + mw - 64, my + mh - 26, 56, 22))
+                {
+                    rewardItemPage++;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+
+            // Modal Admin Cài Đặt Đua Top
+            if (adminModalOpen && isAdmin)
+            {
+                int mw = 348, mh = 206;
+                int mx = (GameCanvas.w - mw) / 2, my = (GameCanvas.h - mh) / 2;
+                if (GameCanvas.isPointerHoldIn(mx + mw - 26, my, 28, 24) || GameCanvas.isPointerHoldIn(mx + 238, my + mh - 26, 102, 22))
+                {
+                    adminModalOpen = false;
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + 8, my + 24, 104, 22)) { admRacing = !admRacing; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(mx + 116, my + 24, 108, 22)) { admMaxRank = (admMaxRank == 5) ? 10 : 5; if (admEditRank > admMaxRank) admEditRank = admMaxRank; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(mx + 228, my + 24, 112, 22)) { admResetRewarded = !admResetRewarded; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(mx + 8, my + 46, 162, 22)) { GameCanvas.isPointerJustRelease = false; openChatInput(1, "Từ ngày (yyyy-MM-dd HH:mm)"); return; }
+                if (GameCanvas.isPointerHoldIn(mx + 178, my + 46, 162, 22)) { GameCanvas.isPointerJustRelease = false; openChatInput(2, "Đến ngày (yyyy-MM-dd HH:mm)"); return; }
+                if (GameCanvas.isPointerHoldIn(mx + 6, my + 68, 28, 22)) { admEditRank = (admEditRank > 1) ? (admEditRank - 1) : admMaxRank; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(mx + 126, my + 68, 28, 22)) { admEditRank = (admEditRank < admMaxRank) ? (admEditRank + 1) : 1; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(mx + 158, my + 68, 94, 22)) { GameCanvas.isPointerJustRelease = false; openChatInput(3, "Nhập: id,sl hoặc id,sl,opt:val"); return; }
+                if (GameCanvas.isPointerHoldIn(mx + 256, my + 68, 84, 22))
+                {
+                    if (admRewards.ContainsKey(admEditRank) && admRewards[admEditRank].Count > 0)
+                        admRewards[admEditRank].RemoveAt(admRewards[admEditRank].Count - 1);
+                    GameCanvas.isPointerJustRelease = false;
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + 8, my + mh - 28, 224, 24))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    sendAdminSaveConfig();
+                    return;
+                }
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
 
             if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50))
             {
@@ -519,58 +918,42 @@ namespace Game1
             int lBotY = py + 64 + 156 - 21;
             if (totalBoardPages > 1)
             {
-                if (GameCanvas.isPointerHoldIn(lx, lBotY - 2, 32, 22))
-                {
-                    if (boardPage > 0) boardPage--;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(lx + lw - 32, lBotY - 2, 32, 22))
-                {
-                    if (boardPage < totalBoardPages - 1) boardPage++;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
+                if (GameCanvas.isPointerHoldIn(lx, lBotY - 2, 32, 22)) { if (boardPage > 0) boardPage--; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(lx + lw - 32, lBotY - 2, 32, 22)) { if (boardPage < totalBoardPages - 1) boardPage++; GameCanvas.isPointerJustRelease = false; return; }
             }
 
             int rx = px + 172, ry = py + 64, rw = 222, rh = 156;
+            // Nút CÀI ĐẶT (Admin) & Nút THƯỞNG (Mọi người chơi)
+            if (isAdmin && selBoardIdx < boards.Count && GameCanvas.isPointerHoldIn(rx + rw - 94, ry + 3, 44, 21))
+            {
+                admRacing = curIsRacing;
+                admEditRank = 1;
+                adminModalOpen = true;
+                rewardModalOpen = false;
+                sendLoadRewards(boards[selBoardIdx].id);
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+            if (selBoardIdx < boards.Count && GameCanvas.isPointerHoldIn(rx + rw - 48, ry + 3, 46, 21))
+            {
+                adminModalOpen = false;
+                sendLoadRewards(boards[selBoardIdx].id);
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
+
             int botY = ry + rh - 21;
             int totalPages = System.Math.Max(1, (ranks.Count + 5) / 6);
             if (isAdmin && curIsRacing && !curIsRewarded && selBoardIdx < boards.Count)
             {
-                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 26, 22))
-                {
-                    if (rankPage > 0) rankPage--;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(rx + 54, botY - 2, 26, 22))
-                {
-                    if (rankPage < totalPages - 1) rankPage++;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(rx + 84, botY - 2, rw - 84, 22))
-                {
-                    GameCanvas.isPointerJustRelease = false;
-                    sendDistribute(boards[selBoardIdx].id);
-                    return;
-                }
+                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 26, 22)) { if (rankPage > 0) rankPage--; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(rx + 54, botY - 2, 26, 22)) { if (rankPage < totalPages - 1) rankPage++; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(rx + 84, botY - 2, rw - 84, 22)) { GameCanvas.isPointerJustRelease = false; sendDistribute(boards[selBoardIdx].id); return; }
             }
             else
             {
-                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 52, 22))
-                {
-                    if (rankPage > 0) rankPage--;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(rx + rw - 52, botY - 2, 52, 22))
-                {
-                    if (rankPage < totalPages - 1) rankPage++;
-                    GameCanvas.isPointerJustRelease = false;
-                    return;
-                }
+                if (GameCanvas.isPointerHoldIn(rx, botY - 2, 52, 22)) { if (rankPage > 0) rankPage--; GameCanvas.isPointerJustRelease = false; return; }
+                if (GameCanvas.isPointerHoldIn(rx + rw - 52, botY - 2, 52, 22)) { if (rankPage < totalPages - 1) rankPage++; GameCanvas.isPointerJustRelease = false; return; }
             }
         }
     }

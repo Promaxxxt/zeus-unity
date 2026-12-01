@@ -1508,12 +1508,16 @@ namespace Game2
                 for (int si = startS; si < endS && si < playerSlots.Count; si++)
                 {
                     int lv = playerSlots[si].levelNro;
-                    if (lv >= 0 && si < templates.Count && lv < templates[si].levels.Count)
+                    if (lv >= 0 && si < templates.Count)
                     {
                         activeCount++;
-                        LevelInfo li = templates[si].levels[lv];
-                        if (sumOpts.ContainsKey(li.optId)) sumOpts[li.optId] += li.optParam;
-                        else sumOpts[li.optId] = li.optParam;
+                        int maxK = System.Math.Min(lv, templates[si].levels.Count - 1);
+                        for (int k = 0; k <= maxK; k++)
+                        {
+                            LevelInfo li = templates[si].levels[k];
+                            if (sumOpts.ContainsKey(li.optId)) sumOpts[li.optId] += li.optParam;
+                            else sumOpts[li.optId] = li.optParam;
+                        }
                     }
                 }
                 int ly = my + 28;
@@ -1945,8 +1949,8 @@ namespace Game2
             int hy = py + 68;
             g.setColor(0x223B3F); g.fillRect(rx, hy, rw, 14);
             g.setColor(0xC99945); g.drawRect(rx, hy, rw - 1, 13);
-            mFont.tahoma_7b_yellow.drawString(g, "BOSS", rx + 48, hy + 2, mFont.CENTER);
-            mFont.tahoma_7b_yellow.drawString(g, "VỊ TRÍ", rx + 142, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "BOSS & HP", rx + 56, hy + 2, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "VỊ TRÍ", rx + 149, hy + 2, mFont.CENTER);
             mFont.tahoma_7b_yellow.drawString(g, "ĐỒ RƠI & ĐIỂM", rx + 268, hy + 2, mFont.CENTER);
 
             List<BossRow> list = GetFiltered();
@@ -1969,26 +1973,36 @@ namespace Game2
                     int rowY = hy + 16 + i * 29;
                     ZeusUI.DrawParchmentBox(g, rx, rowY, rw, 27);
 
-                    // Col 1: Boss Icon + Name (x: rx..rx+96)
-                    DrawBossHead(g, b.head, rx + 14, rowY + 13);
+                    // Col 1: Boss Icon + Name + HP/Status (x: rx..rx+112)
+                    DrawBossHead(g, b.head, rx + 13, rowY + 13);
                     string bn = b.name ?? "Boss";
-                    if (bn.Length > 12) bn = bn.Substring(0, 11) + "..";
-                    mFont.tahoma_7b_dark.drawString(g, bn, rx + 28, rowY + 8, mFont.LEFT);
+                    if (bn.Length > 15) bn = bn.Substring(0, 14) + "..";
+                    mFont.tahoma_7b_dark.drawString(g, bn, rx + 26, rowY + 2, mFont.LEFT);
+                    string hpLine = !string.IsNullOrEmpty(b.hpInfo) ? b.hpInfo : (b.alive ? "Còn sống" : "Đã chết");
+                    if (hpLine.Length > 18) hpLine = hpLine.Substring(0, 17) + "..";
+                    (b.alive ? mFont.tahoma_7b_green2 : mFont.tahoma_7b_red).drawString(g, hpLine, rx + 26, rowY + 14, mFont.LEFT);
 
                     // Divider 1
-                    g.setColor(0xC99945); g.fillRect(rx + 96, rowY + 3, 1, 21);
+                    g.setColor(0xC99945); g.fillRect(rx + 112, rowY + 3, 1, 21);
 
-                    // Col 2: Map Name + Spawn Time (x: rx+98..rx+186)
-                    string mp = b.alive ? (b.mapInfo ?? "Đang xuất hiện") : "Chưa xuất hiện";
-                    if (mp.Length > 16) mp = mp.Substring(0, 15) + "..";
-                    if (b.alive)
+                    // Col 2: Map Name only (empty if dead; 2 lines if long, no truncation)
+                    if (b.alive && !string.IsNullOrEmpty(b.mapInfo))
                     {
-                        mFont.tahoma_7b_green2.drawString(g, mp, rx + 142, rowY + 3, mFont.CENTER);
-                        mFont.tahoma_7b_red.drawString(g, b.hpInfo ?? "Vừa xuất hiện", rx + 142, rowY + 14, mFont.CENTER);
-                    }
-                    else
-                    {
-                        mFont.tahoma_7_grey.drawString(g, mp, rx + 142, rowY + 8, mFont.CENTER);
+                        string mp = b.mapInfo.Trim();
+                        if (mp.Length <= 13)
+                        {
+                            mFont.tahoma_7b_green2.drawString(g, mp, rx + 149, rowY + 8, mFont.CENTER);
+                        }
+                        else
+                        {
+                            int mid = mp.Length / 2;
+                            int sp = mp.LastIndexOf(' ', System.Math.Min(mp.Length - 1, mid + 3));
+                            if (sp <= 2) sp = mp.IndexOf(' ', mid);
+                            string l1 = (sp > 2 && sp < mp.Length - 1) ? mp.Substring(0, sp).Trim() : mp.Substring(0, mid);
+                            string l2 = (sp > 2 && sp < mp.Length - 1) ? mp.Substring(sp + 1).Trim() : mp.Substring(mid);
+                            mFont.tahoma_7b_green2.drawString(g, l1, rx + 149, rowY + 2, mFont.CENTER);
+                            mFont.tahoma_7b_green2.drawString(g, l2, rx + 149, rowY + 14, mFont.CENTER);
+                        }
                     }
 
                     // Divider 2
