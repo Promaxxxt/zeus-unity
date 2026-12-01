@@ -238,7 +238,7 @@ namespace Game2
 					GameScr.findCharInMap(id).cy = y - 30;
 					GameScr.findCharInMap(id).statusMe = 4;
 				}
-				if (Res.abs(y - y2) < 50 && TileMap.tileTypeAt(x, y, 2))
+				if ((Res.abs(y - y2) < 50 && TileMap.tileTypeAt(x, y, 2)) || y >= y2)
 				{
 					tHole = true;
 					if (planet < 3)
