@@ -12,6 +12,7 @@ namespace Game1
 
         public static bool speakerEnabled = true;
         public static bool liveMicOn = false;
+        public static sbyte voiceChannel = 0; // 0=KHU, 1=BANG, 3=TG, 2=RIENG
         private static bool pttHolding = false;
         private static bool pointerOnMic = false;
         private static long micDownMs = 0;
@@ -196,7 +197,7 @@ namespace Game1
                             if (pos > 0) Array.Copy(b, 0, chunk, part1, pos);
                         }
                         lastSentPos = pos;
-                        SendVoiceBytes(0, "", chunk);
+                        SendVoiceBytes(voiceChannel, ZeusSocialScr.GetCurrentPmTarget(), chunk);
                     }
                 }
             }
@@ -227,7 +228,7 @@ namespace Game1
                 if (pttHolding)
                 {
                     pttHolding = false;
-                    StopRecAndSend(0, "");
+                    StopRecAndSend(voiceChannel, ZeusSocialScr.GetCurrentPmTarget());
                 }
                 else if (now - micDownMs < 350)
                 {
@@ -236,6 +237,20 @@ namespace Game1
                     if (liveMicOn) StartRec(true);
                     else if (!string.IsNullOrEmpty(micDevice) && Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
                 }
+            }
+
+            // Chuyen kenh Voice (KHU -> BANG -> TG -> RIENG)
+            int chX = GameCanvas.w - 150;
+            int chY = 8;
+            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(chX, chY, 36, 18))
+            {
+                GameCanvas.isPointerJustRelease = false;
+                if (voiceChannel == 0) voiceChannel = 1;
+                else if (voiceChannel == 1) voiceChannel = 3;
+                else if (voiceChannel == 3) voiceChannel = 2;
+                else voiceChannel = 0;
+                string chName = (voiceChannel == 0) ? "KHU VỰC" : (voiceChannel == 1 ? "BANG HỘI" : (voiceChannel == 3 ? "THẾ GIỚI" : ("RIÊNG (" + (string.IsNullOrEmpty(ZeusSocialScr.GetCurrentPmTarget()) ? "chưa chọn bạn" : ZeusSocialScr.GetCurrentPmTarget()) + ")")));
+                GameScr.info1.addInfo("Kênh Voice: " + chName, 0);
             }
 
             // Speaker Mute toggle
@@ -253,6 +268,18 @@ namespace Game1
             int micY = 8;
             int spkX = GameCanvas.w - 72;
             int spkY = 8;
+
+            int chX = GameCanvas.w - 150;
+            int chY = 8;
+            string chLbl = (voiceChannel == 0) ? "KHU" : (voiceChannel == 1 ? "BANG" : (voiceChannel == 3 ? "TG" : "RIÊNG"));
+            int chBg = (voiceChannel == 0) ? 0x1E3A5F : (voiceChannel == 1 ? 0x166534 : (voiceChannel == 3 ? 0x9A3412 : 0x6B21A8));
+            g.setColor(0x070B14);
+            g.fillRect(chX + 1, chY + 1, 36, 18);
+            g.setColor(chBg);
+            g.fillRect(chX, chY, 36, 18);
+            g.setColor(0xFACC15);
+            g.drawRect(chX, chY, 35, 17);
+            mFont.tahoma_7b_white.drawString(g, chLbl, chX + 18, chY + 4, mFont.CENTER);
 
             Image mImg = pttHolding ? imgMicRec : (liveMicOn ? imgMicLive : imgMicOff);
             string mLbl = pttHolding ? "REC" : (liveMicOn ? "LIVE" : "MIC");
@@ -276,6 +303,7 @@ namespace Game1
         public class FriendRow { public string name; public bool online; public string mapName; }
 
         private static ZeusSocialScr _instance;
+        public static string GetCurrentPmTarget() { return (_instance != null && _instance.pmTarget != null) ? _instance.pmTarget : ""; }
         public static ZeusSocialScr gI()
         {
             if (_instance == null) _instance = new ZeusSocialScr();
@@ -362,8 +390,9 @@ namespace Game1
                 }
                 else if (sub == 10)
                 {
-                    msg.reader().readByte(); // channel
-                    string sender = msg.reader().readUTF();
+                    sbyte vch = msg.reader().readByte();
+                    string chTag = (vch == 1) ? "[BANG] " : (vch == 3 ? "[TG] " : (vch == 2 ? "[RIÊNG] " : ""));
+                    string sender = chTag + msg.reader().readUTF();
                     int rate = msg.reader().readShort() & 0xFFFF;
                     int len = msg.reader().readUnsignedShort();
                     if (len > 0 && len <= 48000)

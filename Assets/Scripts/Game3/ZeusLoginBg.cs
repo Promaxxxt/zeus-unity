@@ -102,7 +102,7 @@ namespace Game3
                 {
                     _vp.Play();
                 }
-                if (_vp.isPrepared && _vp.frame > 0)
+                if (_vp.isPrepared && _vp.isPlaying)
                 {
                     GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _rt, ScaleMode.ScaleAndCrop);
                     return true;
