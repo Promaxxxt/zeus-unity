@@ -1916,6 +1916,9 @@ namespace Game1
                     case 104: ZeusBangTinScr.onMessage(msg); break; case 120:
                     ZeusBossInfoScr.onMessage(msg);
                     break;
+                    case 121:
+                    ZeusThanKhiScr.onMessage(msg);
+                    break;
                 case 111: ZeusTaiXiuScr.onMessage(msg); break; case 108: ZeusKhamNgocScr.onMessage(msg); break; case 109: ZeusRuongSuuTamScr.onMessage(msg); break; case 110: ZeusPhongThiNghiemScr.onMessage(msg); break; case 106:
                         {
                             int status = msg.reader().readByte();
