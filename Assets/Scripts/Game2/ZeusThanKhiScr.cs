@@ -131,7 +131,7 @@ namespace Game2
                 bool owned = (ownedMask & (1 << i)) != 0;
                 bool isAct = (activeTkId == IDS[i]);
                 ZeusUI.DrawDragonBtn(g, lx, iy, lw, 31, isSel ? 1 : (owned ? 2 : 0), "");
-                SmallImage.drawSmallImage(g, ICONS[i], lx + 15, iy + 15, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                ZeusThanKhiVfx.DrawUiWeaponSpin(g, IDS[i], lx + 15, iy + 15);
                 mFont.tahoma_7b_white.drawString(g, NAMES[i], lx + 29, iy + 4, mFont.LEFT);
                 string tag = isAct ? "[Đang chọn]" : (owned ? "[Đã sở hữu]" : "[Chưa có]");
                 mFont tagF = isAct ? mFont.tahoma_7_yellow : (owned ? mFont.tahoma_7_green : mFont.tahoma_7_grey);
@@ -141,7 +141,7 @@ namespace Game2
             // Cot phai: Thong tin chi tiet + tien do nhiem vu + nut hanh dong
             int rx = px + 162, ry = py + 47, rw = 234, rh = 148;
             ZeusUI.DrawParchmentBox(g, rx, ry, rw, rh);
-            SmallImage.drawSmallImage(g, ICONS[sel], rx + 18, ry + 16, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+            ZeusThanKhiVfx.DrawUiWeaponSpin(g, IDS[sel], rx + 18, ry + 16);
             mFont.tahoma_7b_red.drawString(g, NAMES[sel].ToUpper(), rx + 34, ry + 5, mFont.LEFT);
             string cdTxt = (cdHours > 0) ? ("Đổi sau: " + (cdHours / 24) + "n " + (cdHours % 24) + "g") : ("Giá: " + NinjaUtil.getMoneys(feeXu) + " Xu Z + Xu V");
             mFont.tahoma_7b_dark.drawString(g, cdTxt, rx + 34, ry + 17, mFont.LEFT);

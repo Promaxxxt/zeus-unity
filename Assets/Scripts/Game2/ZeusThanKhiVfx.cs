@@ -37,10 +37,19 @@ namespace Game2
         public static void SpawnSkillVfx(int ownerId, int tkId, int tx, int ty)
         {
             long now = mSystem.currentTimeMillis();
-            long dur = (tkId == 2106) ? 1400L : (tkId == 2103 ? 1200L : 950L);
+            long dur = (tkId == 2106) ? 1450L : (tkId == 2103 ? 1250L : 1050L);
             effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, startMs = now, durationMs = dur });
             if (tkId == 2107) shieldUntil[ownerId] = now + 4000L;
             if (effects.Count > 24) effects.RemoveAt(0);
+        }
+
+        public static void DrawUiWeaponSpin(mGraphics g, int tkId, int cx, int cy)
+        {
+            if (tkId < 2103 || tkId > 2107) return;
+            int f = (int)((mSystem.currentTimeMillis() / 95L) % 8L);
+            Image img = GetFrame("ui_" + tkId + "_" + f);
+            if (img != null) g.drawImage(img, cx, cy, mGraphics.VCENTER | mGraphics.HCENTER);
+            else SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), cx, cy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
         }
 
         private static int GetCharThanKhiId(Char c)
@@ -61,37 +70,25 @@ namespace Game2
             if (c == null || c.isHide) return;
             int tkId = GetCharThanKhiId(c);
             long now = mSystem.currentTimeMillis();
-            int frameIdx = (int)((now / 95L) % 6L);
+            int frameIdx = (int)((now / 85L) % 8L);
 
             if (tkId >= 2103 && tkId <= 2107)
             {
-                // 1. Frame animation Hao Quang quanh nhan vat
                 Image auraImg = GetFrame("aura_" + tkId + "_" + frameIdx);
-                if (auraImg != null)
-                {
-                    g.drawImage(auraImg, c.cx, c.cy - 22, mGraphics.VCENTER | mGraphics.HCENTER);
-                }
-
-                // 2. Vu khi Than Khi bay lo lung phia sau vai
+                if (auraImg != null) g.drawImage(auraImg, c.cx, c.cy - 24, mGraphics.VCENTER | mGraphics.HCENTER);
                 double t = now * 0.0045;
-                int floatX = c.cx - c.cdir * 21;
-                int floatY = c.cy - 34 + (int)(System.Math.Sin(t) * 5.0);
-                short iconId = (short)(32760 + (tkId - 2103));
-                SmallImage.drawSmallImage(g, iconId, floatX, floatY, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                int floatX = c.cx - c.cdir * 22;
+                int floatY = c.cy - 36 + (int)(System.Math.Sin(t) * 5.0);
+                DrawUiWeaponSpin(g, tkId, floatX, floatY);
             }
 
-            // 3. Khien Than Khi 4s sau khi no Thien Loi (#2107)
             long shEnd;
             if (shieldUntil.TryGetValue(c.charID, out shEnd) && now < shEnd)
             {
-                Image shImg = GetFrame("aura_2107_" + ((frameIdx + 3) % 6));
-                if (shImg != null)
-                {
-                    g.drawImage(shImg, c.cx, c.cy - 22, mGraphics.VCENTER | mGraphics.HCENTER);
-                }
+                Image shImg = GetFrame("aura_2107_" + ((frameIdx + 4) % 8));
+                if (shImg != null) g.drawImage(shImg, c.cx, c.cy - 24, mGraphics.VCENTER | mGraphics.HCENTER);
             }
 
-            // 4. Ve cac hieu ung ky nang no trong map 1 lan/frame
             if (c == Char.myCharz()) PaintWorldEffects(g, now);
         }
 
@@ -102,11 +99,10 @@ namespace Game2
                 ActiveVfx e = effects[i];
                 long dt = now - e.startMs;
                 if (dt >= e.durationMs) { effects.RemoveAt(i); continue; }
-                int f = (int)(dt * 6L / e.durationMs);
+                int f = (int)(dt * 8L / e.durationMs);
                 if (f < 0) f = 0;
-                if (f > 5) f = 5;
+                if (f > 7) f = 7;
 
-                // Man huyet khi do mo toan man hinh cho Huyet Sat (#2106)
                 if (e.tkId == 2106)
                 {
                     float alpha = System.Math.Max(0.05f, 0.25f * (1.0f - (float)dt / (float)e.durationMs));
@@ -117,7 +113,7 @@ namespace Game2
                 Image skImg = GetFrame("skill_" + e.tkId + "_" + f);
                 if (skImg != null)
                 {
-                    int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 32) : (e.ty - 20);
+                    int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 36) : (e.ty - 22);
                     g.drawImage(skImg, e.tx, drawY, mGraphics.VCENTER | mGraphics.HCENTER);
                 }
             }
