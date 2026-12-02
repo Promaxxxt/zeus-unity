@@ -431,7 +431,7 @@ namespace Game2.BagVip
             g.fillRect(x + 6, y + 24, w - 12, 1);
             if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length)
             {
-                List<string> lines = BreakStringIntoLines(PhucLoiList.arrPhucLoi[currIndex].info, w - 16, mFont.tahoma_7b_dark);
+                List<string> lines = BreakStringIntoLines(PhucLoiList.arrPhucLoi[currIndex].infoTab, w - 16, mFont.tahoma_7b_dark);
                 for (int k = 0; k < lines.Count; k++)
                     mFont.tahoma_7b_dark.drawString(g, lines[k], x + 8, y + 30 + k * 12, 0);
             }
