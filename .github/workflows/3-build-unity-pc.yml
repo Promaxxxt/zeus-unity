@@ -78,8 +78,11 @@ jobs:
       - name: Build Windows 64-bit PC
         shell: pwsh
         run: |
-          & "$env:UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath . -buildTarget Win64 -executeMethod ZeusAutoBuild.BuildWindows -logFile -
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $args = @("-batchmode", "-nographics", "-quit", "-projectPath", ".", "-buildTarget", "Win64", "-executeMethod", "ZeusAutoBuild.BuildWindows", "-logFile", "build_pc.log")
+          $proc = Start-Process -FilePath $env:UNITY_EDITOR_PATH -ArgumentList $args -Wait -PassThru
+          if (Test-Path "build_pc.log") { Get-Content "build_pc.log" -Tail 80 }
+          if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }
+          if (-not (Test-Path "build/Windows/NroNats.exe")) { exit 1 }
           Compress-Archive -Path "build/Windows/*" -DestinationPath "build/NroNats-PC-Win64.zip" -Force
 
       - name: Dong goi ban PC de tai ve

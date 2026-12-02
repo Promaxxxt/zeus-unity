@@ -1,143 +1,83 @@
-﻿using Game2.Assets.src.e;
+using Game2.Assets.src.e;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Text;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Game2.BagVip
 {
     public class PhucLoi : IActionListener
     {
-        private Image bgSize;
         private Image btnItem;
-        private Image[] indexBag = new Image[2];
-        private Image[] nutnhan = new Image[2];
-        private Image imgX;
-        private Image imgChamhoi;
-        private Image imgLogoRuong;
-        private Image imgDaNhan;
-        private Image imgKhungItem;
-
         private static PhucLoi instance;
         public bool isShow = false;
-        private Scroll scrollBag, scrollInfo;
-        private Scroll scrollList, scrollTab;
+        private Scroll scrollInfo, scrollList, scrollTab;
         private int X, Y, W, H;
-        private Cell[] cellsBag;
         private Item itemDetails;
         private bool isShowInfo, isItemInfo;
-        private int numCol2;
-        private int Length = 0;
 
         public int currIndex = 0;
         public static int START;
+
+        private const int TAB_H = 22;
+        private const int CARD_H = 58;
+
         public static PhucLoi gI()
         {
-            if (instance == null)
-            {
-                instance = new PhucLoi();
-            }
+            if (instance == null) instance = new PhucLoi();
             return instance;
         }
-        private class Cell
-        {
-            public int x;
-            public int y;
-            public Cell(int x, int y)
-            {
-                this.x = x;
-                this.y = y;
-            }
-            public void paint(mGraphics g)
-            {
-                g.drawImage(PhucLoi.gI().btnItem, x, y);
-            }
-        }
+
         public PhucLoi()
         {
-            if (bgSize == null)
-            {
-                bgSize = GameCanvas.loadImage("/phucloi/backbg.png");
-            }
-            X = GameCanvas.w / 2 - bgSize.getWidth() / 2;
-            Y = GameCanvas.h / 2 - bgSize.getHeight() / 2;
-            W = bgSize.getWidth() - 10;
-            H = bgSize.getHeight() - 20;
-            //X = 30;
-            //Y = 30;
-            //W = GameCanvas.w - 60;
-            //H = GameCanvas.h - 60;
+            W = 440;
+            H = 248;
+            X = (GameCanvas.w - W) / 2;
+            Y = (GameCanvas.h - H) / 2;
             btnItem = GameCanvas.loadImage("/phucloi/btnItem.png");
-            imgKhungItem = GameCanvas.loadImage("/phucloi/khungitem.png");
-            for (int i = 0; i < indexBag.Length; i++)
-            {
-                if (indexBag[i] == null)
-                {
-                    indexBag[i] = GameCanvas.loadImage($"/phucloi/index{i}.png");
-                }
-            }
             Service.gI().loadPhucLoi();
-            InitScroll();
             InitScrollTab();
             InitScrollList();
             InitScrollInfo();
-            imgX = GameCanvas.loadImage("/phucloi/iconx.png");
-            imgChamhoi = GameCanvas.loadImage("/phucloi/chamhoi.png");
-            imgLogoRuong = GameCanvas.loadImage("/phucloi/logoruong.png");
-            imgDaNhan = GameCanvas.loadImage("/phucloi/danhan.png");
-            for (int i = 0; i < nutnhan.Length; i++)
-            {
-                if (nutnhan[i] == null)
-                {
-                    nutnhan[i] = GameCanvas.loadImage($"/phucloi/nutnhan{i}.png");
-                }
-            }
         }
+
+        private int GetItemSlotSize()
+        {
+            if (btnItem != null && btnItem.getWidth() > 14 && btnItem.getWidth() < 34)
+                return btnItem.getWidth();
+            return 24;
+        }
+
         public void update()
         {
             if (!isShow) return;
+            X = (GameCanvas.w - W) / 2;
+            Y = (GameCanvas.h - H) / 2;
 
-            updateScroll(scrollBag);
-            if (isItemInfo == false)
-            {
-                updateScroll(scrollTab);
-                updateScroll(scrollList);
-            }
-            else
+            if (isItemInfo)
             {
                 updateScroll(scrollInfo);
+                return;
             }
+            if (isShowInfo) return;
+
+            int lx = X + 44, ly = Y + 47, lw = 98, lh = 174;
+            int rx = X + 146, ry = Y + 67, rw = 250, rh = 154;
+
+            if (GameCanvas.isPointerHoldIn(lx, ly, lw, lh))
+                updateScroll(scrollTab);
+            else if (GameCanvas.isPointerHoldIn(rx, ry, rw, rh))
+                updateScroll(scrollList);
         }
+
         public void updateScroll(Scroll sc)
         {
             if (sc != null && sc.cmyLim > 0 && !GameCanvas.isPointerClick)
             {
                 ScrollResult s = sc.updateKey();
-                if (sc.cmy < 0 && !s.isDowning)
-                {
-                    sc.cmy -= sc.cmy / 2;
-                }
-                else if (sc.cmy > sc.cmyLim && !s.isDowning)
-                {
-                    sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
-                }
+                if (sc.cmy < 0 && !s.isDowning) sc.cmy -= sc.cmy / 2;
+                else if (sc.cmy > sc.cmyLim && !s.isDowning) sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
                 if (s.isDowning) GameCanvas.isPointerMove = false;
-                GameCanvas.clearKeyHold();
-            }
-            else if (sc != null && sc.cmxLim > 0 && !GameCanvas.isPointerClick)
-            {
-                ScrollResult sh = sc.updateKey();
-                if (sc.cmx < 0 && !sh.isDowning)
-                {
-                    sc.cmx -= sc.cmx / 2;
-                }
-                else if (sc.cmx > sc.cmxLim && !sh.isDowning)
-                {
-                    sc.cmx -= (sc.cmx - sc.cmxLim + 6) / 2;
-                }
-                if (sh.isDowning) GameCanvas.isPointerMove = false;
                 GameCanvas.clearKeyHold();
             }
         }
@@ -145,648 +85,401 @@ namespace Game2.BagVip
         public static int GetItemQuantity(int templateId)
         {
             int totalQuantity = 0;
-
+            if (Char.myCharz().arrItemBag == null) return 0;
             for (int i = 0; i < Char.myCharz().arrItemBag.Length; i++)
             {
                 Item item = Char.myCharz().arrItemBag[i];
-                if (item != null && (int)item.template.id == templateId)
-                {
+                if (item != null && item.template != null && (int)item.template.id == templateId)
                     totalQuantity += item.quantity;
-                }
             }
-
             return totalQuantity;
         }
 
-        private void InitScroll()
-        {
-            try
-            {
-                int x1 = X + 1, y1 = Y, w1 = W - 2, h1 = H - 2;
-                int x2 = x1 + 2, y2 = y1 + 2, w2 = w1 - 4, h2 = h1 - 1;
-                int x3 = x2 + 2, y3 = y2, w3 = w2 - 4, h3 = h2 - 4;
-                int x4 = x3 + 3, y4 = y3 + 2, w4 = w3 - 4, h4 = h3 - 4;
-                int x5 = x4 + 4, y5 = y4 + 25, w5 = w4 - 8, h5 = h4 - 30;
-                int x6 = x5 + 1, y6 = y5 + 1, w6 = w5 - 2, h6 = h5 - 2;
-                int x7 = x6 + 4, y7 = y6 + 8, w7 = w6 / 2 + 2, h7 = h6 - 16;
-                int x10 = x7 + w7 + 10;
-                int y10 = y7 + 25;
-                int w10 = w7 - 16 - btnItem.getWidth() * 2;
-                int h10 = h7 - 20;
-                Length = 0;
-                if (PhucLoiList.arrPhucLoi != null && PhucLoiList.arrPhucLoi.Length != 0 && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates != null && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length != 0)
-                {
-                    for (int i = 0; i < PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length; i++)
-                    {
-                        if (PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[i].arrItemPhucLoi.Length > Length)
-                        {
-                            Length = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[i].arrItemPhucLoi.Length;
-                        }
-                    }
-                    numCol2 = UnityEngine.Mathf.Max(3, UnityEngine.Mathf.CeilToInt(Length));
-                    scrollBag = new Scroll();
-                    scrollBag.setStyle(numCol2, btnItem.getWidth() + 5, x10, y10 - btnItem.getWidth() / 2, w10, h10, false, Length);
-                }
-                GameCanvas.clearAllPointerEvent();
-            }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
-        }
         private void InitScrollInfo()
         {
             try
             {
-                int x1 = X + 1, y1 = Y, w1 = W - 2, h1 = H - 2;
-                int x2 = x1 + 2, y2 = y1 + 2, w2 = w1 - 4, h2 = h1 - 1;
-                int x3 = x2 + 2, y3 = y2, w3 = w2 - 4, h3 = h2 - 4;
-                int x4 = x3 + 3, y4 = y3 + 2, w4 = w3 - 4, h4 = h3 - 4;
-                int x5 = x4 + 4, y5 = y4 + 25, w5 = w4 - 8, h5 = h4 - 30;
-                int x6 = x5 + 1, y6 = y5 + 1, w6 = w5 - 2, h6 = h5 - 2;
-                int x7 = x6 + 4, y7 = y6 + 8, w7 = w6 / 2 + 2, h7 = h6 - 16;
-                int x10 = x7 + w7 + 5;
-                int y10 = y7 + 20;
-                int w10 = w7 - 16;
-                int h10 = h7 - 20;
+                int px = X + 110, py = Y + 48, pw = 220, ph = 172;
                 GameCanvas.clearAllPointerEvent();
                 scrollInfo = new Scroll();
                 scrollInfo.clear();
                 if (itemDetails != null && itemDetails.itemOption != null)
                 {
-                    List<string> lines = BreakStringIntoLines(itemDetails.template.description, w7 - 12, mFont.tahoma_7_grey);
-
-                    scrollInfo.setStyle(itemDetails.itemOption.Length, mFont.tahoma_7_green.getHeight() + itemDetails.itemOption.Length + lines.Count
-                        , x7 + 5, y7 + 40, (w7 - 10) / 2, h7 - 80, true, 1);
+                    List<string> lines = BreakStringIntoLines(itemDetails.template != null ? itemDetails.template.description : "", pw - 16, mFont.tahoma_7_grey);
+                    scrollInfo.setStyle(itemDetails.itemOption.Length + lines.Count + 4, 13, px + 6, py + 32, pw - 12, ph - 42, true, 1);
                 }
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
+
         private void InitScrollList()
         {
             try
             {
-                int x1 = X + 1, y1 = Y, w1 = W - 2, h1 = H - 2;
-                int x2 = x1 + 2, y2 = y1 + 2, w2 = w1 - 4, h2 = h1 - 1;
-                int x3 = x2 + 2, y3 = y2, w3 = w2 - 4, h3 = h2 - 4;
-                int x4 = x3 + 3, y4 = y3 + 2, w4 = w3 - 4, h4 = h3 - 4;
-                int x5 = x4 + 4, y5 = y4 + 25, w5 = w4 - 8, h5 = h4 - 30;
-                int x6 = x5 + 1, y6 = y5 + 1, w6 = w5 - 2, h6 = h5 - 2;
-                int x7 = x6 + 4, y7 = y6 + 8, w7 = w6 / 2 + 2, h7 = h6 - 16;
-                int x10 = x7 + w7 + 10;
-                int y10 = y7 + 25;
-                int w10 = w7 - 16 - btnItem.getWidth() * 2;
-                int h10 = h7 - 20;
-                int w11 = indexBag[0].getWidth() + 2;
-
-                int x13 = x7 + w11 + 10;
-                int y13 = y7 + 5;
-                int w13 = w6 - w11 - 26;
-                int h13 = btnItem.getHeight() + 10;
-                if (PhucLoiList.arrPhucLoi.Length != 0)
+                X = (GameCanvas.w - W) / 2;
+                Y = (GameCanvas.h - H) / 2;
+                int rx = X + 146, ry = Y + 67, rw = 250, rh = 154;
+                scrollList = new Scroll();
+                if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length
+                    && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates != null)
                 {
-                    if (PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length != 0)
-                    {
-                        scrollList = new Scroll();
-                        scrollList.setStyle(PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length, (imgKhungItem.getHeight() + 5) * PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length
-                        , x13, y13 - btnItem.getHeight() / 2, w13 - w10 - btnItem.getWidth() * 2, h10, true, PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length);
-                        GameCanvas.clearAllPointerEvent();
-                    }
+                    int n = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length;
+                    if (n > 0)
+                        scrollList.setStyle(n, CARD_H + 4, rx, ry, rw, rh, true, 1);
                 }
-
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
+
         private void InitScrollTab()
         {
             try
             {
-                int x1 = X + 1, y1 = Y, w1 = W - 2, h1 = H - 2;
-                int x2 = x1 + 2, y2 = y1 + 2, w2 = w1 - 4, h2 = h1 - 1;
-                int x3 = x2 + 2, y3 = y2, w3 = w2 - 4, h3 = h2 - 4;
-                int x4 = x3 + 3, y4 = y3 + 2, w4 = w3 - 4, h4 = h3 - 4;
-                int x5 = x4 + 4, y5 = y4 + 25, w5 = w4 - 8, h5 = h4 - 30;
-                int x6 = x5 + 1, y6 = y5 + 1, w6 = w5 - 2, h6 = h5 - 2;
-                int x7 = x6 + 4, y7 = y6 + 8, w7 = w6 / 2 + 2, h7 = h6 - 16;
-                if (PhucLoiList.arrPhucLoi != null && PhucLoiList.arrPhucLoi.Length != 0)
+                X = (GameCanvas.w - W) / 2;
+                Y = (GameCanvas.h - H) / 2;
+                int lx = X + 44, ly = Y + 47, lw = 98, lh = 174;
+                scrollTab = new Scroll();
+                if (PhucLoiList.arrPhucLoi != null && PhucLoiList.arrPhucLoi.Length > 0)
                 {
-                    scrollTab = new Scroll();
-                    scrollTab.setStyle(PhucLoiList.arrPhucLoi.Length, (indexBag[0].getHeight() + 5) * PhucLoiList.arrPhucLoi.Length
-                    , x7, y7 - indexBag[0].getHeight() / 2, indexBag[0].getWidth(), (indexBag[0].getHeight() + 3) * 8, true, PhucLoiList.arrPhucLoi.Length);
+                    int activeCnt = 0;
+                    for (int i = 0; i < PhucLoiList.arrPhucLoi.Length; i++)
+                        if (PhucLoiList.arrPhucLoi[i].action >= 1) activeCnt++;
+                    scrollTab.setStyle(System.Math.Max(1, activeCnt), TAB_H + 3, lx, ly, lw, lh, true, 1);
                 }
-                GameCanvas.clearAllPointerEvent();
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
+
         public void Paint(mGraphics g)
         {
             try
             {
                 if (!isShow) return;
+                if (ZeusUI.bgDragon1Col == null) ZeusUI.Load();
 
-                int x_bg = X;
-                int y_bg = Y;
-                g.drawImage(bgSize, x_bg, y_bg, 0);
+                X = (GameCanvas.w - W) / 2;
+                Y = (GameCanvas.h - H) / 2;
 
-                int x_close = x_bg + bgSize.getWidth() - imgX.getWidth();
-                int y_close = y_bg + imgX.getWidth() / 2;
+                ZeusUI.DrawDragonFrame(g, false, X, Y, "PHÚC LỢI", "");
 
-                g.drawImage(imgX, x_close, y_close, 0);
-                if (GameCanvas.isPointerHoldIn(x_close, y_close, imgX.getWidth(), imgX.getHeight()))
+                ZeusUI.DrawDragonBtn(g, X + 154, Y + 12, 16, 15, 1, "?");
+                if (!isItemInfo && !isShowInfo && GameCanvas.isPointerHoldIn(X + 152, Y + 10, 20, 19) && ZeusUI.IsTap())
                 {
-                    if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                    {
-                        itemDetails = null;
-                        isItemInfo = false;
-                        isShow = false;
-                        GameCanvas.clearAllPointerEvent();
-                    }
+                    isItemInfo = false;
+                    isShowInfo = true;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
                 }
 
-                int x_tab = X + 23;
-                int y_tab = Y + 60;
-                int w_tab = indexBag[0].getWidth() + 2;
-                int h_tab = bgSize.getHeight() - y_tab + Y - imgKhungItem.getHeight() / 2;
-                g.reset();
-                if (PhucLoiList.arrPhucLoi.Length != 0)
+                if (GameCanvas.isPointerHoldIn(X + 378, Y + 8, 50, 50) && ZeusUI.IsTap())
                 {
+                    itemDetails = null;
+                    isItemInfo = false;
+                    isShowInfo = false;
+                    isShow = false;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+
+                int lx = X + 44, ly = Y + 47, lw = 98, lh = 174;
+                g.setColor(0x0E1A22);
+                g.fillRect(lx, ly, lw, lh, 3);
+                g.setColor(0xD4AF37);
+                g.drawRect(lx, ly, lw - 1, lh - 1);
+
+                if (PhucLoiList.arrPhucLoi != null && PhucLoiList.arrPhucLoi.Length > 0)
+                {
+                    if (scrollTab == null) InitScrollTab();
+                    g.setClip(lx + 2, ly + 2, lw - 4, lh - 4);
+                    g.translate(0, -scrollTab.cmy);
                     int numk = 0;
                     for (int num = 0; num < PhucLoiList.arrPhucLoi.Length; num++)
                     {
                         if (PhucLoiList.arrPhucLoi[num].action >= 1)
                         {
-                            g.setClip(x_tab, y_tab, w_tab, h_tab);
-                            g.translate(0, -scrollTab.cmy);
-                            g.drawImage((currIndex == num) ? indexBag[1] : indexBag[0], x_tab, y_tab + (indexBag[0].getHeight() + 2) * numk);
-
-                            mFont.tahoma_7b_dark.drawString(g, PhucLoiList.arrPhucLoi[num].TabName
-                                , x_tab + indexBag[0].getWidth() / 2, y_tab + 5 + (indexBag[0].getHeight() + 2) * numk
-                                , mGraphics.VCENTER | mGraphics.HCENTER);
-
-                            if (GameCanvas.isPointerHoldIn(x_tab, y_tab + (indexBag[0].getHeight() + 2) * numk - scrollTab.cmy, indexBag[0].getWidth(), indexBag[0].getHeight())
-                                && GameCanvas.isPointerHoldIn(x_tab, y_tab, w_tab, h_tab))
+                            int ty = ly + 3 + numk * (TAB_H + 3);
+                            bool sel = (currIndex == num);
+                            if (sel)
                             {
-                                if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                                {
-                                    currIndex = num;
-                                    InitScroll();
-                                    InitScrollList();
-                                    InitScrollInfo();
-                                    GameCanvas.clearAllPointerEvent();
-                                }
-                            }
-                            numk++;
-                        }
-                        g.reset();
-                    }
-                }
-                else
-                {
-                    mFont.tahoma_7b_dark.drawString(g, "Chưa có thông tin", x_tab + indexBag[0].getHeight() / 2, y_tab + 10, mGraphics.VCENTER | mGraphics.HCENTER);
-                }
-                g.reset();
-                #region ITEM_PHUC_LOI
-                int x_tichluy = x_tab + w_tab + 10 + imgKhungItem.getWidth() / 2;
-                int y_tichluy = y_tab - mFont.tahoma_7b_dark.getHeight() - 7;
-                if (PhucLoiList.arrPhucLoi[currIndex].action == 2)
-                {
-                    mFont.tahoma_7b_red.drawString(g, "Chăm chỉ Online hằng ngày để nhận quà nào!!!"
-                    , x_tichluy, y_tichluy, mGraphics.VCENTER | mGraphics.HCENTER);
-                }
-                else
-                {
-                    mFont.tahoma_7b_red.drawString(g, "Tích lũy: " + NinjaUtil.getMoneys(Char.myCharz().count_phucloi[currIndex]) + " " + PhucLoiList.arrPhucLoi[currIndex].tichLuy
-                    , x_tichluy, y_tichluy, mGraphics.VCENTER | mGraphics.HCENTER);
-                }
-
-                int x_khungitem = x_tab + w_tab + 10;
-                int y_khungitem = y_tab;
-                int w_khungitem = imgKhungItem.getWidth();
-                int h_khungitem = bgSize.getHeight() - y_tab + Y - imgKhungItem.getHeight() / 2;
-
-                if (PhucLoiList.arrPhucLoi.Length != 0)
-                {
-                    if (PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length != 0 && PhucLoiList.arrPhucLoi[currIndex].action >= 1)
-                    {
-                        for (int t = 0; t < PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length; t++)
-                        {
-                            g.setClip(x_khungitem, y_khungitem, w_khungitem, h_khungitem);
-                            g.translate(0, -scrollList.cmy);
-                            g.drawImage(imgKhungItem, x_khungitem, y_khungitem + (imgKhungItem.getHeight() + 5) * t);
-                            g.reset();
-                        }
-
-                        int x_item = x_tab + w_tab + 15;
-                        int y_item = y_tab + 15;
-                        int w_item = imgKhungItem.getWidth() - imgDaNhan.getWidth() * 2 + btnItem.getWidth();
-                        int h_item = imgKhungItem.getHeight();
-                        for (int t = 0; t < PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length; t++)
-                        {
-
-                            numCol2 = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].arrItemPhucLoi.Length;
-                            g.setClip(x_khungitem, y_khungitem, w_item, h_khungitem);
-                            cellsBag = new Cell[numCol2];
-                            g.translate(0, -scrollList.cmy);
-                            g.translate(-scrollBag.cmx, -scrollBag.cmy);
-
-                            for (int col = 0; col < numCol2; col++)
-                            {
-                                int x = x_item + (col * (btnItem.getWidth() + 5));
-                                int y = y_item + (imgKhungItem.getHeight() + 5) * (t);
-                                int index = col;
-                                if (cellsBag[index] == null || cellsBag.Length != numCol2)
-                                {
-                                    cellsBag[index] = new Cell(x, y);
-                                }
-                                cellsBag[index].paint(g);
-                                Item[] items = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].arrItemPhucLoi;
-                                if (items != null && index < items.Length && items[index] != null)
-                                {
-                                    SmallImage.drawSmallImage(g, items[index].template.iconID, x + btnItem.getWidth() / 2, y + btnItem.getHeight() / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-                                    mFont.tahoma_7_yellow.drawString(g, $"{items[index].quantity}", x + btnItem.getWidth() / 2 + 2, y + btnItem.getHeight() / 2 + 2, mGraphics.VCENTER | mGraphics.HCENTER, mFont.tahoma_7b_dark);
-                                    paintOptSlotItem(g, items[index].template.type, 6, x, y, btnItem.getWidth(), btnItem.getHeight());
-                                    if (GameCanvas.isPointerHoldIn(cellsBag[index].x - scrollBag.cmx, cellsBag[index].y - scrollList.cmy, btnItem.getWidth(), btnItem.getHeight())
-                                        && GameCanvas.isPointerHoldIn(x_khungitem, y_khungitem, w_item, h_khungitem))
-                                    {
-                                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                                        {
-                                            itemDetails = items[index];
-                                            isItemInfo = true;
-                                            InitScrollInfo();
-                                            GameCanvas.clearAllPointerEvent();
-                                        }
-
-                                    }
-                                }
-                            }
-                            g.reset();
-                        }
-                        g.reset();
-
-                        int w_nut = imgDaNhan.getWidth() * 2;
-                        int h_nut = h_khungitem;
-                        int x_nut = x_khungitem + imgKhungItem.getWidth() - imgDaNhan.getWidth() - 3;
-                        int y_nut = y_tab;
-                        for (int t = 0; t < PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length; t++)
-                        {
-                            g.setClip(x_khungitem, y_nut, w_khungitem, h_nut);
-                            g.translate(0, -scrollList.cmy);
-                            mFont.tahoma_7b_white.drawString(g, PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].info
-                                , x_item, y_item - mFont.tahoma_7b_white.getHeight() - 3 + (imgKhungItem.getHeight() + 5) * t, 0);
-                            if (PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].active == 0 && PhucLoiList.arrPhucLoi[currIndex].action != 2)
-                            {
-                                if (Char.myCharz().active_phucloi[PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].Id] == 0)
-                                {
-                                    g.drawImage((Char.myCharz().count_phucloi[currIndex] >= PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].max_count) ? nutnhan[0] : nutnhan[1]
-                                        , x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t);
-                                    mFont.tahoma_7b_dark.drawString(g, "Nhận", x_nut + nutnhan[0].getWidth() / 2, y_nut + 15 + nutnhan[0].getHeight() / 3 + (imgKhungItem.getHeight() + 5) * t, mGraphics.VCENTER | mGraphics.HCENTER);
-                                }
-                                else
-                                {
-                                    //vẽ nút đã nhận
-                                    g.drawImage(imgDaNhan, x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t);
-                                }
-                            }
-                            else if (PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].active == 0 && PhucLoiList.arrPhucLoi[currIndex].action == 2)
-                            {
-                                if (Char.myCharz().active_phucloi[PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].Id] == 0)
-                                {
-                                    g.drawImage((Char.myCharz().count_phucloi[currIndex] == PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].max_count) ? nutnhan[0] : nutnhan[1]
-                                        , x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t);
-                                    mFont.tahoma_7b_dark.drawString(g, "Nhận", x_nut + nutnhan[0].getWidth() / 2, y_nut + 15 + nutnhan[0].getHeight() / 3 + (imgKhungItem.getHeight() + 5) * t, mGraphics.VCENTER | mGraphics.HCENTER);
-                                }
-                                else
-                                {
-                                    //vẽ nút đã nhận
-                                    g.drawImage(imgDaNhan, x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t);
-                                }
+                                ZeusUI.DrawDragonBtn(g, lx + 3, ty, lw - 6, TAB_H, 1, PhucLoiList.arrPhucLoi[num].TabName);
                             }
                             else
                             {
-                                g.drawImage((Char.myCharz().count_phucloi[currIndex] >= PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].max_count) ? nutnhan[0] : nutnhan[1]
-                                    , x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t);
-                                mFont.tahoma_7b_dark.drawString(g, "Mua", x_nut + nutnhan[0].getWidth() / 2, y_nut + 15 + nutnhan[0].getHeight() / 3 + (imgKhungItem.getHeight() + 5) * t, mGraphics.VCENTER | mGraphics.HCENTER);
+                                g.setColor(0x5A3D18);
+                                g.fillRect(lx + 3, ty, lw - 6, TAB_H, 2);
+                                g.setColor(0xF7E8C8);
+                                g.fillRect(lx + 4, ty + 1, lw - 8, TAB_H - 2, 2);
+                                mFont.tahoma_7b_dark.drawString(g, PhucLoiList.arrPhucLoi[num].TabName, lx + lw / 2, ty + 6, mFont.CENTER);
                             }
 
-                            if (GameCanvas.isPointerHoldIn(x_nut, y_nut + 15 + (imgKhungItem.getHeight() + 5) * t - scrollList.cmy, nutnhan[0].getWidth(), nutnhan[0].getHeight())
-                                && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease
-                                && GameCanvas.isPointerHoldIn(x_nut, y_nut, w_nut, h_nut))
+                            if (!isItemInfo && !isShowInfo
+                                && GameCanvas.isPointerHoldIn(lx + 3, ty - scrollTab.cmy, lw - 6, TAB_H)
+                                && GameCanvas.isPointerHoldIn(lx, ly, lw, lh) && ZeusUI.IsTap())
                             {
-                                Service.gI().ActivePhucLoi(PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates[t].Id);
+                                currIndex = num;
+                                InitScrollList();
+                                if (scrollList != null) scrollList.cmy = 0;
+                                InitScrollInfo();
                                 GameCanvas.clearAllPointerEvent();
                             }
-                            g.reset();
+                            numk++;
                         }
-                        g.translate(scrollBag.cmx, 0);
-                        g.reset();
                     }
-                    else
-                    {
-                        mFont.tahoma_7b_dark.drawString(g, "Chưa có thông tin", x_khungitem + imgKhungItem.getWidth() / 2, y_khungitem + 20
-                            , mGraphics.VCENTER | mGraphics.HCENTER);
-                    }
+                    g.reset();
                 }
                 else
                 {
-                    mFont.tahoma_7b_dark.drawString(g, "Chưa có thông tin", x_khungitem + imgKhungItem.getWidth() / 2, y_khungitem + 20
-                        , mGraphics.VCENTER | mGraphics.HCENTER);
+                    mFont.tahoma_7_white.drawString(g, "Chưa có thông tin", lx + lw / 2, ly + 20, mFont.CENTER);
                 }
-                //vẽ dấu chấm hỏi
-                g.drawImage(imgChamhoi, x_tab + indexBag[0].getWidth() / 2 - imgChamhoi.getWidth() / 2, y_tab - imgChamhoi.getHeight() - 5, 0);
-                if (GameCanvas.isPointerHoldIn(x_tab + indexBag[0].getWidth() / 2 - imgChamhoi.getWidth() / 2, y_tab - imgChamhoi.getHeight() - 5, imgChamhoi.getWidth(), imgChamhoi.getHeight()))
+
+                int rx = X + 146, rw = 250;
+                ZeusUI.DrawParchmentBox(g, rx, Y + 47, rw, 17);
+                long curCount = (Char.myCharz().count_phucloi != null && currIndex >= 0 && currIndex < Char.myCharz().count_phucloi.Length)
+                    ? Char.myCharz().count_phucloi[currIndex] : 0L;
+                if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length)
                 {
-                    if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                    {
-                        isItemInfo = false;
-                        isShowInfo = true;
-                        GameCanvas.clearAllPointerEvent();
-                    }
+                    if (PhucLoiList.arrPhucLoi[currIndex].action == 2)
+                        mFont.tahoma_7b_red.drawString(g, "Chăm chỉ Online hằng ngày để nhận quà!", rx + rw / 2, Y + 50, mFont.CENTER);
+                    else
+                        mFont.tahoma_7b_red.drawString(g, "Tích lũy: " + NinjaUtil.getMoneys(curCount) + " " + PhucLoiList.arrPhucLoi[currIndex].tichLuy, rx + rw / 2, Y + 50, mFont.CENTER);
                 }
-                paintShowInfo(g, x_tab + indexBag[0].getWidth() / 2 - imgChamhoi.getWidth() / 2, y_tab - imgChamhoi.getHeight() - 25
-                    , bgSize.getWidth() / 2, bgSize.getHeight() - 30);
-                paintItemDetails(g, x_tab + indexBag[0].getWidth() / 2 - imgChamhoi.getWidth() / 2, y_tab - imgChamhoi.getHeight() - 25
-                    , bgSize.getWidth() / 2, bgSize.getHeight() - 30);
-                #endregion
+
+                int ry = Y + 67, rh = 154;
+                g.setColor(0x0E1A22);
+                g.fillRect(rx, ry, rw, rh, 3);
+                g.setColor(0xD4AF37);
+                g.drawRect(rx, ry, rw - 1, rh - 1);
+
+                if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length
+                    && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates != null
+                    && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length > 0
+                    && PhucLoiList.arrPhucLoi[currIndex].action >= 1)
+                {
+                    if (scrollList == null) InitScrollList();
+                    var templates = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates;
+                    int slotSz = GetItemSlotSize();
+                    int btnW = 54;
+                    int cw = rw - 10;
+
+                    g.setClip(rx + 2, ry + 2, rw - 4, rh - 4);
+                    g.translate(0, -scrollList.cmy);
+
+                    for (int t = 0; t < templates.Length; t++)
+                    {
+                        int cy = ry + 3 + t * (CARD_H + 4);
+                        int cx = rx + 5;
+                        var tpl = templates[t];
+
+                        g.setColor(0x13222B);
+                        g.fillRect(cx, cy, cw, CARD_H, 3);
+                        g.setColor(0xC99945);
+                        g.drawRect(cx, cy, cw - 1, CARD_H - 1);
+
+                        g.setColor(0xF7E8C8);
+                        g.fillRect(cx + 3, cy + 3, 130, 13, 2);
+                        g.setColor(0x8F7232);
+                        g.drawRect(cx + 3, cy + 3, 129, 12);
+                        mFont.tahoma_7b_dark.drawString(g, tpl.info, cx + 7, cy + 4, mFont.LEFT);
+
+                        Item[] items = tpl.arrItemPhucLoi;
+                        if (items != null)
+                        {
+                            int maxCols = System.Math.Min(items.Length, (cw - btnW - 14) / (slotSz + 3));
+                            for (int col = 0; col < maxCols; col++)
+                            {
+                                int ix = cx + 5 + col * (slotSz + 3);
+                                int iy = cy + 19;
+                                if (btnItem != null)
+                                {
+                                    g.drawImage(btnItem, ix, iy);
+                                }
+                                else
+                                {
+                                    g.setColor(0xF5E7C6);
+                                    g.fillRect(ix, iy, slotSz, slotSz, 2);
+                                    g.setColor(0xC99945);
+                                    g.drawRect(ix, iy, slotSz - 1, slotSz - 1);
+                                }
+                                if (items[col] != null && items[col].template != null)
+                                {
+                                    SmallImage.drawSmallImage(g, items[col].template.iconID, ix + slotSz / 2, iy + slotSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                                    if (items[col].quantity > 1)
+                                        mFont.tahoma_7_yellow.drawString(g, $"{items[col].quantity}", ix + slotSz - 1, iy + slotSz - 9, mFont.RIGHT, mFont.tahoma_7b_dark);
+                                    if (!isItemInfo && !isShowInfo
+                                        && GameCanvas.isPointerHoldIn(ix, iy - scrollList.cmy, slotSz, slotSz)
+                                        && GameCanvas.isPointerHoldIn(rx, ry, rw, rh) && ZeusUI.IsTap())
+                                    {
+                                        itemDetails = items[col];
+                                        isItemInfo = true;
+                                        InitScrollInfo();
+                                        GameCanvas.clearAllPointerEvent();
+                                    }
+                                }
+                            }
+                        }
+
+                        int barX = cx + 5, barY = cy + CARD_H - 9, barW = cw - btnW - 18;
+                        g.setColor(0x091218);
+                        g.fillRect(barX, barY, barW, 5, 2);
+                        long maxV = System.Math.Max(1L, (long)tpl.max_count);
+                        int fillW = (int)System.Math.Min(barW, System.Math.Max(0L, curCount * barW / maxV));
+                        if (fillW > 0)
+                        {
+                            g.setColor(0x22C55E);
+                            g.fillRect(barX, barY, fillW, 5, 2);
+                        }
+
+                        int bx = cx + cw - btnW - 5;
+                        int by = cy + 17;
+                        bool isClaimed = (tpl.active == 0 && Char.myCharz().active_phucloi != null && tpl.Id >= 0 && tpl.Id < Char.myCharz().active_phucloi.Length && Char.myCharz().active_phucloi[tpl.Id] != 0);
+                        bool canClaim = (PhucLoiList.arrPhucLoi[currIndex].action == 2)
+                            ? (curCount == tpl.max_count)
+                            : (curCount >= tpl.max_count);
+                        string btnLbl = isClaimed ? "Đã nhận" : (tpl.active == 0 ? "Nhận" : "Mua");
+                        int btnStyle = isClaimed ? 3 : (canClaim ? 2 : 0);
+                        ZeusUI.DrawDragonBtn(g, bx, by, btnW, 24, btnStyle, btnLbl);
+
+                        if (!isClaimed && !isItemInfo && !isShowInfo
+                            && GameCanvas.isPointerHoldIn(bx, by - scrollList.cmy, btnW, 24)
+                            && GameCanvas.isPointerHoldIn(rx, ry, rw, rh) && ZeusUI.IsTap())
+                        {
+                            Service.gI().ActivePhucLoi(tpl.Id);
+                            GameCanvas.clearAllPointerEvent();
+                        }
+                    }
+                    g.reset();
+                }
+                else
+                {
+                    mFont.tahoma_7_white.drawString(g, "Chưa có thông tin", rx + rw / 2, ry + 30, mFont.CENTER);
+                }
+
+                paintShowInfo(g, X + 110, Y + 48, 220, 172);
+                paintItemDetails(g, X + 110, Y + 48, 220, 172);
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
+
         private void paintItemDetails(mGraphics g, int x, int y, int w, int h)
         {
             try
             {
-                if (isItemInfo && itemDetails != null)
+                if (!isItemInfo || itemDetails == null) return;
+                ZeusUI.DrawParchmentBox(g, x, y, w, h);
+                SmallImage.drawSmallImage(g, itemDetails.template.iconID, x + 16, y + 16, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                ZeusUI.DrawDragonBtn(g, x + w - 21, y + 4, 17, 15, 1, "X");
+                if (GameCanvas.isPointerHoldIn(x + w - 23, y + 2, 21, 19) && ZeusUI.IsTap())
                 {
-                    g.setColor(16777215);
-                    g.fillRect(x, y, w, h, 10);
-                    SmallImage.drawSmallImage(g, itemDetails.template.iconID, x + 3, y + 3, 0, 0);
-                    g.drawImage(imgX, x + w - 5 - imgX.getWidth(), y + 3, 0);
-                    if (GameCanvas.isPointerHoldIn(x + w - 5 - imgX.getWidth(), y + 3, imgX.getWidth(), imgX.getHeight()))
-                    {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                        {
-                            isItemInfo = false;
-                            itemDetails = null;
-                            InitScrollTab();
-                            GameCanvas.clearAllPointerEvent();
-                        }
-                    }
-                    if (isItemInfo && itemDetails != null)
-                    {
-                        mFont.tahoma_7b_blue.drawString(g, itemDetails.template.name, x + 32, y + 10, 0);
-                        g.setColor(UnityEngine.Color.black);
-                        g.fillRect(x + 5, y + 35, w - 10, 2, 10);
-                        GameCanvas.panel.addItemDetail(itemDetails);
-                        var cp = GameCanvas.panel.cp;
-                        if (cp.maxStarSlot > 0)
-                        {
-                            for (int j = 0; j < cp.maxStarSlot; j++)
-                            {
-                                g.drawImage(Panel.imgMaxStar, x + 10 + j * 10 + Panel.imgMaxStar.getWidth(), y + 23);
-                            }
-                        }
-                        if (cp.starSlot > 0)
-                        {
-                            for (int k = 0; k < cp.starSlot; k++)
-                            {
-                                g.drawImage(Panel.imgStar, x + 10 + k * 10 + Panel.imgStar.getWidth(), y + 23);
-                            }
-                        }
-                        g.setClip(x + 5, y + 39, w - 10, h - 80);
-                        g.setColor(0);
-                        g.fillRect(x + w - 6, y + 40, 4, h - 80, 10);
-                        g.setColor(UnityEngine.Color.white);
-                        g.fillRect(x + w - 6, y + 41 + scrollInfo.cmy, 2, 20, 10);
-                        g.translate(scrollInfo.cmx, -scrollInfo.cmy);
-                        if (itemDetails.quantity > 0)
-                        {
-                            mFont.tahoma_7b_red.drawString(g, $"Số Lượng: {itemDetails.quantity}", x + 6, y + 41, 0);
-                        }
-                        if (itemDetails.itemOption.Length > 0)
-                        {
-                            string text = string.Empty;
-                            int yPaint = y + 53;
-                            for (int i = 0; i < itemDetails.itemOption.Length; i++)
-                            {
-                                List<string> linesOP = BreakStringIntoLines((itemDetails.itemOption[i].optionTemplate != null && itemDetails.itemOption[i].optionTemplate.name != null && itemDetails.itemOption[i].optionTemplate.name.StartsWith("$")) ? itemDetails.itemOption[i].getOptiongColor() : itemDetails.itemOption[i].getOptionString(), w - 12, mFont.tahoma_7_green); // 12 là lề trái và phải
-                                int lineHeightOP = mFont.tahoma_7_green.getHeight();
-                                if (itemDetails.itemOption[i].optionTemplate.id != 107 && itemDetails.itemOption[i].optionTemplate.id != 102)
-                                {
-                                    for (int f = 0; f < linesOP.Count; f++)
-                                    {
-                                        mFont.tahoma_7_green.drawString(g, linesOP[f], x + 6, yPaint, 0);
-                                        yPaint += 12;
-                                    }
-                                    //mFont.tahoma_7b_green.drawString(g, itemDetails.itemOption[i].getOptionString(), x + 6, yPaint, 0);
-                                    //yPaint += 12;
-                                }
-                                //if (itemDetails.itemOption[i].optionTemplate.id != 107 && itemDetails.itemOption[i].optionTemplate.id != 102)
-                                //{
-                                //    mFont.tahoma_7b_green.drawString(g, itemDetails.itemOption[i].getOptionString(), x + 6, yPaint, 0);
-                                //    yPaint += 12;
-                                //}
-                            }
-                            mFont.tahoma_7_grey.drawString(g, "-------", x + 6, yPaint, 0);
-                            yPaint += 12;
-                            List<string> lines = BreakStringIntoLines(itemDetails.template.description, w - 12, mFont.tahoma_7_grey); // 12 là lề trái và phải
-                            int lineHeight = mFont.tahoma_7_grey.getHeight();
+                    isItemInfo = false;
+                    itemDetails = null;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                mFont.tahoma_7b_blue.drawString(g, itemDetails.template.name, x + 32, y + 6, 0);
+                g.setColor(0xC99945);
+                g.fillRect(x + 5, y + 29, w - 10, 1);
 
-                            for (int k = 0; k < lines.Count; k++)
+                g.setClip(x + 6, y + 32, w - 12, h - 38);
+                if (scrollInfo != null) g.translate(scrollInfo.cmx, -scrollInfo.cmy);
+                int yPaint = y + 34;
+                if (itemDetails.itemOption != null)
+                {
+                    for (int i = 0; i < itemDetails.itemOption.Length; i++)
+                    {
+                        if (itemDetails.itemOption[i] != null && itemDetails.itemOption[i].optionTemplate != null
+                            && itemDetails.itemOption[i].optionTemplate.id != 107 && itemDetails.itemOption[i].optionTemplate.id != 102)
+                        {
+                            var _io = itemDetails.itemOption[i];
+                            bool _isSet = _io.optionTemplate.name != null && _io.optionTemplate.name.StartsWith("$");
+                            string _optTxt = _isSet ? _io.getOptiongColor() : _io.getOptionString();
+                            if (!string.IsNullOrEmpty(_optTxt))
                             {
-                                mFont.tahoma_7_grey.drawString(g, lines[k], x + 6, yPaint + k * lineHeight, 0);
+                                mFont _fnt = _isSet ? mFont.tahoma_7b_red : mFont.tahoma_7b_green2;
+                                List<string> linesOP = BreakStringIntoLines(_optTxt, w - 16, _fnt);
+                                for (int f = 0; f < linesOP.Count; f++)
+                                {
+                                    _fnt.drawString(g, linesOP[f], x + 8, yPaint, 0);
+                                    yPaint += 12;
+                                }
                             }
                         }
-                        g.reset();
                     }
                 }
+                List<string> lines = BreakStringIntoLines(itemDetails.template.description, w - 16, mFont.tahoma_7_grey);
+                for (int k = 0; k < lines.Count; k++)
+                {
+                    mFont.tahoma_7_grey.drawString(g, lines[k], x + 8, yPaint + k * 11, 0);
+                }
+                g.reset();
             }
-            catch (Exception e)
+            catch (Exception e) { Debug.LogError(e.ToString()); }
+        }
+
+        private void paintShowInfo(mGraphics g, int x, int y, int w, int h)
+        {
+            if (!isShowInfo) return;
+            ZeusUI.DrawParchmentBox(g, x, y, w, h);
+            mFont.tahoma_7b_red.drawString(g, "HƯỚNG DẪN PHÚC LỢI", x + w / 2, y + 8, mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g, x + w - 21, y + 4, 17, 15, 1, "X");
+            if (GameCanvas.isPointerHoldIn(x + w - 23, y + 2, 21, 19) && ZeusUI.IsTap())
             {
-                Debug.LogError(e.ToString());
+                isShowInfo = false;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            g.setColor(0xC99945);
+            g.fillRect(x + 6, y + 24, w - 12, 1);
+            if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length)
+            {
+                List<string> lines = BreakStringIntoLines(PhucLoiList.arrPhucLoi[currIndex].info, w - 16, mFont.tahoma_7b_dark);
+                for (int k = 0; k < lines.Count; k++)
+                    mFont.tahoma_7b_dark.drawString(g, lines[k], x + 8, y + 30 + k * 12, 0);
             }
         }
+
         private List<string> BreakStringIntoLines(string input, int maxWidth, mFont font)
         {
             if (string.IsNullOrEmpty(input)) return new List<string>();
-            if (maxWidth <= 0 || font == null) throw new ArgumentException("Invalid maxWidth or font");
-
             List<string> lines = new List<string>();
             StringBuilder currentLine = new StringBuilder();
             string[] words = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-
             foreach (string word in words)
             {
-                // Xử lý các ký tự xuống dòng trong từ
                 string[] wordParts = word.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
                 for (int i = 0; i < wordParts.Length; i++)
                 {
                     string part = wordParts[i];
-                    // Tạo chuỗi kiểm tra: nếu currentLine rỗng, chỉ dùng part; nếu không, thêm dấu cách
                     string testLine = currentLine.Length == 0 ? part : currentLine.ToString() + " " + part;
-
-                    // Đo chiều rộng văn bản
-                    float textWidth = font.getWidth(testLine);
-
-                    // Kiểm tra xem thêm phần từ có vượt maxWidth không
-                    if (textWidth <= maxWidth)
+                    if (font.getWidth(testLine) <= maxWidth)
                     {
-                        // Thêm dấu cách trước khi thêm phần mới (trừ khi currentLine rỗng)
                         if (currentLine.Length > 0 && i == 0) currentLine.Append(' ');
                         currentLine.Append(part);
                     }
                     else
                     {
-                        // Lưu dòng hiện tại (nếu có) và bắt đầu dòng mới
-                        if (currentLine.Length > 0)
-                        {
-                            lines.Add(currentLine.ToString().TrimEnd());
-                            currentLine.Clear();
-                        }
+                        if (currentLine.Length > 0) { lines.Add(currentLine.ToString().TrimEnd()); currentLine.Clear(); }
                         currentLine.Append(part);
                     }
-
-                    // Nếu không phải phần cuối của từ chứa xuống dòng, lưu dòng hiện tại và đặt lại
-                    if (i < wordParts.Length - 1)
+                    if (i < wordParts.Length - 1 && currentLine.Length > 0)
                     {
-                        if (currentLine.Length > 0)
-                        {
-                            lines.Add(currentLine.ToString().TrimEnd());
-                            currentLine.Clear();
-                        }
+                        lines.Add(currentLine.ToString().TrimEnd());
+                        currentLine.Clear();
                     }
                 }
             }
-
-            // Thêm dòng cuối nếu còn
-            if (currentLine.Length > 0)
-            {
-                lines.Add(currentLine.ToString().TrimEnd());
-            }
-
+            if (currentLine.Length > 0) lines.Add(currentLine.ToString().TrimEnd());
             return lines;
         }
 
-        private void paintShowInfo(mGraphics g, int x, int y, int w, int h)
-        {
-            try
-            {
-                if (isShowInfo)
-                {
-                    g.fillRect(x, y, w, h, 10);
-                    g.setColor(2233091, 1f);
-
-                    g.setColor(UnityEngine.Color.white);
-                    g.fillRect(x + 1, y + 1, w - 2, h - 2, 10);
-                    g.drawImage(imgX, x + w - 5 - imgX.getWidth(), y + 3, 0);
-                    g.drawImage(imgLogoRuong, x + w / 2 - imgLogoRuong.getWidth() / 2, y + 3, 0);
-                    if (GameCanvas.isPointerHoldIn(x + w - 5 - imgX.getWidth(), y + 3, imgX.getWidth(), imgX.getHeight()))
-                    {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                        {
-                            isShowInfo = false;
-                            InitScrollTab();
-                            GameCanvas.clearAllPointerEvent();
-                        }
-                    }
-                    g.setClip(x, y, w, h);
-                    if (PhucLoiList.arrPhucLoi.Length != 0)
-                    {
-                        if (PhucLoiList.arrPhucLoi[currIndex].infoTab.Length > 0)
-                        {
-                            List<string> lines = BreakStringIntoLines(PhucLoiList.arrPhucLoi[currIndex].infoTab, w - 12, mFont.tahoma_7_grey); // 12 là lề trái và phải
-                            int lineHeight = mFont.tahoma_7_grey.getHeight();
-
-                            for (int i = 0; i < lines.Count; i++)
-                            {
-                                mFont.tahoma_7_grey.drawString(g, lines[i], x + 6, y + 10 + imgLogoRuong.getHeight() + i * lineHeight, 0);
-                            }
-                        }
-                        g.reset();
-                    }
-                    else
-                    {
-                        mFont.tahoma_7b_dark.drawString(g, "Chưa có thông tin", x + w / 2, y + h / 2, mGraphics.VCENTER | mGraphics.HCENTER);
-                    }
-
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
-        }
-        public void paintOptSlotItem(mGraphics g, int idOpt, int param, int x, int y, int w, int h)
-        {
-            if (idOpt == 11 || idOpt == 5 || idOpt == 23 || idOpt == 24 || idOpt == 75 || idOpt == 72 || idOpt == 21)
-            {
-                sbyte color_Item_Upgrade = GetColor_Item_Upgrade(param);
-                int nline = param;
-                Panel.paintUpgradeEffect(x, y, w, h, nline, color_Item_Upgrade, g);
-            }
-        }
-        public static sbyte GetColor_Item_Upgrade(int lv)
-        {
-            if (lv < 0)
-            {
-                return 0;
-            }
-            switch (lv)
-            {
-                case 0:
-                case 1:
-                case 2:
-                case 3:
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 8:
-                    return 4;
-                case 9:
-                    return 4;
-                case 10:
-                    return 1;
-                case 11:
-                    return 5;
-                case 12:
-                    return 3;
-                case 13:
-                    return 2;
-                default:
-                    return 6;
-            }
-        }
         public void perform(int idAction, object p)
         {
-            switch (idAction)
+            if (idAction == 999)
             {
-                case 1000:
-                    GameCanvas.panel.setTypeMain();
-                    GameCanvas.panel.show();
-                    break;
-                case 999:
-                    Service.gI().loadPhucLoi();
-                    for (int num = 0; num < PhucLoiList.arrPhucLoi.Length; num++)
-                    {
-                        if (PhucLoiList.arrPhucLoi[num].action >= 1)
-                        {
-                            currIndex = num;
-                            break;
-                        }
-                    }
-                    isShow = true;
-                    break;
+                isShow = true;
+                isShowInfo = false;
+                isItemInfo = false;
+                InitScrollTab();
+                InitScrollList();
             }
         }
     }

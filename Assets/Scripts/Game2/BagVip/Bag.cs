@@ -50,8 +50,10 @@ namespace Game2.BagVip
         public void update()
         {
             if (!isShow) return;
-            updateScroll(scrollBag);
-            if (isItemInfo) updateScroll(scrollInfo);
+            if (isItemInfo)
+                updateScroll(scrollInfo);
+            else
+                updateScroll(scrollBag);
         }
 
         public void updateScroll(Scroll sc)
@@ -118,15 +120,24 @@ namespace Game2.BagVip
             }
         }
 
+        private void DrawCurrencyPill(mGraphics g, int px, int py, int pw, int ph, Image icon, string val, mFont fnt)
+        {
+            g.setColor(0x5A3D18);
+            g.fillRect(px, py, pw, ph, 2);
+            g.setColor(0xF7E8C8);
+            g.fillRect(px + 1, py + 1, pw - 2, ph - 2, 2);
+            if (icon != null) g.drawImage(icon, px + 8, py + ph / 2, 3);
+            fnt.drawString(g, val, px + 16, py + 2, mFont.LEFT);
+        }
+
         private void DrawDragonSlot(mGraphics g, int sx, int sy, int sw, int sh, bool isHighlight, bool isGold, bool isBanCo)
         {
-            // Dong bo o vat pham nen kem giay co + vien vang dong cua Suu Tam Nats
             g.setColor(0x1C150E);
-            g.fillRect(sx, sy, sw, sh);
-            int border = isGold ? 0xFFE066 : (isHighlight ? 0xFF7B29 : (isBanCo ? 0x38BDF8 : 0xC99945));
+            g.fillRect(sx, sy, sw, sh, 2);
+            int border = isGold ? 0xFFE066 : (isHighlight ? 0xFF7B29 : (isBanCo ? 0x38BDF8 : 0xD4AF37));
             g.setColor(border);
-            g.fillRect(sx + 1, sy + 1, sw - 2, sh - 2);
-            int fill = isGold ? 0xFFF3C4 : (isHighlight ? 0xFFF6DF : 0xF5E7C6);
+            g.fillRect(sx + 1, sy + 1, sw - 2, sh - 2, 2);
+            int fill = isGold ? 0x2B1E0E : (isHighlight ? 0xFFF6DF : 0xF5E7C6);
             g.setColor(fill);
             g.fillRect(sx + 2, sy + 2, sw - 4, sh - 4);
         }
@@ -158,7 +169,7 @@ namespace Game2.BagVip
             }
             else if (bodyIdx >= 0 && bodyIdx < BODY_LABELS.Length)
             {
-                mFont lblFont = isGold ? mFont.tahoma_7b_red : mFont.tahoma_7_grey;
+                mFont lblFont = isGold ? mFont.tahoma_7b_yellow : mFont.tahoma_7_grey;
                 lblFont.drawString(g, BODY_LABELS[bodyIdx], sx + sw / 2, sy + sh / 2 - 5, mFont.CENTER);
             }
         }
@@ -171,24 +182,13 @@ namespace Game2.BagVip
             X = (GameCanvas.w - W) / 2;
             Y = (GameCanvas.h - H) / 2;
 
-            // 1. Khung Dragon UI dong bo 100% voi Suu Tam Nats & Vong Quay NroNats
             ZeusUI.DrawDragonFrame(g, false, X, Y, "HÀNH TRANG", "");
 
-            // Thanh tien te tren dai giay co (X + 84, Y + 29)
-            int curY = Y + 32;
-            g.drawImage(Panel.imgXu, X + 89, curY, 3);
-            mFont.tahoma_7b_dark.drawString(g, Char.myCharz().xuStr + string.Empty, X + 97, Y + 27, mFont.LEFT);
+            DrawCurrencyPill(g, X + 84, Y + 27, 66, 14, Panel.imgXu, Char.myCharz().xuStr + string.Empty, mFont.tahoma_7b_dark);
+            DrawCurrencyPill(g, X + 153, Y + 27, 56, 14, Panel.imgLuong, Char.myCharz().luongStr + string.Empty, mFont.tahoma_7b_green2);
+            DrawCurrencyPill(g, X + 212, Y + 27, 56, 14, Panel.imgLuongKhoa, Char.myCharz().luongKhoaStr + string.Empty, mFont.tahoma_7b_red);
+            DrawCurrencyPill(g, X + 271, Y + 27, 62, 14, Panel.imgSlThoiVang, NinjaUtil.getMoneys(GetItemQuantity(457)), mFont.tahoma_7b_dark);
 
-            g.drawImage(Panel.imgLuong, X + 168, curY, 3);
-            mFont.tahoma_7b_green2.drawString(g, Char.myCharz().luongStr + string.Empty, X + 176, Y + 27, mFont.LEFT);
-
-            g.drawImage(Panel.imgLuongKhoa, X + 230, curY, 3);
-            mFont.tahoma_7b_red.drawString(g, Char.myCharz().luongKhoaStr + string.Empty, X + 238, Y + 27, mFont.LEFT);
-
-            g.drawImage(Panel.imgSlThoiVang, X + 298, curY, 3);
-            mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(GetItemQuantity(457)), X + 308, Y + 27, mFont.LEFT);
-
-            // Nut X do tich hop san tren khung Dragon (X + 378, Y + 8, 50x50)
             if (GameCanvas.isPointerHoldIn(X + 378, Y + 8, 50, 50) && ZeusUI.IsTap())
             {
                 isItemInfo = false;
@@ -198,21 +198,23 @@ namespace Game2.BagVip
                 return;
             }
 
-            // 2. Cot Trai: Nhan vat + 15 O Trang Bi (0..14) + 1 O Than Khi (15) ben phai nhan vat
             int lx = X + 44, ly = Y + 47, lw = 176, lh = 174;
             if (isBody)
             {
-                g.setColor(0x111E2B);
+                g.setColor(0x0E1A22);
                 g.fillRect(lx, ly, lw, lh, 3);
-                g.setColor(0xC99945);
+                g.setColor(0xD4AF37);
                 g.drawRect(lx, ly, lw - 1, lh - 1);
 
                 var c = Char.myCharz();
-                mFont.tahoma_7b_yellow.drawString(g, "SM: " + Res.formatNumber(c.cPower), lx + lw / 2, ly + 2, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, lx + 28, ly + 2, lw - 56, 14, 1, "SM: " + Res.formatNumber(c.cPower));
 
-                // Nhan vat o giua (lech trai nhe nhuong cho cho O Than Khi ben phai)
                 int cx = lx + 72;
-                int cy = ly + 77;
+                int cy = ly + 79;
+                g.setColor(0x6E5020);
+                g.fillRect(cx - 24, cy + 9, 48, 8, 4);
+                g.setColor(0xE8C77B);
+                g.fillRect(cx - 22, cy + 10, 44, 5, 3);
                 if (TileMap.bong != null)
                     g.drawImage(TileMap.bong, cx, cy + 12, mGraphics.VCENTER | mGraphics.HCENTER);
                 c.paintCharBody(g, cx, cy + 4, 1, c.cf, true);
@@ -232,63 +234,65 @@ namespace Game2.BagVip
                     }
                 }
 
-                // Cot trai 5 o (index 0..4)
                 for (int r = 0; r < 5; r++)
                 {
-                    DrawBodySlot(g, lx + 4, ly + 14 + r * 22, 20, 20, r, false);
+                    DrawBodySlot(g, lx + 4, ly + 17 + r * 21, 20, 20, r, false);
+                    DrawBodySlot(g, lx + lw - 24, ly + 17 + r * 21, 20, 20, r + 5, false);
                 }
 
-                // Cot phai 5 o (index 5..9)
-                for (int r = 0; r < 5; r++)
-                {
-                    DrawBodySlot(g, lx + lw - 24, ly + 14 + r * 22, 20, 20, r + 5, false);
-                }
-
-                // O THAN KHI (index 15) dat ngay ben phai nhan vat
                 int tkX = lx + 106;
-                int tkY = ly + 48;
+                int tkY = ly + 49;
                 DrawBodySlot(g, tkX, tkY, 24, 24, 15, true);
                 mFont.tahoma_7_yellow.drawString(g, "Thần Khí", tkX + 12, tkY + 25, mFont.CENTER);
 
-                // Hang duoi 5 o (index 10..14, o 14 = Ban Co Nats)
                 for (int k = 0; k < 5; k++)
                 {
                     int bx = lx + 11 + k * 33;
-                    DrawBodySlot(g, bx, ly + 124, 20, 20, 10 + k, false);
+                    DrawBodySlot(g, bx, ly + 123, 20, 20, 10 + k, false);
                 }
 
-                // Bang chi so nhan vat gon duoi day
-                int sx = lx + 3, sy = ly + 146, sw = lw - 6, sh = 26;
-                g.setColor(0x0B1520);
+                int sx = lx + 3, sy = ly + 145, sw = lw - 6, sh = 27;
+                g.setColor(0x091218);
                 g.fillRect(sx, sy, sw, sh, 2);
-                g.setColor(0x8F7232);
+                g.setColor(0xC99945);
                 g.drawRect(sx, sy, sw - 1, sh - 1);
+                g.fillRect(sx + 70, sy + 3, 1, sh - 6);
 
-                mFont.tahoma_7_yellow.drawString(g, "DEF:", sx + 4, sy + 2, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cDefull), sx + 28, sy + 2, mFont.LEFT);
+                string clanName = (c.clan != null) ? c.clan.name : "Chưa có";
+                if (clanName.Length > 7) clanName = clanName.Substring(0, 6) + "..";
+                mFont.tahoma_7_yellow.drawString(g, "Bang:", sx + 3, sy + 2, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, clanName, sx + 28, sy + 2, mFont.LEFT);
 
-                mFont.tahoma_7_yellow.drawString(g, "CRIT:", sx + 4, sy + 13, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cCriticalFull) + "%", sx + 30, sy + 13, mFont.LEFT);
+                mFont.tahoma_7_yellow.drawString(g, "DEF:", sx + 3, sy + 10, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cDefull), sx + 28, sy + 10, mFont.LEFT);
+
+                mFont.tahoma_7_yellow.drawString(g, "CRIT:", sx + 3, sy + 18, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cCriticalFull) + "%", sx + 28, sy + 18, mFont.LEFT);
 
                 int rxStat = sx + 74;
-                int barW = 46;
+                int barW = 48;
                 mFont.tahoma_7_yellow.drawString(g, "HP", rxStat, sy + 2, mFont.LEFT);
                 g.setColor(0x2B1117);
-                g.fillRect(rxStat + 15, sy + 3, barW, 8);
+                g.fillRect(rxStat + 16, sy + 3, barW, 7);
                 long hpMax = System.Math.Max(1L, (long)c.cHPFull);
                 int hpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cHP * barW / hpMax));
                 g.setColor(0xDC2626);
-                g.fillRect(rxStat + 15, sy + 3, hpW, 8);
-                mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cHP), rxStat + 15 + barW / 2, sy + 1, mFont.CENTER);
+                g.fillRect(rxStat + 16, sy + 3, hpW, 7);
+                mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cHP), rxStat + 16 + barW / 2, sy + 1, mFont.CENTER);
 
-                mFont.tahoma_7_yellow.drawString(g, "DMG", rxStat, sy + 13, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cDamFull), rxStat + 23, sy + 13, mFont.LEFT);
+                mFont.tahoma_7_yellow.drawString(g, "MP", rxStat, sy + 10, mFont.LEFT);
+                g.setColor(0x0D2238);
+                g.fillRect(rxStat + 16, sy + 11, barW, 7);
+                long mpMax = System.Math.Max(1L, (long)c.cMPFull);
+                int mpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cMP * barW / mpMax));
+                g.setColor(0x0284C7);
+                g.fillRect(rxStat + 16, sy + 11, mpW, 7);
+                mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cMP), rxStat + 16 + barW / 2, sy + 9, mFont.CENTER);
 
-                // MP mini o ben phai cung
-                mFont.tahoma_7_blue.drawString(g, "KI:" + Res.formatNumber2(c.cMP), sx + sw - 3, sy + 2, mFont.RIGHT);
+                mFont.tahoma_7_yellow.drawString(g, "DMG", rxStat, sy + 18, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cDamFull), rxStat + 24, sy + 18, mFont.LEFT);
             }
 
-            // 3. Cot Phai: Tab TUI DO / RUONG DO + Luoi 5 cot o kem giay co
             int rx = X + 224, ry = Y + 47, rw = 172, rh = 174;
             ZeusUI.DrawDragonBtn(g, rx, ry, 84, 17, currIndex == 0 ? 1 : 0, "TÚI ĐỒ");
             ZeusUI.DrawDragonBtn(g, rx + 88, ry, 84, 17, currIndex == 1 ? 1 : 0, "RƯƠNG ĐỒ");
@@ -307,9 +311,9 @@ namespace Game2.BagVip
             }
 
             int gx = rx, gy = ry + 20, gw = rw, gh = rh - 20;
-            g.setColor(0x111E2B);
+            g.setColor(0x0E1A22);
             g.fillRect(gx, gy, gw, gh, 3);
-            g.setColor(0xC99945);
+            g.setColor(0xD4AF37);
             g.drawRect(gx, gy, gw - 1, gh - 1);
 
             Item[] items = (currIndex == 0) ? Char.myCharz().arrItemBag : Char.myCharz().arrItemBox;
@@ -331,10 +335,16 @@ namespace Game2.BagVip
 
                     if (items != null && index < items.Length && items[index] != null && items[index].template != null)
                     {
-                        SmallImage.drawSmallImage(g, items[index].template.iconID, sx + 15, sy + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        SmallImage.drawSmallImage(g, items[index].template.iconID, sx + 15, sy + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                         if (items[index].quantity > 1)
                         {
-                            mFont.tahoma_7b_red.drawString(g, NinjaUtil.getMoneys(items[index].quantity), sx + 28, sy + 19, mFont.RIGHT);
+                            string qStr = NinjaUtil.getMoneys(items[index].quantity);
+                            int qw = System.Math.Min(26, qStr.Length * 5 + 4);
+                            g.setColor(0xFFFFFF);
+                            g.fillRect(sx + 29 - qw, sy + 20, qw, 9, 2);
+                            g.setColor(0x8F7232);
+                            g.drawRect(sx + 29 - qw, sy + 20, qw - 1, 8);
+                            mFont.tahoma_7b_dark.drawString(g, qStr, sx + 28, sy + 19, mFont.RIGHT);
                         }
                         if (GameCanvas.isPointerHoldIn(sx, sy - scrollBag.cmy, 30, 30)
                             && GameCanvas.isPointerHoldIn(gx, gy, gw, gh) && ZeusUI.IsTap())
@@ -352,9 +362,7 @@ namespace Game2.BagVip
             }
             g.reset();
 
-            // 4. Popup chi tiet vat pham (de len cot trai)
             paintItemDetails(g, lx, ly, lw, lh);
-
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
@@ -460,7 +468,6 @@ namespace Game2.BagVip
                 }
                 g.reset();
 
-                // Cac nut thao tac Dragon UI
                 int btnY1 = y + h - 40;
                 int btnY2 = y + h - 20;
                 if (typePaint == TypePaint.typeBody || typePaint == TypePaint.typeBox)
