@@ -691,7 +691,7 @@ namespace Game1
             // ===== MODAL XEM PHẦN THƯỞNG ĐUA TOP (TOP 1..10) =====
             if (rewardModalOpen && rewardDetailItem != null)
             {
-                int dw = 316, dh = 186;
+                int dw = 324, dh = 194;
                 int dx = (GameCanvas.w - dw) / 2, dy = (GameCanvas.h - dh) / 2;
                 g.setColor(0x000000, 0.72f); g.fillRect(px, py, pw, ph);
                 ZeusUI.DrawParchmentBox(g, dx, dy, dw, dh);
@@ -701,31 +701,38 @@ namespace Game1
 
                 short dico = ZeusUI.ItemIcon(rewardDetailItem.id);
                 if (dico > 0) SmallImage.drawSmallImage(g, dico, dx + 22, dy + 42, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-                mFont.tahoma_7b_red.drawString(g, rewardDetailItem.name + "  x" + NinjaUtil.getMoneys(rewardDetailItem.qty), dx + 40, dy + 34, mFont.LEFT);
+                mFont.tahoma_7b_red.drawString(g, rewardDetailItem.name + "  x" + NinjaUtil.getMoneys(rewardDetailItem.qty), dx + 40, dy + 35, mFont.LEFT);
                 g.setColor(0xC99945); g.fillRect(dx + 10, dy + 56, dw - 20, 1);
 
-                string rawOpt = rewardDetailItem.name;
-                if (string.IsNullOrEmpty(rawOpt)) rawOpt = "Chỉ số mặc định";
-                string[] parts = rawOpt.Split(new char[] { '|', '\n' }, StringSplitOptions.RemoveEmptyEntries);
                 List<string> wrapLines = new List<string>();
-                for (int pi = 0; pi < parts.Length; pi++)
+                if (rewardDetailItem.opts != null && rewardDetailItem.opts.Count > 0)
                 {
-                    string seg = parts[pi].Trim();
-                    if (string.IsNullOrEmpty(seg)) continue;
-                    string[] words = seg.Split(' ');
-                    string curL = "";
-                    for (int wi = 0; wi < words.Length; wi++)
+                    for (int oi = 0; oi < rewardDetailItem.opts.Count; oi++)
                     {
-                        string testL = curL.Length == 0 ? words[wi] : (curL + " " + words[wi]);
-                        if (mFont.tahoma_7_green.getWidth(testL) <= dw - 26) curL = testL;
-                        else { if (curL.Length > 0) wrapLines.Add(curL); curL = words[wi]; }
+                        var o = rewardDetailItem.opts[oi];
+                        string seg = (o.text);
+                        if (string.IsNullOrEmpty(seg)) continue;
+                        string[] words = seg.Trim().Split(' ');
+                        string curL = "";
+                        for (int wi = 0; wi < words.Length; wi++)
+                        {
+                            string testL = curL.Length == 0 ? words[wi] : (curL + " " + words[wi]);
+                            if (mFont.tahoma_7_green.getWidth(testL) <= dw - 28) curL = testL;
+                            else { if (curL.Length > 0) wrapLines.Add(curL); curL = words[wi]; }
+                        }
+                        if (curL.Length > 0) wrapLines.Add(curL);
                     }
-                    if (curL.Length > 0) wrapLines.Add(curL);
                 }
-                int maxLines = System.Math.Min(8, wrapLines.Count);
-                for (int li = 0; li < maxLines; li++)
+                if (wrapLines.Count == 0) wrapLines.Add("Chỉ số mặc định");
+
+                int maxShow = System.Math.Min(8, wrapLines.Count);
+                for (int li = 0; li < maxShow; li++)
                 {
                     mFont.tahoma_7_green.drawString(g, "• " + wrapLines[li], dx + 12, dy + 62 + li * 12, mFont.LEFT);
+                }
+                if (wrapLines.Count > 8)
+                {
+                    mFont.tahoma_7_grey.drawString(g, "(+" + (wrapLines.Count - 8) + " dòng khác)", dx + dw / 2, dy + 158, mFont.CENTER);
                 }
 
                 ZeusUI.DrawDragonBtn(g, dx + dw / 2 - 42, dy + dh - 24, 84, 18, 0, "ĐÓNG");
