@@ -292,7 +292,7 @@ namespace Game2.BagVip
                 mFont.tahoma_7_yellow.drawString(g, "HP", rxStat, sy + 3, mFont.LEFT);
                 g.setColor(0x2B1117);
                 g.fillRect(rxStat + 20, sy + 4, barW, 9);
-                long hpMax = System.Math.Max(1L, c.cHPFull);
+                long hpMax = System.Math.Max(1L, (long)c.cHPFull);
                 int hpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cHP * barW / hpMax));
                 g.setColor(0xDC2626);
                 g.fillRect(rxStat + 20, sy + 4, hpW, 9);
@@ -301,7 +301,7 @@ namespace Game2.BagVip
                 mFont.tahoma_7_yellow.drawString(g, "MP", rxStat, sy + 15, mFont.LEFT);
                 g.setColor(0x0D2238);
                 g.fillRect(rxStat + 20, sy + 16, barW, 9);
-                long mpMax = System.Math.Max(1L, c.cMPFull);
+                long mpMax = System.Math.Max(1L, (long)c.cMPFull);
                 int mpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cMP * barW / mpMax));
                 g.setColor(0x0284C7);
                 g.fillRect(rxStat + 20, sy + 16, mpW, 9);
@@ -406,12 +406,12 @@ namespace Game2.BagVip
                 {
                     if (cp.maxStarSlot > 0)
                     {
-                        for (int j = 0; j < System.Math.Min(18, cp.maxStarSlot); j++)
+                        for (int j = 0; j < System.Math.Min(18, (int)cp.maxStarSlot); j++)
                             g.drawImage(Panel.imgMaxStar, x + 32 + j * 9, y + 19);
                     }
                     if (cp.starSlot > 0)
                     {
-                        for (int k = 0; k < System.Math.Min(18, cp.starSlot); k++)
+                        for (int k = 0; k < System.Math.Min(18, (int)cp.starSlot); k++)
                             g.drawImage(Panel.imgStar, x + 32 + k * 9, y + 19);
                     }
                 }
