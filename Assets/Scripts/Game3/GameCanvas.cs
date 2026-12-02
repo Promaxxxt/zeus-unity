@@ -639,6 +639,23 @@ namespace Game3
                             if (ChatPopup.currChatPopup != null)
                             {
                                 ChatPopup.currChatPopup.updateKey();
+                                if (isPointerJustRelease && ChatPopup.currChatPopup != null)
+                                {
+                                    if (ChatPopup.currChatPopup.cmdNextLine != null
+                                        && isPointerHoldIn(ChatPopup.currChatPopup.cmdNextLine.x - 12, ChatPopup.currChatPopup.cmdNextLine.y - 8, 100, 40))
+                                    {
+                                        ChatPopup.performDelay = 0;
+                                        ChatPopup.currChatPopup.cmdNextLine.performAction();
+                                        isPointerJustRelease = false;
+                                        isPointerClick = false;
+                                    }
+                                    else if (ChatPopup.currChatPopup.cmdNextLine == null && ChatPopup.currChatPopup.cmdMsg1 == null)
+                                    {
+                                        ChatPopup.currChatPopup = null;
+                                        isPointerJustRelease = false;
+                                        isPointerClick = false;
+                                    }
+                                }
                                 consumedByNotify = true;
                             }
                             else if (isPointerJustRelease && GameScr.info1 != null && GameScr.info1.isUpdate
