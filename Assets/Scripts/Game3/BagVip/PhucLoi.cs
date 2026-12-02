@@ -72,9 +72,10 @@ namespace Game3.BagVip
 
         public void updateScroll(Scroll sc)
         {
-            if (sc != null && sc.cmyLim > 0 && !GameCanvas.isPointerClick)
+            if (sc != null && sc.cmyLim > 0)
             {
                 ScrollResult s = sc.updateKey();
+                sc.updatecm();
                 if (sc.cmy < 0 && !s.isDowning) sc.cmy -= sc.cmy / 2;
                 else if (sc.cmy > sc.cmyLim && !s.isDowning) sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
                 if (s.isDowning) GameCanvas.isPointerMove = false;

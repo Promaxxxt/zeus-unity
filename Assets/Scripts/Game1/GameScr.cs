@@ -4762,6 +4762,8 @@ namespace Game1
 
         private void updateKeyTouchControl()
         {
+            if (BagVip.PhucLoi.gI().isShow) return;
+            if (ZeusHudTheme.UpdateExtraSkillButtons()) return;
             if (IconChucNang.gI().isChucNangShow())
             {
                 return;
@@ -6734,6 +6736,7 @@ namespace Game1
                         mFont.tahoma_7_white.drawString2(g, (numx4 > 0L) ? string.Concat(numx4 / 1000L) : string.Empty, GameScr.xSkill + GameScr.xS[i] + 14, GameScr.yS[i] + 8, mFont.CENTER, mFont.tahoma_7_red);
                     }
                 }
+                ZeusHudTheme.PaintExtraSkillButtons(g);
                 paintGamePad(g);
             }
         }

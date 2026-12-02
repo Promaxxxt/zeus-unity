@@ -236,13 +236,14 @@ namespace Game2
 			string text2 = "[  ]   ";
 			if (Main.isPC && !Main.isAndroid)
 			{
-				Panel.strCauhinh = new string[5]
+				Panel.strCauhinh = new string[6]
 				{
 				(!Char.isPaintAura) ? (text2 + mResources.aura_off.Trim()) : (text + mResources.aura_off.Trim()),
 				(!Char.isPaintAura2) ? (text2 + mResources.aura_off_2.Trim()) : (text + mResources.aura_off_2.Trim()),
 				(!GameCanvas.isPlaySound) ? (text2 + mResources.turnOffSound.Trim()) : (text + mResources.turnOffSound.Trim()),
 				(mGraphics.zoomLevel <= 1) ? (text2 + mResources.x2Screen) : (text + mResources.x1Screen),
-				(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS")
+				(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS"),
+				"Giao diện nút: " + ZeusHudTheme.GetThemeName()
 				};
 				return;
 			}
@@ -251,14 +252,15 @@ namespace Game2
 			{
 				text3 = (GameScr.isPaintChatVip ? (text + mResources.serverchat_off) : (text2 + mResources.serverchat_off));
 			}
-			Panel.strCauhinh = new string[6]
+			Panel.strCauhinh = new string[7]
 			{
 			(!Char.isPaintAura) ? (text2 + mResources.aura_off.Trim()) : (text + mResources.aura_off.Trim()),
 			(!Char.isPaintAura2) ? (text2 + mResources.aura_off_2.Trim()) : (text + mResources.aura_off_2.Trim()),
 			(!GameCanvas.isPlaySound) ? (text2 + mResources.turnOffSound.Trim()) : (text + mResources.turnOffSound.Trim()),
 			(!GameCanvas.lowGraphic) ? (text2 + mResources.cauhinhthap.Trim()) : (text + mResources.cauhinhthap.Trim()),
 			text3,
-			(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS")
+			(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS"),
+			"Giao diện nút: " + ZeusHudTheme.GetThemeName()
 			};
 		}
 

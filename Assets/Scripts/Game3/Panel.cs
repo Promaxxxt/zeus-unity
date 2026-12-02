@@ -11758,7 +11758,11 @@ namespace Game3
                     }
                     break;
                 case 5:
-                    SoundMn.gI().changeFPS();
+                    if (Main.isPC && !Main.isAndroid) { ZeusHudTheme.CycleTheme(); }
+                    else { SoundMn.gI().changeFPS(); }
+                    break;
+                case 6:
+                    ZeusHudTheme.CycleTheme();
                     break;
             }
         }

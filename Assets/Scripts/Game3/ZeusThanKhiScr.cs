@@ -60,6 +60,7 @@ namespace Game3
                     ZeusThanKhiVfx.SpawnSkillVfx(oid, tid, tx, ty);
                     return;
                 }
+                if (sub == 5) { ZeusHudTheme.SetThanKhiCooldownSec(msg.reader().readInt()); return; }
                 if (sub == 3)
                 {
                     int cid = msg.reader().readInt();
