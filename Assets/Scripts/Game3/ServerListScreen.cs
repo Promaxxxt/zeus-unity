@@ -620,7 +620,7 @@ namespace Game3
 				sbyte b = dataInputStream.readByte();
 				nameServer = new string[b];
 				address = new string[b];
-				port = new short[b];
+				port = new int[b];
 				language = new sbyte[b];
 				for (int i = 0; i < b; i++)
 				{
