@@ -200,6 +200,7 @@ namespace Game3
             ZeusUI.DrawDragonBtn(g, px + 88, py + 198, 124, 23, 1, "NHẬN CODE CHỌN");
             ZeusUI.DrawDragonBtn(g, px + 228, py + 198, 124, 23, 0, "NHẬP MÃ ẨN");
 
+            if (ZeusTopItemPicker.isOpen) ZeusTopItemPicker.gI().paint(g);
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
@@ -781,7 +782,7 @@ namespace Game3
                 List<RewardItem> curList = admRewards.ContainsKey(admEditRank) ? admRewards[admEditRank] : null;
                 if (curList == null || curList.Count == 0)
                 {
-                    mFont.tahoma_7_grey.drawString(g, "Top " + admEditRank + " chưa có món nào. Bấm + THÊM MÓN (vd: 457,500 hoặc 1400,10,50:20)", mx + mw / 2, my + 126, mFont.CENTER);
+                    mFont.tahoma_7_grey.drawString(g, "Top " + admEditRank + " chưa có món nào. Bấm + THÊM MÓN để chọn đồ, chỉ số và số lượng trực quan", mx + mw / 2, my + 126, mFont.CENTER);
                 }
                 else
                 {
@@ -810,6 +811,7 @@ namespace Game3
         public override void updateKey()
         {
             if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
+            if (ZeusTopItemPicker.isOpen) { ZeusTopItemPicker.gI().updateKey(); return; }
             if (!GameCanvas.isPointerJustRelease) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -874,7 +876,7 @@ namespace Game3
                 if (GameCanvas.isPointerHoldIn(mx + 178, my + 46, 162, 22)) { GameCanvas.isPointerJustRelease = false; openChatInput(2, "Đến ngày (yyyy-MM-dd HH:mm)"); return; }
                 if (GameCanvas.isPointerHoldIn(mx + 6, my + 68, 28, 22)) { admEditRank = (admEditRank > 1) ? (admEditRank - 1) : admMaxRank; GameCanvas.isPointerJustRelease = false; return; }
                 if (GameCanvas.isPointerHoldIn(mx + 126, my + 68, 28, 22)) { admEditRank = (admEditRank < admMaxRank) ? (admEditRank + 1) : 1; GameCanvas.isPointerJustRelease = false; return; }
-                if (GameCanvas.isPointerHoldIn(mx + 158, my + 68, 94, 22)) { GameCanvas.isPointerJustRelease = false; openChatInput(3, "Nhập: id,sl hoặc id,sl,opt:val"); return; }
+                if (GameCanvas.isPointerHoldIn(mx + 158, my + 68, 94, 22)) { GameCanvas.isPointerJustRelease = false; ZeusTopItemPicker.gI().open(admEditRank, (ri) => { if (!admRewards.ContainsKey(admEditRank)) admRewards[admEditRank] = new List<RewardItem>(); admRewards[admEditRank].Add(ri); }); return; }
                 if (GameCanvas.isPointerHoldIn(mx + 256, my + 68, 84, 22))
                 {
                     if (admRewards.ContainsKey(admEditRank) && admRewards[admEditRank].Count > 0)

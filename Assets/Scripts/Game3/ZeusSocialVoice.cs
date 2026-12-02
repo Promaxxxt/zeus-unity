@@ -46,6 +46,8 @@ namespace Game3
                 UnityEngine.Object.DontDestroyOnLoad(audioHost);
                 audioSrc = audioHost.AddComponent<AudioSource>();
                 audioSrc.volume = 1.0f;
+                audioSrc.spatialBlend = 0f;
+                audioSrc.playOnAwake = false;
             }
         }
 
@@ -74,7 +76,9 @@ namespace Game3
             try
             {
                 if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
-                recClip = Microphone.Start(micDevice, loop, 6, SAMPLE_RATE);
+                int minF, maxF; Microphone.GetDeviceCaps(micDevice, out minF, out maxF);
+                int recRate = (minF == 0 && maxF == 0) ? 16000 : System.Math.Max(minF, System.Math.Min(16000, maxF > 0 ? maxF : 16000));
+                recClip = Microphone.Start(micDevice, loop, 6, recRate);
                 lastSentPos = 0;
                 lastChunkMs = mSystem.currentTimeMillis();
             }
@@ -90,7 +94,7 @@ namespace Game3
                 Microphone.End(micDevice);
                 if (pos > 800) // > 0.1s
                 {
-                    int count = System.Math.Min(pos, SAMPLE_RATE * 6);
+                    int count = System.Math.Min(pos, recClip.samples);
                     float[] samples = new float[count];
                     recClip.GetData(samples, 0);
                     SendVoiceBytes(channel, targetName, samples);
@@ -110,12 +114,14 @@ namespace Game3
                 float a = System.Math.Abs(samples[i]);
                 if (a > peak) peak = a;
             }
-            if (peak < 0.015f) return;
+            if (peak < 0.004f) return;
 
-            byte[] pcm8 = new byte[samples.Length];
-            for (int i = 0; i < samples.Length; i++)
+            int step = (samples.Length > 30000) ? 2 : 1;
+            int outLen = samples.Length / step;
+            byte[] pcm8 = new byte[outLen];
+            for (int i = 0; i < outLen; i++)
             {
-                float v = samples[i];
+                float v = samples[i * step] * 1.5f;
                 if (v > 1f) v = 1f;
                 if (v < -1f) v = -1f;
                 pcm8[i] = (byte)((v * 0.5f + 0.5f) * 255f);
@@ -128,7 +134,8 @@ namespace Game3
                 m.writer().writeByte(10);
                 m.writer().writeByte(channel);
                 m.writer().writeUTF(targetName ?? "");
-                m.writer().writeShort((short)SAMPLE_RATE);
+                int outRate = (recClip != null && recClip.frequency >= 4000 && recClip.frequency <= 16000) ? recClip.frequency : SAMPLE_RATE;
+                m.writer().writeShort((short)outRate);
                 m.writer().writeShort((short)pcm8.Length);
                 for (int i = 0; i < pcm8.Length; i++) m.writer().writeByte((sbyte)pcm8[i]);
                 Session_ME.gI().sendMessage(m);

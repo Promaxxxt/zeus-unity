@@ -633,7 +633,34 @@ namespace Game3
                     debug("F", 0);
                     if (!panel.isShow && ChatPopup.serverChatPopUp == null)
                     {
-                        currentScreen.updateKey();
+                        bool consumedByNotify = false;
+                        if (currentScreen != GameScr.gI() && currentScreen != loginScr && currentScreen != serverScreen)
+                        {
+                            if (ChatPopup.currChatPopup != null)
+                            {
+                                ChatPopup.currChatPopup.updateKey();
+                                consumedByNotify = true;
+                            }
+                            else if (isPointerJustRelease && GameScr.info1 != null && GameScr.info1.isUpdate
+                                && GameScr.info1.info != null && GameScr.info1.info.infoWaitToShow.size() > 0)
+                            {
+                                int nx = GameScr.info1.cmx + GameScr.info1.info.X - 28;
+                                int ny = GameScr.info1.cmy + GameScr.info1.info.Y - 12;
+                                int nw = GameScr.info1.info.W + 56;
+                                int nh = GameScr.info1.info.H + 30;
+                                if (isPointerHoldIn(nx, ny, nw, nh))
+                                {
+                                    GameScr.info1.hide();
+                                    isPointerJustRelease = false;
+                                    isPointerClick = false;
+                                    consumedByNotify = true;
+                                }
+                            }
+                        }
+                        if (!consumedByNotify)
+                        {
+                            currentScreen.updateKey();
+                        }
                     }
                     Hint.update();
                     SoundMn.gI().update();
