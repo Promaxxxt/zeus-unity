@@ -50,6 +50,23 @@ namespace Game3
         {
             try
             {
+                sbyte sub = msg.reader().readByte();
+                if (sub == 2)
+                {
+                    int oid = msg.reader().readInt();
+                    int tid = msg.reader().readShort();
+                    int tx = msg.reader().readShort();
+                    int ty = msg.reader().readShort();
+                    ZeusThanKhiVfx.SpawnSkillVfx(oid, tid, tx, ty);
+                    return;
+                }
+                if (sub == 3)
+                {
+                    int cid = msg.reader().readInt();
+                    int tid = msg.reader().readShort();
+                    ZeusThanKhiVfx.SetPlayerThanKhi(cid, tid);
+                    return;
+                }
                 bacHv = msg.reader().readByte();
                 activeTkId = msg.reader().readShort();
                 ownedMask = msg.reader().readByte();
