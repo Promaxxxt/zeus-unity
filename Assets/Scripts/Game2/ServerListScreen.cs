@@ -14,7 +14,7 @@ namespace Game2
 
 		public static bool[] hasConnected;
 
-		public static short[] port;
+		public static int[] port;
 
 		public static int selected;
 
@@ -302,15 +302,15 @@ namespace Game2
 			mResources.loadLanguague(sbyte.Parse(array[array.Length - 2]));
 			nameServer = new string[array.Length - 2];
 			address = new string[array.Length - 2];
-			port = new short[array.Length - 2];
+			port = new int[array.Length - 2];
 			language = new sbyte[array.Length - 2];
-			hasConnected = new bool[2];
+			hasConnected = new bool[array.Length - 2];
 			for (int i = 0; i < array.Length - 2; i++)
 			{
 				string[] array2 = Res.split(array[i].Trim(), ":", 0);
 				nameServer[i] = array2[0];
 				address[i] = array2[1];
-				port[i] = short.Parse(array2[2]);
+				port[i] = int.Parse(array2[2].Trim());
 				language[i] = sbyte.Parse(array2[3].Trim());
 				lengthServer[language[i]]++;
 			}
@@ -575,7 +575,7 @@ namespace Game2
 				{
 					dataOutputStream.writeUTF(nameServer[i]);
 					dataOutputStream.writeUTF(address[i]);
-					dataOutputStream.writeShort(port[i]);
+					dataOutputStream.writeShort((short)port[i]);
 					dataOutputStream.writeByte(language[i]);
 				}
 				dataOutputStream.writeByte(serverPriority);
@@ -626,7 +626,7 @@ namespace Game2
 				{
 					nameServer[i] = dataInputStream.readUTF();
 					address[i] = dataInputStream.readUTF();
-					port[i] = dataInputStream.readShort();
+					port[i] = (ushort)dataInputStream.readShort();
 					language[i] = dataInputStream.readByte();
 					lengthServer[language[i]]++;
 				}
@@ -996,6 +996,7 @@ namespace Game2
 			else
 			{
 				linkDefault = javaVN;
+			FetchRemoteServerList();
 				if (mSystem.clientType == 1)
 				{
 					linkDefault = javaVN;
@@ -1005,6 +1006,35 @@ namespace Game2
 					linkDefault = smartPhoneVN;
 				}
 			}
+		}
+
+
+		private static void FetchRemoteServerList()
+		{
+			try
+			{
+				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://raw.githubusercontent.com/promaxxxxt/zeus-unity/main/server_list.txt?t=" + System.DateTime.UtcNow.Ticks);
+				req.Timeout = 3000;
+				req.ReadWriteTimeout = 3000;
+				using (System.Net.HttpWebResponse resp = (System.Net.HttpWebResponse)req.GetResponse())
+				using (System.IO.StreamReader sr = new System.IO.StreamReader(resp.GetResponseStream()))
+				{
+					string body = sr.ReadToEnd();
+					if (!string.IsNullOrEmpty(body))
+					{
+						body = body.Trim();
+						if (body.Contains(":") && body.Contains(","))
+						{
+							smartPhoneVN = body;
+							javaVN = body;
+							smartPhoneIn = body;
+							javaIn = body;
+							linkDefault = body;
+						}
+					}
+				}
+			}
+			catch (Exception) { }
 		}
 
 		static ServerListScreen()

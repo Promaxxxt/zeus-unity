@@ -499,11 +499,18 @@ namespace Game2.BagVip
                         {
                             if (itemDetails.itemOption[i].optionTemplate.id != 107 && itemDetails.itemOption[i].optionTemplate.id != 102)
                             {
-                                List<string> linesOP = BreakStringIntoLines(itemDetails.itemOption[i].getOptionString(), w - 18, mFont.tahoma_7_green);
-                                for (int f = 0; f < linesOP.Count; f++)
+                                ItemOption _io = itemDetails.itemOption[i];
+                                bool _isSet = _io.optionTemplate != null && _io.optionTemplate.name != null && _io.optionTemplate.name.StartsWith("$");
+                                string _optTxt = _isSet ? _io.getOptiongColor() : _io.getOptionString();
+                                if (!string.IsNullOrEmpty(_optTxt))
                                 {
-                                    mFont.tahoma_7_green.drawString(g, linesOP[f], x + 8, yPaint, 0);
-                                    yPaint += 12;
+                                    mFont _optFont = _isSet ? mFont.tahoma_7b_yellow : mFont.tahoma_7_green;
+                                    List<string> linesOP = BreakStringIntoLines(_optTxt, w - 18, _optFont);
+                                    for (int f = 0; f < linesOP.Count; f++)
+                                    {
+                                        _optFont.drawString(g, linesOP[f], x + 8, yPaint, 0);
+                                        yPaint += 12;
+                                    }
                                 }
                             }
                         }

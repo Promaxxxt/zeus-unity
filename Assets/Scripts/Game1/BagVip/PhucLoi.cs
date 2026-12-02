@@ -579,7 +579,7 @@ namespace Game1.BagVip
                             int yPaint = y + 53;
                             for (int i = 0; i < itemDetails.itemOption.Length; i++)
                             {
-                                List<string> linesOP = BreakStringIntoLines(itemDetails.itemOption[i].getOptionString(), w - 12, mFont.tahoma_7_green); // 12 là lề trái và phải
+                                List<string> linesOP = BreakStringIntoLines((itemDetails.itemOption[i].optionTemplate != null && itemDetails.itemOption[i].optionTemplate.name != null && itemDetails.itemOption[i].optionTemplate.name.StartsWith("$")) ? itemDetails.itemOption[i].getOptiongColor() : itemDetails.itemOption[i].getOptionString(), w - 12, mFont.tahoma_7_green); // 12 là lề trái và phải
                                 int lineHeightOP = mFont.tahoma_7_green.getHeight();
                                 if (itemDetails.itemOption[i].optionTemplate.id != 107 && itemDetails.itemOption[i].optionTemplate.id != 102)
                                 {

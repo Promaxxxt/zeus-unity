@@ -550,7 +550,7 @@ namespace Game1
                                 RewardOpt ro = new RewardOpt();
                                 ro.id = short.Parse(kv[0].Trim());
                                 ro.param = int.Parse(kv[1].Trim());
-                                ro.text = new ItemOption(ro.id, ro.param).getOptionString();
+                                ro.text = new ItemOption(ro.id, ro.param).getOptionString().Replace("$", "");
                                 ri.opts.Add(ro);
                             }
                         }

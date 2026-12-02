@@ -926,7 +926,7 @@ namespace Game2
         {
             try
             {
-                string s = new ItemOption(optId, param).getOptionString();
+                string s = new ItemOption(optId, param).getOptionString().Replace("$", "");
                 if (!string.IsNullOrEmpty(s)) return s;
             }
             catch (Exception) { }
@@ -1349,7 +1349,7 @@ namespace Game2
             try
             {
                 ItemOption io = new ItemOption(optId, optParam);
-                string s = io.getOptionString();
+                string s = io.getOptionString().Replace("$", "");
                 if (!string.IsNullOrEmpty(s)) return s;
             }
             catch (Exception) { }
