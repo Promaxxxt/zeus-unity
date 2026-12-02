@@ -350,7 +350,7 @@ namespace Game3
 
         public void updateKey()
         {
-            if (!isOpen || !GameCanvas.isPointerJustRelease) return;
+            if (!isOpen || !ZeusUI.IsTap()) return;
             int mw = 376, mh = 216;
             int mx = (GameCanvas.w - mw) / 2;
             int my = (GameCanvas.h - mh) / 2;

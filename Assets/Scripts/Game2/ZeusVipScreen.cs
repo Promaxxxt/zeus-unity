@@ -400,7 +400,7 @@ namespace Game2
 
         public override void updateKey()
         {
-            if (!GameCanvas.isPointerJustRelease) return;
+            if (!ZeusUI.IsTap()) return;
 
             int px, py, pw, ph, ix, iy, iw, ih;
             getFrameBounds(out px, out py, out pw, out ph, out ix, out iy, out iw, out ih);

@@ -2316,7 +2316,7 @@ namespace Game2
                 else
                 {
                     wSkill = 40;
-                    xSkill = 10;
+                    xSkill = (GameCanvas.w / 2 - 3 * wSkill > 95 ? GameCanvas.w / 2 - 3 * wSkill : 95);
                     ySkill = GameCanvas.h - wSkill + 7;
                 }
                 for (int j = 0; j < xS.Length; j++)
@@ -2336,7 +2336,7 @@ namespace Game2
             {
                 return;
             }
-            xSkill = 17;
+            xSkill = (GameCanvas.w / 2 - 3 * wSkill > 95 ? GameCanvas.w / 2 - 3 * wSkill : 95);
             ySkill = GameCanvas.h - 40;
             if (gamePad.isSmallGamePad && isAnalog == 1)
             {
@@ -2354,13 +2354,10 @@ namespace Game2
                 xS[k] = k * wSkill;
                 yS[k] = ySkill;
 
-                if (oSkill == 0)
+                if (xS.Length > 6 && k >= xS.Length / 2)//12 skill luon xep gon 2 hang x 6 o o giua
                 {
-                    if (xS.Length > 6 && k >= xS.Length / 2)//12 skill ghi 6, 10 skill ghi 5
-                    {
-                        xS[k] = (k - xS.Length / 2) * wSkill;
-                        yS[k] = ySkill - 32;
-                    }
+                    xS[k] = (k - xS.Length / 2) * wSkill;
+                    yS[k] = ySkill - 32;
                 }
                 //if (oSkill == 0)
                 //         {
@@ -7871,7 +7868,7 @@ namespace Game2
                 xTG = (xF = GameCanvas.w - 45);
                 if (gamePad.isLargeGamePad)
                 {
-                    xSkill = gamePad.wZone / 2 + 40;
+                    xSkill = (GameCanvas.w / 2 - 105 > gamePad.wZone / 2 + 85 ? GameCanvas.w / 2 - 105 : gamePad.wZone / 2 + 85);
                     wSkill = 35;
                     xHP = xF - 45;
                 }

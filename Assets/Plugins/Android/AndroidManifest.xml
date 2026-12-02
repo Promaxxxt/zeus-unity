@@ -29,6 +29,7 @@
             android:theme="@style/UnityThemeSelector"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
+            android:maxAspectRatio="2.4"
             android:supportsPictureInPicture="true"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density">
             <intent-filter>
@@ -36,6 +37,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="android.allow_multiple_resumed_activities" android:value="true" />
         </activity>
 
         <service

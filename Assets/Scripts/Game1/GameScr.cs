@@ -2354,13 +2354,10 @@ namespace Game1
                 xS[k] = k * wSkill;
                 yS[k] = ySkill;
 
-                if (oSkill == 0)
+                if (xS.Length > 6 && k >= xS.Length / 2)//12 skill luon xep gon 2 hang x 6 o o giua
                 {
-                    if (xS.Length > 6 && k >= xS.Length / 2)//12 skill ghi 6, 10 skill ghi 5
-                    {
-                        xS[k] = (k - xS.Length / 2) * wSkill;
-                        yS[k] = ySkill - 32;
-                    }
+                    xS[k] = (k - xS.Length / 2) * wSkill;
+                    yS[k] = ySkill - 32;
                 }
                 //if (oSkill == 0)
                 //         {

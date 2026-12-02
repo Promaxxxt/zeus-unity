@@ -40,6 +40,13 @@ namespace Game3
             neonSlotLocked = GameCanvas.loadImage("/ZeusUI/neon_slot_locked.png");
         }
 
+        public static bool IsTap()
+        {
+            return GameCanvas.isPointerJustRelease
+                && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12
+                && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12;
+        }
+
         public static void DrawPanelBg(mGraphics g, Image bg, int px, int py, int pw, int ph)
         {
             if (bg != null) g.drawImage(bg, px, py);

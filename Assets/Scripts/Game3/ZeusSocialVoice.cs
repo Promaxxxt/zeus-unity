@@ -45,7 +45,10 @@ namespace Game3
             {
                 audioHost = new GameObject("ZeusVoicePlayer");
                 UnityEngine.Object.DontDestroyOnLoad(audioHost);
+                if (UnityEngine.Object.FindObjectOfType<AudioListener>() == null) audioHost.AddComponent<AudioListener>();
                 audioSrc = audioHost.AddComponent<AudioSource>();
+                audioSrc.ignoreListenerVolume = true;
+                audioSrc.ignoreListenerPause = true;
                 audioSrc.volume = 1.0f;
                 audioSrc.spatialBlend = 0f;
                 audioSrc.playOnAwake = false;
@@ -67,7 +70,7 @@ namespace Game3
                 GameScr.info1.addInfo("Không tìm thấy Micro trên thiết bị!", 0);
                 return false;
             }
-            micDevice = Microphone.devices[0];
+            micDevice = null; // Dung mic mac dinh he thong Android de khong dinh mic phu
             return true;
         }
 
@@ -88,7 +91,7 @@ namespace Game3
 
         private static void StopRecAndSend(sbyte channel, string targetName)
         {
-            if (recClip == null || string.IsNullOrEmpty(micDevice)) return;
+            if (recClip == null) return;
             try
             {
                 int pos = Microphone.GetPosition(micDevice);
@@ -136,7 +139,8 @@ namespace Game3
                 m.writer().writeByte(channel);
                 m.writer().writeUTF(targetName ?? "");
                 int outRate = (recClip != null && recClip.frequency >= 4000 && recClip.frequency <= 16000) ? recClip.frequency : SAMPLE_RATE;
-                m.writer().writeShort((short)outRate);
+                int sendRate = (step > 1) ? (outRate / step) : outRate;
+                m.writer().writeShort((short)sendRate);
                 m.writer().writeShort((short)pcm8.Length);
                 for (int i = 0; i < pcm8.Length; i++) m.writer().writeByte((sbyte)pcm8[i]);
                 Session_ME.gI().sendMessage(m);
@@ -171,7 +175,7 @@ namespace Game3
             long now = mSystem.currentTimeMillis();
 
             // Stream chunks every 700ms when Live Open-Mic is ON
-            if (liveMicOn && recClip != null && !string.IsNullOrEmpty(micDevice) && Microphone.IsRecording(micDevice))
+            if (liveMicOn && recClip != null && Microphone.IsRecording(micDevice))
             {
                 if (now - lastChunkMs >= 700)
                 {
@@ -234,8 +238,8 @@ namespace Game3
                 {
                     // Quick Tap -> Toggle Live Open-Mic!
                     liveMicOn = !liveMicOn;
-                    if (liveMicOn) StartRec(true);
-                    else if (!string.IsNullOrEmpty(micDevice) && Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
+                    if (liveMicOn) { StartRec(true); if (liveMicOn) GameScr.info1.addInfo("Đã bật Mic trực tiếp!", 0); }
+                    else if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
                 }
             }
 
@@ -523,7 +527,7 @@ namespace Game3
         public override void updateKey()
         {
             if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
-            if (!GameCanvas.isPointerJustRelease) return;
+            if (!ZeusUI.IsTap()) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;

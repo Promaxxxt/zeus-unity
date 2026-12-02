@@ -211,7 +211,7 @@ namespace Game1
                 ChatTextField.gI().updateKey();
                 return;
             }
-            if (!GameCanvas.isPointerJustRelease) return;
+            if (!ZeusUI.IsTap()) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
@@ -301,6 +301,7 @@ namespace Game1
         private int rewardMaxRank = 5;
         private int rewardSelRank = 1;
         private int rewardItemPage = 0;
+        private RewardItem rewardDetailItem = null;
         private List<RankReward> rewardRanks = new List<RankReward>();
 
         // Modal Admin Cài Đặt Đua Top (sub 3)
@@ -322,6 +323,7 @@ namespace Game1
             s.rankPage = 0;
             s.boardPage = 0;
             s.rewardModalOpen = false;
+            s.rewardDetailItem = null;
             s.adminModalOpen = false;
             sendLoadBoard(0);
             s.switchToMe();
@@ -687,6 +689,12 @@ namespace Game1
             }
 
             // ===== MODAL XEM PHẦN THƯỞNG ĐUA TOP (TOP 1..10) =====
+            if (rewardModalOpen && rewardDetailItem != null)
+            {
+                rewardDetailItem = null;
+                GameCanvas.isPointerJustRelease = false;
+                return;
+            }
             if (rewardModalOpen)
             {
                 int mw = 340, mh = 198;
@@ -749,6 +757,34 @@ namespace Game1
             }
 
             // ===== MODAL ADMIN CÀI ĐẶT ĐUA TOP & ĐỒNG BỘ SQL =====
+            if (rewardModalOpen && rewardDetailItem != null)
+            {
+                int dw = 290, dh = 186;
+                int dx = (GameCanvas.w - dw) / 2, dy = (GameCanvas.h - dh) / 2;
+                g.setColor(0x050912); g.fillRect(dx - 2, dy - 2, dw + 4, dh + 4);
+                g.setColor(0x0F1C33); g.fillRect(dx, dy, dw, dh);
+                g.setColor(0xFACC15); g.drawRect(dx, dy, dw - 1, dh - 1);
+                g.setColor(0x1B2E4E); g.fillRect(dx + 1, dy + 1, dw - 2, 22);
+                mFont.tahoma_7b_yellow.drawString(g, "CHI TIẾT VẬT PHẨM THƯỞNG", dx + dw / 2, dy + 6, mFont.CENTER);
+                ItemTemplate dt = ItemTemplates.get(rewardDetailItem.id);
+                if (dt != null && dt.iconID > 0)
+                    SmallImage.drawSmallImage(g, dt.iconID, dx + 24, dy + 42, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                mFont.tahoma_7b_yellow.drawString(g, "#" + rewardDetailItem.id + " " + rewardDetailItem.name, dx + 44, dy + 30, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "Số lượng: x" + NinjaUtil.getMoneys(rewardDetailItem.qty), dx + 44, dy + 44, mFont.LEFT);
+                g.setColor(0x2B4066); g.drawLine(dx + 8, dy + 60, dx + dw - 8, dy + 60);
+                if (rewardDetailItem.opts == null || rewardDetailItem.opts.Count == 0)
+                {
+                    mFont.tahoma_7_grey.drawString(g, "(Vật phẩm không có chỉ số phụ)", dx + dw / 2, dy + 96, mFont.CENTER);
+                }
+                else
+                {
+                    for (int oi = 0; oi < rewardDetailItem.opts.Count && oi < 7; oi++)
+                    {
+                        mFont.tahoma_7_white.drawString(g, "• " + rewardDetailItem.opts[oi].text, dx + 12, dy + 66 + oi * 14, mFont.LEFT);
+                    }
+                }
+                ZeusUI.DrawDragonBtn(g, dx + dw / 2 - 42, dy + dh - 24, 84, 18, 3, "ĐÓNG");
+            }
             if (adminModalOpen && isAdmin)
             {
                 int mw = 348, mh = 206;
@@ -812,7 +848,7 @@ namespace Game1
         {
             if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
             if (ZeusTopItemPicker.isOpen) { ZeusTopItemPicker.gI().updateKey(); return; }
-            if (!GameCanvas.isPointerJustRelease) return;
+            if (!ZeusUI.IsTap()) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
