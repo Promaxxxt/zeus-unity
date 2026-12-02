@@ -2812,6 +2812,21 @@ namespace Game3
                 message.cleanup();
             }
         }
+        public void QuayTamBao(int solan, int keyId)
+        {
+            Message message = null;
+            try
+            {
+                message = new Message((sbyte)(107));
+                message.writer().writeByte(2);
+                message.writer().writeInt(solan);
+                message.writer().writeInt(keyId);
+                session.sendMessage(message);
+            }
+            catch (Exception) { }
+            finally { if (message != null) message.cleanup(); }
+        }
+
         public void loadMocTamBao()
         {
             Message message = null;

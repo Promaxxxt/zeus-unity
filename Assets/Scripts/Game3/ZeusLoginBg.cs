@@ -1,116 +1,94 @@
+using System;
 using UnityEngine;
-using UnityEngine.Video;
 
 namespace Game3
 {
-    public class ZeusLoginBgRunner : MonoBehaviour
-    {
-        public VideoPlayer vp;
-        public float lastPaintTime;
-
-        private void Update()
-        {
-            if (vp != null && vp.isPlaying && (Time.realtimeSinceStartup - lastPaintTime) > 1.2f)
-            {
-                vp.Pause();
-            }
-        }
-
-        private void OnDestroy()
-        {
-            ZeusLoginBg.Cleanup();
-        }
-    }
-
     public static class ZeusLoginBg
     {
-        private static Texture2D _fallbackTex;
-        private static bool _triedTex;
-        private static VideoPlayer _vp;
-        private static RenderTexture _rt;
-        private static ZeusLoginBgRunner _runner;
-        private static bool _triedVideo;
+        private static Texture2D[] slides;
+        private static Texture2D fallbackTex;
+        private static bool loaded;
 
-        public static void Cleanup()
-        {
-            if (_vp != null)
-            {
-                try { _vp.Stop(); } catch { }
-                _vp = null;
-            }
-            if (_rt != null)
-            {
-                try { _rt.Release(); UnityEngine.Object.Destroy(_rt); } catch { }
-                _rt = null;
-            }
-            _runner = null;
-        }
+        private const float SLIDE_DURATION = 5.5f;
+        private const float FADE_DURATION = 1.2f;
 
-        private static void EnsureVideo()
+        public static void Cleanup() { }
+
+        private static void EnsureLoaded()
         {
-            if (_triedVideo) return;
-            _triedVideo = true;
+            if (loaded) return;
+            loaded = true;
             try
             {
-                VideoClip clip = Resources.Load<VideoClip>("zeus_login_bg_vid");
-                if (clip == null) return;
-
-                GameObject go = new GameObject("ZeusLoginBgVideo_Game3");
-                UnityEngine.Object.DontDestroyOnLoad(go);
-
-                _rt = new RenderTexture(1280, 720, 0, RenderTextureFormat.ARGB32);
-                _rt.Create();
-
-                _vp = go.AddComponent<VideoPlayer>();
-                _vp.playOnAwake = false;
-                _vp.isLooping = true;
-                _vp.audioOutputMode = VideoAudioOutputMode.None;
-                _vp.renderMode = VideoRenderMode.RenderTexture;
-                _vp.targetTexture = _rt;
-                _vp.clip = clip;
-                _vp.skipOnDrop = true;
-                _vp.Prepare();
-
-                _runner = go.AddComponent<ZeusLoginBgRunner>();
-                _runner.vp = _vp;
-                _runner.lastPaintTime = Time.realtimeSinceStartup;
+                Texture2D[] arr = Resources.LoadAll<Texture2D>("ZeusLoginSlides");
+                if (arr != null && arr.Length > 0)
+                {
+                    Array.Sort(arr, (a, b) => string.CompareOrdinal(a.name, b.name));
+                    slides = arr;
+                }
             }
-            catch
+            catch (Exception) { slides = null; }
+            if (slides == null || slides.Length == 0)
             {
-                Cleanup();
+                fallbackTex = Resources.Load<Texture2D>("zeus_login_bg");
             }
+        }
+
+        private static void DrawZoomed(Texture2D tex, float alpha, float zoom)
+        {
+            if (tex == null || alpha <= 0.01f) return;
+            float sw = Screen.width;
+            float sh = Screen.height;
+            float imgAspect = (float)tex.width / System.Math.Max(1f, (float)tex.height);
+            float scrAspect = sw / System.Math.Max(1f, sh);
+            float drawW, drawH;
+            if (scrAspect > imgAspect)
+            {
+                drawW = sw * zoom;
+                drawH = drawW / imgAspect;
+            }
+            else
+            {
+                drawH = sh * zoom;
+                drawW = drawH * imgAspect;
+            }
+            float x = (sw - drawW) * 0.5f;
+            float y = (sh - drawH) * 0.5f;
+            Color prev = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTexture(new Rect(x, y, drawW, drawH), tex, ScaleMode.StretchToFill);
+            GUI.color = prev;
         }
 
         public static bool Paint(mGraphics g)
         {
-            if (!_triedTex)
+            EnsureLoaded();
+            if (slides != null && slides.Length > 0)
             {
-                _triedTex = true;
-                _fallbackTex = Resources.Load<Texture2D>("zeus_login_bg");
-            }
-
-            EnsureVideo();
-
-            if (_runner != null)
-            {
-                _runner.lastPaintTime = Time.realtimeSinceStartup;
-            }
-
-            if (_vp != null && _rt != null)
-            {
-                if (_vp.isPrepared && !_vp.isPlaying)
+                if (slides.Length == 1)
                 {
-                    _vp.Play();
-                }
-                if (_vp.isPrepared && _vp.isPlaying)
-                {
-                    GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _rt, ScaleMode.ScaleAndCrop);
+                    DrawZoomed(slides[0], 1f, 1.03f);
                     return true;
                 }
-            }
+                float t = Time.realtimeSinceStartup;
+                int curIdx = ((int)(t / SLIDE_DURATION)) % slides.Length;
+                int nextIdx = (curIdx + 1) % slides.Length;
+                float localT = t % SLIDE_DURATION;
 
-            if (_fallbackTex == null) return false;
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _fallbackTex, ScaleMode.ScaleAndCrop);
+                // Zoom cham Ken Burns 1.00 -> 1.07 tao cam giac song dong
+                float curZoom = 1.00f + 0.07f * (localT / SLIDE_DURATION);
+                DrawZoomed(slides[curIdx], 1f, curZoom);
+
+                if (localT >= SLIDE_DURATION - FADE_DURATION)
+                {
+                    float fadeProgress = (localT - (SLIDE_DURATION - FADE_DURATION)) / FADE_DURATION;
+                    float nextZoom = 1.00f + 0.015f * fadeProgress;
+                    DrawZoomed(slides[nextIdx], fadeProgress, nextZoom);
+                }
+                return true;
+            }
+            if (fallbackTex == null) return false;
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), fallbackTex, ScaleMode.ScaleAndCrop);
             return true;
         }
     }

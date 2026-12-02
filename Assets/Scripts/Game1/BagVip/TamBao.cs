@@ -22,14 +22,30 @@ namespace Game1.BagVip
         private int X, Y, W, H;
         private Item itemDetails;
         private bool isItemInfo;
-        public static int idItemKey;
-        public static int iconKey;
+        private bool isKeyPicker;
+        public static int idItemKey = 1787;
+        public static int iconKey = 22446;
         public static int[] active_vip;
+
+        // 3 loai Xu Tam Bao + mo ta qua rieng
+        private static readonly int[] KEY_IDS = { 1787, 1790, 1791 };
+        private static readonly int[] KEY_FALLBACK_ICONS = { 22446, 27142, 27143 };
+        private static readonly string[] KEY_NAMES = { "Xu ZEUS", "Xu THẦN", "Xu MA" };
+        private static readonly string[] KEY_DESC_1 = {
+            "Phổ thông: Rương Sưu Tầm, Thỏi Vàng VIP,",
+            "Thiên Thần: Độc quyền Đệ Dende + Ngọc Bội VIP,",
+            "Ác Ma: Độc quyền Đệ Kami + Ngọc Bội VIP,"
+        };
+        private static readonly string[] KEY_DESC_2 = {
+            "Thỏi Vàng, Hồng Ngọc, Xu Vàng & nguyên liệu.",
+            "Tờ 500k, Rương Sưu Tầm, TV VIP (bỏ quà thường).",
+            "Tờ 500k, Rương Sưu Tầm, TV VIP (bỏ quà thường)."
+        };
+        private int selectedKeyIndex = 0;
 
         public int currIndex = 0;
         public static int START;
 
-        // Smooth Spin-Fast -> Slow-Down Wheel Physics
         private bool isSpinning = false;
         private int pendingSpinCount = 0;
         private float wheelAngle = 0f;
@@ -39,10 +55,7 @@ namespace Game1.BagVip
 
         public static TamBao gI()
         {
-            if (instance == null)
-            {
-                instance = new TamBao();
-            }
+            if (instance == null) instance = new TamBao();
             return instance;
         }
 
@@ -61,6 +74,43 @@ namespace Game1.BagVip
             InitScrollTab();
         }
 
+        private int GetKeyIconId(int keyIdx)
+        {
+            if (keyIdx < 0 || keyIdx >= KEY_IDS.Length) return iconKey;
+            try
+            {
+                ItemTemplate tpl = ItemTemplates.get((short)KEY_IDS[keyIdx]);
+                if (tpl != null && tpl.iconID > 0) return tpl.iconID;
+            }
+            catch { }
+            return KEY_FALLBACK_ICONS[keyIdx];
+        }
+
+        private void AutoDetectKey(bool forceIfEmpty)
+        {
+            if (!forceIfEmpty && GetItemQuantity(KEY_IDS[selectedKeyIndex]) > 0) return;
+            // Uu tien tu nhan dien: Xu THAN (1) -> Xu MA (2) -> Xu ZEUS (0)
+            int[] priority = { 1, 2, 0 };
+            for (int i = 0; i < priority.Length; i++)
+            {
+                int idx = priority[i];
+                if (GetItemQuantity(KEY_IDS[idx]) > 0)
+                {
+                    selectedKeyIndex = idx;
+                    return;
+                }
+            }
+            selectedKeyIndex = 0;
+        }
+
+        private bool IsItemInSelectedKeyPool(int itemIdx)
+        {
+            if (selectedKeyIndex == 0) return itemIdx >= 4 && itemIdx <= 13;
+            if (selectedKeyIndex == 1) return itemIdx == 0 || itemIdx == 2 || (itemIdx >= 3 && itemIdx <= 9);
+            if (selectedKeyIndex == 2) return itemIdx == 0 || itemIdx == 1 || (itemIdx >= 3 && itemIdx <= 9);
+            return true;
+        }
+
         public void update()
         {
             if (!isShow) return;
@@ -74,7 +124,7 @@ namespace Game1.BagVip
                 }
                 else
                 {
-                    spinSpeed *= 0.945f; // Chậm dần mượt mà
+                    spinSpeed *= 0.945f;
                     if (spinSpeed < 0.35f)
                     {
                         isSpinning = false;
@@ -84,7 +134,7 @@ namespace Game1.BagVip
                         pendingSpinCount = 0;
                         if (cnt > 0)
                         {
-                            Service.gI().QuayTamBao(cnt);
+                            Service.gI().QuayTamBao(cnt, KEY_IDS[selectedKeyIndex]);
                         }
                     }
                 }
@@ -92,13 +142,14 @@ namespace Game1.BagVip
             else if (winFlashTicks > 0)
             {
                 winFlashTicks--;
+                if (winFlashTicks == 0) AutoDetectKey(false);
             }
 
-            if (!isItemInfo)
+            if (!isItemInfo && !isKeyPicker)
             {
                 updateScroll(scrollTab);
             }
-            else
+            else if (isItemInfo)
             {
                 updateScroll(scrollInfo);
             }
@@ -107,15 +158,20 @@ namespace Game1.BagVip
         private void StartSpin(int count)
         {
             if (isSpinning) return;
-            if (GetItemQuantity(idItemKey) < count)
+            if (GetItemQuantity(KEY_IDS[selectedKeyIndex]) < count)
             {
-                GameScr.info1.addInfo("Không đủ Xu để quay x" + count + "!", 0);
+                AutoDetectKey(false);
+            }
+            int curKeyId = KEY_IDS[selectedKeyIndex];
+            if (GetItemQuantity(curKeyId) < count)
+            {
+                GameScr.info1.addInfo("Không đủ " + KEY_NAMES[selectedKeyIndex] + " để quay x" + count + "!", 0);
                 return;
             }
             isSpinning = true;
             pendingSpinCount = count;
-            spinSpeed = 36f; // Xoay tít mù ban đầu
-            spinFullSpeedTicks = 22; // Giữ tốc độ cao ~0.7s rồi chậm dần ~2.2s
+            spinSpeed = 36f;
+            spinFullSpeedTicks = 22;
             winFlashTicks = 0;
             GameCanvas.clearAllPointerEvent();
         }
@@ -134,10 +190,7 @@ namespace Game1.BagVip
                         X + 135, Y + 92, 170, 96, true, 1);
                 }
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
 
         private void InitScrollTab()
@@ -153,15 +206,11 @@ namespace Game1.BagVip
                 if (Moc_TamBao != null && Moc_TamBao.Length != 0)
                 {
                     scrollTab = new Scroll();
-                    scrollTab.setStyle(Moc_TamBao.Length, 29,
-                        x_qua, y_qua, w_qua, h_qua, true, 1);
+                    scrollTab.setStyle(Moc_TamBao.Length, 29, x_qua, y_qua, w_qua, h_qua, true, 1);
                 }
                 GameCanvas.clearAllPointerEvent();
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
 
         public void updateScroll(Scroll sc)
@@ -186,34 +235,25 @@ namespace Game1.BagVip
                 X = (GameCanvas.w - W) / 2;
                 Y = (GameCanvas.h - H) / 2;
 
-                // 1. Nền Vòng Quay Rồng NRONATS (440x248)
-                if (bgDragonWheel != null)
+                if (bgDragonWheel != null) g.drawImage(bgDragonWheel, X, Y, 0);
+                else ZeusUI.DrawDragonFrame(g, false, X, Y, "VÒNG QUAY", "NRONATS");
+
+                // Nut X dong
+                if (GameCanvas.isPointerHoldIn(X + 394, Y + 8, 38, 34) && ZeusUI.IsTap())
                 {
-                    g.drawImage(bgDragonWheel, X, Y, 0);
-                }
-                else
-                {
-                    ZeusUI.DrawDragonFrame(g, false, X, Y, "VÒNG QUAY", "NRONATS");
+                    isItemInfo = false;
+                    isKeyPicker = false;
+                    isShow = false;
+                    isSpinning = false;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
                 }
 
-                // 2. Nút X đóng ở góc phải trên
-                if (GameCanvas.isPointerHoldIn(X + 394, Y + 8, 38, 34))
-                {
-                    if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                    {
-                        isItemInfo = false;
-                        isShow = false;
-                        isSpinning = false;
-                        GameCanvas.clearAllPointerEvent();
-                        return;
-                    }
-                }
-
-                // 3. Điểm tích lũy ở ô phải trên ("Điểm: XXX")
+                // Diem tich luy
                 long diemQuay = Char.myCharz().diem_quay;
                 mFont.tahoma_7b_dark.drawString(g, "Điểm: " + NinjaUtil.getMoneys(diemQuay), X + 346, Y + 20, mFont.CENTER);
 
-                // 4. Cột trái: Thanh tiến độ xanh lá tới mốc kế tiếp + Danh sách Mốc Thưởng cuộn
+                // Cot trai: Thanh tien do + Moc thuong
                 long nextTarget = 1000;
                 if (Moc_TamBao != null && Moc_TamBao.Length > 0)
                 {
@@ -238,7 +278,7 @@ namespace Game1.BagVip
                     g.setColor(0x52E08A);
                     g.fillRect(barX, barY + 1, fillW, 3);
                 }
-                mFont.tahoma_7_white.drawString(g, diemQuay + " / " + nextTarget, barX + barW / 2, barY - 1, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(diemQuay) + "/" + NinjaUtil.getMoneys(nextTarget), barX + barW / 2, barY - 1, mFont.CENTER);
 
                 int x_qua = X + 16;
                 int y_qua = Y + 84;
@@ -264,31 +304,20 @@ namespace Game1.BagVip
                         }
                         SmallImage.drawSmallImage(g, itemMoc.template.iconID, x_qua + 14, ry + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 
-                        if (daNhan)
-                        {
-                            mFont.tahoma_7_grey.drawString(g, "Đã nhận", x_qua + 62, ry + 8, mFont.CENTER);
-                        }
-                        else if (duDieuKien)
-                        {
-                            ZeusUI.DrawDragonBtn(g, x_qua + 30, ry + 5, 64, 16, 2, "NHẬN NGAY");
-                        }
-                        else
-                        {
-                            mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(itemMoc.max_count) + " Đ", x_qua + 62, ry + 8, mFont.CENTER);
-                        }
+                        if (daNhan) mFont.tahoma_7_grey.drawString(g, "Đã nhận", x_qua + 62, ry + 8, mFont.CENTER);
+                        else if (duDieuKien) ZeusUI.DrawDragonBtn(g, x_qua + 30, ry + 5, 64, 16, 2, "NHẬN NGAY");
+                        else mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(itemMoc.max_count) + " Đ", x_qua + 62, ry + 8, mFont.CENTER);
 
-                        if (!isItemInfo && !isSpinning && GameCanvas.isPointerHoldIn(x_qua, y_qua, w_qua, h_qua))
+                        if (!isItemInfo && !isKeyPicker && !isSpinning && GameCanvas.isPointerHoldIn(x_qua, y_qua, w_qua, h_qua))
                         {
-                            if (GameCanvas.isPointerHoldIn(x_qua, ry - scrollTab.cmy, 28, 26)
-                                && GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+                            if (GameCanvas.isPointerHoldIn(x_qua, ry - scrollTab.cmy, 28, 26) && ZeusUI.IsTap())
                             {
                                 itemDetails = itemMoc;
                                 isItemInfo = true;
                                 InitScrollInfo();
                                 GameCanvas.clearAllPointerEvent();
                             }
-                            else if (GameCanvas.isPointerHoldIn(x_qua + 28, ry - scrollTab.cmy, w_qua - 30, 26)
-                                && GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+                            else if (GameCanvas.isPointerHoldIn(x_qua + 28, ry - scrollTab.cmy, w_qua - 30, 26) && ZeusUI.IsTap())
                             {
                                 Service.gI().NhanQuaTamBao(Moc_TamBao[num].id_moc);
                                 GameCanvas.clearAllPointerEvent();
@@ -298,13 +327,12 @@ namespace Game1.BagVip
                     g.reset();
                 }
 
-                // 5. Vòng Quay Rồng ở giữa: 14 vật phẩm xoay tít mù rồi chậm dần dừng đúng kim đỏ 12 giờ!
+                // Vong Quay Rong o giua
                 int wcx = X + 220;
                 int wcy = Y + 132;
                 float radius = 61f;
                 int itemCount = (TamBao_ListItem.ListItemTamBao != null) ? System.Math.Min(14, TamBao_ListItem.ListItemTamBao.Length) : 0;
 
-                // Vòng sáng vàng trong suốt (không che nền bánh xe) quanh vị trí kim đỏ 12 giờ khi đang quay/trúng
                 if (isSpinning || winFlashTicks > 0)
                 {
                     bool pulse = (winFlashTicks > 0) ? ((winFlashTicks / 3) % 2 == 0) : ((GameCanvas.gameTick / 2) % 2 == 0);
@@ -326,54 +354,114 @@ namespace Game1.BagVip
                         g.setColor(0xF5D06B);
                         g.drawRect(ix - 11, iy - 11, 22, 22);
                     }
+                    else if (IsItemInSelectedKeyPool(i))
+                    {
+                        g.setColor(selectedKeyIndex == 1 ? 0x38BDF8 : (selectedKeyIndex == 2 ? 0xF87171 : 0xFBBF24));
+                        g.fillRect(ix + 7, iy - 10, 4, 4);
+                    }
                     SmallImage.drawSmallImage(g, currentItem.template.iconID, ix, iy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                     if (active_vip != null && i < active_vip.Length && active_vip[i] == 1 && imgVip != null)
                     {
                         g.drawImage(imgVip, ix, iy + 9, 3);
                     }
 
-                    if (!isSpinning && !isItemInfo && GameCanvas.isPointerHoldIn(ix - 12, iy - 12, 24, 24))
+                    if (!isSpinning && !isItemInfo && !isKeyPicker && GameCanvas.isPointerHoldIn(ix - 12, iy - 12, 24, 24) && ZeusUI.IsTap())
                     {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                        {
-                            itemDetails = currentItem;
-                            isItemInfo = true;
-                            InitScrollInfo();
-                            GameCanvas.clearAllPointerEvent();
-                        }
+                        itemDetails = currentItem;
+                        isItemInfo = true;
+                        InitScrollInfo();
+                        GameCanvas.clearAllPointerEvent();
                     }
                 }
 
-                // 6. Cột phải: Ô SỐ DƯ (Icon Xu + Số lượng thật) + Nút QUAY x1 & QUAY x10
-                int slKey = GetItemQuantity(idItemKey);
-                SmallImage.drawSmallImage(g, iconKey, X + 342, Y + 82, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-                mFont.tahoma_7b_red.drawString(g, NinjaUtil.getMoneys(slKey), X + 388, Y + 77, mFont.CENTER);
+                // Cot phai: O SO DU (tu nhan dien loai xu) + Ten xu + Nut DOI XU / QUA + QUAY x1 & x10
+                int slKey = GetItemQuantity(KEY_IDS[selectedKeyIndex]);
+                SmallImage.drawSmallImage(g, GetKeyIconId(selectedKeyIndex), X + 342, Y + 80, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                mFont.tahoma_7b_red.drawString(g, NinjaUtil.getMoneys(slKey), X + 388, Y + 75, mFont.CENTER);
 
-                if (!isItemInfo && !isSpinning)
+                mFont keyFont = (selectedKeyIndex == 1) ? mFont.tahoma_7b_blue : (selectedKeyIndex == 2 ? mFont.tahoma_7b_red : mFont.tahoma_7b_dark);
+                keyFont.drawString(g, KEY_NAMES[selectedKeyIndex], X + 374, Y + 96, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, X + 324, Y + 111, 100, 19, 0, "ĐỔI XU / QUÀ");
+
+                if (!isItemInfo && !isKeyPicker && !isSpinning)
                 {
-                    // Nút QUAY x1 (vùng nút đỏ trên nền ảnh)
-                    if (GameCanvas.isPointerHoldIn(X + 324, Y + 136, 100, 38)
-                        && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                    // Bam o So Du hoac nut DOI XU / QUA de mo bang chon xu & mo ta qua
+                    if ((GameCanvas.isPointerHoldIn(X + 324, Y + 64, 100, 32) || GameCanvas.isPointerHoldIn(X + 324, Y + 111, 100, 19)) && ZeusUI.IsTap())
+                    {
+                        isKeyPicker = true;
+                        GameCanvas.clearAllPointerEvent();
+                    }
+                    // Nut QUAY x1
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 136, 100, 38) && ZeusUI.IsTap())
                     {
                         StartSpin(1);
                     }
-                    // Nút QUAY x10 (vùng nút vàng trên nền ảnh)
-                    if (GameCanvas.isPointerHoldIn(X + 324, Y + 178, 100, 38)
-                        && GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                    // Nut QUAY x10
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 178, 100, 38) && ZeusUI.IsTap())
                     {
                         StartSpin(10);
                     }
                 }
 
-                // 7. Popup xem chi tiết vật phẩm nếu đang mở
+                // Popup xem chi tiet item
                 paintItemDetails(g, X + 130, Y + 52, 180, 148);
 
-                // 8. Hiển thị thông báo kết quả quay nổi lên trên cùng
+                // Popup chon loai xu & mo ta phan thuong
+                paintKeyPicker(g, X + 52, Y + 22, 336, 204);
+
                 if (GameScr.info1 != null) GameScr.info1.paint(g);
             }
-            catch (Exception e)
+            catch (Exception e) { Debug.LogError(e.ToString()); }
+        }
+
+        private void paintKeyPicker(mGraphics g, int px, int py, int pw, int ph)
+        {
+            if (!isKeyPicker) return;
+            ZeusUI.DrawParchmentBox(g, px, py, pw, ph);
+            g.setColor(0xC99945);
+            g.drawRect(px + 1, py + 1, pw - 3, ph - 3);
+            mFont.tahoma_7b_dark.drawString(g, "CHỌN LOẠI XU & PHẦN THƯỞNG", px + pw / 2 - 8, py + 7, mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g, px + pw - 22, py + 4, 18, 16, 1, "X");
+
+            if (GameCanvas.isPointerHoldIn(px + pw - 24, py + 2, 24, 20) && ZeusUI.IsTap())
             {
-                Debug.LogError(e.ToString());
+                isKeyPicker = false;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+
+            g.setColor(0xC99945);
+            g.fillRect(px + 8, py + 24, pw - 16, 1);
+
+            int rowY = py + 29;
+            int rowH = 54;
+            for (int k = 0; k < KEY_IDS.Length; k++)
+            {
+                int ry = rowY + k * (rowH + 3);
+                bool active = (k == selectedKeyIndex);
+                int qty = GetItemQuantity(KEY_IDS[k]);
+
+                g.setColor(active ? 0xFFF4D6 : 0xF3E6C8);
+                g.fillRect(px + 8, ry, pw - 16, rowH);
+                g.setColor(active ? 0x1E825E : 0xC99945);
+                g.drawRect(px + 8, ry, pw - 17, rowH - 1);
+
+                SmallImage.drawSmallImage(g, GetKeyIconId(k), px + 24, ry + 16, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                mFont titleFont = (k == 1) ? mFont.tahoma_7b_blue : (k == 2 ? mFont.tahoma_7b_red : mFont.tahoma_7b_dark);
+                titleFont.drawString(g, KEY_NAMES[k] + "  (Đang có: " + NinjaUtil.getMoneys(qty) + ")", px + 40, ry + 6, 0);
+
+                mFont.tahoma_7_grey.drawString(g, KEY_DESC_1[k], px + 14, ry + 26, 0);
+                mFont.tahoma_7_grey.drawString(g, KEY_DESC_2[k], px + 14, ry + 39, 0);
+
+                ZeusUI.DrawDragonBtn(g, px + pw - 78, ry + 4, 66, 17, active ? 2 : 0, active ? "ĐANG DÙNG" : "CHỌN");
+
+                if (GameCanvas.isPointerHoldIn(px + 8, ry, pw - 16, rowH) && ZeusUI.IsTap())
+                {
+                    selectedKeyIndex = k;
+                    isKeyPicker = false;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
             }
         }
 
@@ -386,15 +474,12 @@ namespace Game1.BagVip
                     ZeusUI.DrawParchmentBox(g, x, y, w, h);
                     SmallImage.drawSmallImage(g, itemDetails.template.iconID, x + 16, y + 16, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                     ZeusUI.DrawDragonBtn(g, x + w - 20, y + 3, 17, 16, 1, "X");
-                    if (GameCanvas.isPointerHoldIn(x + w - 22, y + 1, 22, 20))
+                    if (GameCanvas.isPointerHoldIn(x + w - 22, y + 1, 22, 20) && ZeusUI.IsTap())
                     {
-                        if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
-                        {
-                            isItemInfo = false;
-                            itemDetails = null;
-                            GameCanvas.clearAllPointerEvent();
-                            return;
-                        }
+                        isItemInfo = false;
+                        itemDetails = null;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
                     }
                     mFont.tahoma_7b_blue.drawString(g, itemDetails.template.name, x + 32, y + 8, 0);
                     g.setColor(0xC99945);
@@ -431,10 +516,7 @@ namespace Game1.BagVip
                     g.reset();
                 }
             }
-            catch (Exception e)
-            {
-                Debug.LogError(e.ToString());
-            }
+            catch (Exception e) { Debug.LogError(e.ToString()); }
         }
 
         private List<string> BreakStringIntoLines(string input, int maxWidth, mFont font)
@@ -490,8 +572,11 @@ namespace Game1.BagVip
                     break;
                 case 999:
                     Service.gI().loadMocTamBao();
+                    AutoDetectKey(true);
                     isShow = true;
                     isSpinning = false;
+                    isItemInfo = false;
+                    isKeyPicker = false;
                     InitScrollTab();
                     break;
             }
