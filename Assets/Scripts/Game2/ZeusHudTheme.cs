@@ -152,7 +152,7 @@ namespace Game2
         public static void PaintExtraSkillButtons(mGraphics g)
         {
             EnsureLoaded();
-            if (!GameCanvas.isTouch || GameScr.isPaintUI()) return;
+            if (!GameCanvas.isTouch || GameScr.gI().isPaintUI()) return;
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
 
@@ -180,7 +180,7 @@ namespace Game2
         public static bool UpdateExtraSkillButtons()
         {
             EnsureLoaded();
-            if (!GameCanvas.isTouch || GameScr.isPaintUI()) return false;
+            if (!GameCanvas.isTouch || GameScr.gI().isPaintUI()) return false;
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
             if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
