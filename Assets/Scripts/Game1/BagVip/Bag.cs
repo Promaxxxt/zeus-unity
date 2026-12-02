@@ -424,7 +424,7 @@ namespace Game1.BagVip
                             string _optTxt = _isSet ? _io.getOptiongColor() : _io.getOptionString();
                             if (!string.IsNullOrEmpty(_optTxt))
                             {
-                                mFont _optFont = mFont.tahoma_7b_green2;
+                                mFont _optFont = (_io.optionTemplate.id == 78) ? mFont.tahoma_7b_red : mFont.tahoma_7b_green2;
                                 if (_isSet)
                                 {
                                     bool _active = (_io.param == 1);
