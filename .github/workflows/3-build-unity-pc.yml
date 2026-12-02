@@ -1,0 +1,99 @@
+name: "3. Build Unity Windows PC"
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_name:
+        description: "Ten Server hien thi"
+        required: true
+        default: "NroNats WiFi"
+      server_ip:
+        description: "IP Server"
+        required: true
+        default: "192.168.1.63"
+      server_port:
+        description: "Port TCP Server"
+        required: true
+        default: "14445"
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Giai phong ~30GB o cung runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/share/chromium /usr/share/swift
+          docker system prune -af || true
+
+      - name: Tai source Unity
+        uses: actions/checkout@v4
+
+      - name: Khoi phuc cache Unity Library PC
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Win64-
+
+      - name: Patch IP/Port Server vao source C#
+        env:
+          S_NAME: ${{ github.event.inputs.server_name || 'NroNats WiFi' }}
+          S_IP: ${{ github.event.inputs.server_ip || '192.168.1.63' }}
+          S_PORT: ${{ github.event.inputs.server_port || '14445' }}
+        run: |
+          python3 - << 'PY'
+          import os, re, glob
+          name = os.environ["S_NAME"]
+          ip = os.environ["S_IP"]
+          port = os.environ["S_PORT"]
+          for path in glob.glob("Assets/Scripts/**/ServerListScreen.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(
+                  r'(smartPhoneVN\s*=\s*")[^"]*(")',
+                  rf'\g<1>{name}:{ip}:{port}:0,NroNats Local:127.0.0.1:{port}:0,0,0\g<2>',
+                  txt
+              )
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+          for path in glob.glob("Assets/Scripts/**/GameMidlet.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(r'(public\s+static\s+string\s+IP\s*=\s*")[^"]*(")', rf'\g<1>{ip}\g<2>', txt)
+              new_txt = re.sub(r'(public\s+static\s+int\s+PORT\s*=\s*)\d+', rf'\g<1>{port}', new_txt)
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+          PY
+
+      - name: Cai Unity Editor + Windows Build Support (Mono)
+        id: unity-setup
+        uses: RageAgainstThePixel/unity-setup@v3
+        with:
+          build-targets: StandaloneWindows64
+          allow-security-alert: true
+          cache-installation: false
+
+      - name: Kich hoat Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Build Windows 64-bit PC
+        run: |
+          (ldconfig -p | grep -q libxml2.so.2 && command -v xvfb-run >/dev/null) || (sudo apt-get update && (sudo apt-get install -y xvfb libxml2 || (sudo apt-get install -y xvfb libxml2-16 && sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2) || true))
+          xvfb-run --auto-servernum --server-args='-screen 0 640x480x24' \
+            "${UNITY_EDITOR_PATH}" \
+            -batchmode -nographics -quit \
+            -projectPath . \
+            -buildTarget Win64 \
+            -executeMethod ZeusAutoBuild.BuildWindows \
+            -logFile -
+          cd build && zip -r NroNats-PC-Win64.zip Windows
+
+      - name: Dong goi ban PC de tai ve
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zeus-Unity-Windows-PC
+          path: build/NroNats-PC-Win64.zip
+          if-no-files-found: error

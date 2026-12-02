@@ -69,4 +69,54 @@ public static class ZeusAutoBuild
 
         Debug.Log($"[ZeusAutoBuild] Build thanh cong: {apkPath} ({report.summary.totalSize} bytes)");
     }
+
+    public static void BuildWindows()
+    {
+        var scenes = EditorBuildSettings.scenes
+            .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
+            .Select(s => s.path)
+            .ToArray();
+
+        if (scenes.Length == 0)
+        {
+            scenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .ToArray();
+        }
+
+        if (scenes.Length == 0)
+        {
+            Debug.LogError("[ZeusAutoBuild] Khong tim thay scene nao de build PC!");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+        PlayerSettings.defaultScreenWidth = 1024;
+        PlayerSettings.defaultScreenHeight = 600;
+        PlayerSettings.resizableWindow = true;
+
+        string outDir = "build/Windows";
+        Directory.CreateDirectory(outDir);
+        string exePath = Path.Combine(outDir, "NroNats.exe");
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = scenes,
+            locationPathName = exePath,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None
+        };
+
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"[ZeusAutoBuild] Build PC that bai: {report.summary.result}");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        Debug.Log($"[ZeusAutoBuild] Build PC thanh cong: {exePath} ({report.summary.totalSize} bytes)");
+    }
 }
