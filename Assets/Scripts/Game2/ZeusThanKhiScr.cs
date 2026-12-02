@@ -20,7 +20,7 @@ namespace Game2
 
         private static readonly string[] NAMES = { "Thời Không Chung", "Phá Thiên Kích", "Vạn Quái Ma Thương", "Huyết Sát Ma Khí", "Đế Vương Thần Khí" };
         private static readonly int[] IDS = { 2103, 2104, 2105, 2106, 2107 };
-        private static readonly short[] ICONS = { 32901, 32902, 32903, 32904, 32905 };
+        private static readonly short[] ICONS = { 32760, 32761, 32762, 32763, 32764 };
 
         private int sel = 0;
         private int scrollY = 0;

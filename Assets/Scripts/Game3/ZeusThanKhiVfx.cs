@@ -76,7 +76,7 @@ namespace Game3
                 double t = now * 0.0045;
                 int floatX = c.cx - c.cdir * 21;
                 int floatY = c.cy - 34 + (int)(System.Math.Sin(t) * 5.0);
-                short iconId = (short)(32901 + (tkId - 2103));
+                short iconId = (short)(32760 + (tkId - 2103));
                 SmallImage.drawSmallImage(g, iconId, floatX, floatY, 0, mGraphics.VCENTER | mGraphics.HCENTER);
             }
 
