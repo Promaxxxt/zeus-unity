@@ -40,6 +40,7 @@ namespace Game3.BagVip
                 if (imgIcon[i] == null)
                 {
                     imgIcon[i] = GameCanvas.loadImage("/IconChucNang/" + namePNG[i] + ".png");
+                    if (imgIcon[i] == null) imgIcon[i] = imgIcon[0];
                 }
             }
 
