@@ -424,6 +424,7 @@ namespace Game3
 			{
 				Session_ME.gI().close();
 			}
+			if (address != null && (ipSelect < 0 || ipSelect >= address.Length)) ipSelect = 0;
 			GameMidlet.IP = address[ipSelect];
 			GameMidlet.PORT = port[ipSelect];
 			if (language[ipSelect] != mResources.language)

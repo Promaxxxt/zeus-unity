@@ -48,6 +48,7 @@ namespace Game1
         private List<string> privLines = new List<string>();
         private List<VipRewardItem> rewardItems = new List<VipRewardItem>();
         private int selectedItemIdx = -1;
+        private int animTick = 0;
 
         public static void open()
         {
@@ -116,106 +117,241 @@ namespace Game1
             catch (Exception) { }
         }
 
+        private void getFrameBounds(out int px, out int py, out int pw, out int ph,
+                                    out int ix, out int iy, out int iw, out int ih)
+        {
+            pw = (bgVip != null && mGraphics.getImageWidth(bgVip) > 200) ? mGraphics.getImageWidth(bgVip) : 440;
+            ph = (bgVip != null && mGraphics.getImageHeight(bgVip) > 150) ? mGraphics.getImageHeight(bgVip) : 248;
+            px = (GameCanvas.w - pw) / 2;
+            py = (GameCanvas.h - ph) / 2;
+            int padL = System.Math.Max(34, (int)(pw * 0.085));
+            int padR = padL;
+            int padT = System.Math.Max(58, (int)(ph * 0.245));
+            int padB = System.Math.Max(22, (int)(ph * 0.095));
+            ix = px + padL;
+            iy = py + padT;
+            iw = pw - padL - padR;
+            ih = ph - padT - padB;
+        }
+
+        private static void DrawStyledBtn(mGraphics g, int x, int y, int w, int h,
+            int fillTop, int fillBot, int borderCol, string label, bool shimmer, int tick)
+        {
+            g.setColor(0x090F1A);
+            g.fillRect(x + 1, y + 1, w, h);
+            g.setColor(fillBot);
+            g.fillRect(x, y, w, h);
+            g.setColor(fillTop);
+            g.fillRect(x + 1, y + 1, w - 2, h / 2);
+            if (shimmer && w > 24)
+            {
+                int sw = 18;
+                int sx = x + ((tick * 3) % (w + sw)) - sw;
+                g.setClip(x + 1, y + 1, w - 2, h - 2);
+                g.setColor(0xFFF3B0);
+                g.fillRect(sx, y + 1, sw / 2, h - 2);
+                g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
+            }
+            g.setColor(borderCol);
+            g.drawRect(x, y, w - 1, h - 1);
+            mFont.tahoma_7b_dark.drawString(g, label, x + w / 2 + 1, y + (h - 9) / 2 + 1, mFont.CENTER);
+            mFont.tahoma_7b_white.drawString(g, label, x + w / 2, y + (h - 9) / 2, mFont.CENTER);
+        }
+
         public override void update()
         {
+            animTick++;
             GameScr.gI().update();
         }
 
         public override void paint(mGraphics g)
         {
             GameScr.gI().paint(g);
-            int pw = 360, ph = 202;
-            int px = (GameCanvas.w - pw) / 2;
-            int py = (GameCanvas.h - ph) / 2;
 
-            ZeusUI.DrawPanelBg(g, bgVip, px, py, pw, ph);
+            int px, py, pw, ph, ix, iy, iw, ih;
+            getFrameBounds(out px, out py, out pw, out ph, out ix, out iy, out iw, out ih);
 
-            // ===== TOP BAR (py+48 .. py+72) =====
-            // Top-Left Slot: Current VIP Level + Points
-            mFont.tahoma_7b_yellow.drawString(g, "VIP " + vipLevel, px + 78, py + 51, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(vipPoints) + " điểm", px + 78, py + 62, mFont.CENTER);
-
-            // Top-Center Progress Bar
-            int pbX = px + 122;
-            int pbY = py + 55;
-            int pbW = 128;
-            int pbH = 8;
-            float pct = (nextThreshold > 0) ? System.Math.Min(1f, (float)vipPoints / nextThreshold) : 1f;
-            g.setColor(0x0D1B2A);
-            g.fillRect(pbX, pbY, pbW, pbH);
-            g.setColor(0xF1C40F);
-            g.fillRect(pbX + 1, pbY + 1, (int)((pbW - 2) * pct), pbH - 2);
-            string progTxt = (vipLevel >= 20)
-                ? "VIP TỐI ĐA (20/20)"
-                : (NinjaUtil.getMoneys(vipPoints) + " / " + NinjaUtil.getMoneys(nextThreshold));
-            mFont.tahoma_7_white.drawString(g, progTxt, pbX + pbW / 2, pbY + 10, mFont.CENTER);
-
-            // Top-Right Slot: Daily Check-in Button (VIP 5+)
-            int ciX = px + 260;
-            int ciY = py + 52;
-            string ciLabel = (vipLevel < 5) ? "TỪ VIP 5" : (checkedToday ? "ĐÃ NHẬN" : ("+" + nextDailyPts + "đ VIP"));
-            Image ciImg = (vipLevel >= 5 && !checkedToday) ? btnCheckin : btnLocked;
-            ZeusUI.DrawBtn(g, ciImg, ciX, ciY, 56, 16, ciLabel);
-
-            // ===== LEFT PANEL: 5 PRIVILEGE ROWS + LEVEL BROWSER =====
-            // Level switcher header right above the 5 rows
-            ZeusUI.DrawBtn(g, btnArrow, px + 52, py + 76, 18, 15, "<");
-            mFont.tahoma_7b_yellow.drawString(g, "QUYỀN LỢI VIP " + viewLevel, px + 114, py + 79, mFont.CENTER);
-            ZeusUI.DrawBtn(g, btnArrow, px + 158, py + 76, 18, 15, ">");
-
-            int rowX = px + 68;
-            int rowY0 = py + 95;
-            for (int i = 0; i < privLines.Count && i < 5; i++)
+            // Lam toi nen sau nhe de noi bat khung VIP
+            g.setColor(0x000000);
+            if (bgVip != null)
             {
-                string line = privLines[i];
-                if (line.Length > 26) line = line.Substring(0, 26) + "..";
-                mFont.tahoma_7_white.drawString(g, line, rowX, rowY0 + i * 17, mFont.LEFT);
+                g.drawImage(bgVip, px, py);
+            }
+            else
+            {
+                g.setColor(0x0E1626);
+                g.fillRect(px, py, pw, ph);
+                g.setColor(0xF1C40F);
+                g.drawRect(px, py, pw - 1, ph - 1);
             }
 
-            // ===== RIGHT PANEL: 3x3 NEON GLOWING GIFT GRID + CLAIM BUTTON =====
-            int gx0 = px + 196;
-            int gy0 = py + 83;
-            int cellW = 36;
-            int cellH = 24;
-            int cellStepX = 39;
-            int cellStepY = 26;
+            // Nut dong X gon goc tren phai
+            int closeX = px + pw - 34;
+            int closeY = py + 14;
+            DrawStyledBtn(g, closeX, closeY, 20, 20, 0xE74C3C, 0x991B1B, 0xFCD34D, "X", false, animTick);
 
-            for (int i = 0; i < 9; i++)
+            // ===== HEADER BAR (iy .. iy + 32) =====
+            int hdrH = 32;
+            g.setColor(0x101C32);
+            g.fillRect(ix, iy, iw, hdrH);
+            g.setColor(0x3B4D70);
+            g.drawRect(ix, iy, iw - 1, hdrH - 1);
+
+            // Huy hieu VIP ben trai
+            int badgeW = 78;
+            int pulseBorder = ((animTick / 8) % 2 == 0) ? 0xFFD84D : 0xD4AF37;
+            g.setColor(0x1E293B);
+            g.fillRect(ix + 4, iy + 3, badgeW, hdrH - 6);
+            g.setColor(pulseBorder);
+            g.drawRect(ix + 4, iy + 3, badgeW - 1, hdrH - 7);
+            mFont.tahoma_7b_yellow.drawString(g, "VIP " + vipLevel, ix + 4 + badgeW / 2, iy + 5, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(vipPoints) + "đ", ix + 4 + badgeW / 2, iy + 16, mFont.CENTER);
+
+            // Nut Diem danh ben phai header
+            int ciW = 78;
+            int ciH = 22;
+            int ciX = ix + iw - ciW - 5;
+            int ciY = iy + (hdrH - ciH) / 2;
+            bool canCheckin = (vipLevel >= 5 && !checkedToday);
+            string ciLabel = (vipLevel < 5) ? "TỪ VIP 5" : (checkedToday ? "ĐÃ NHẬN" : ("ĐIỂM DANH +" + nextDailyPts));
+            DrawStyledBtn(g, ciX, ciY, ciW, ciH,
+                canCheckin ? 0x22C55E : 0x334155,
+                canCheckin ? 0x15803D : 0x1E293B,
+                canCheckin ? 0x86EFAC : 0x64748B,
+                ciLabel, canCheckin, animTick);
+
+            // Thanh tien trinh VIP o giua header
+            int pbX = ix + badgeW + 12;
+            int pbW = ciX - pbX - 10;
+            int pbY = iy + 7;
+            int pbH = 9;
+            float pct = (nextThreshold > 0) ? System.Math.Min(1f, (float)vipPoints / nextThreshold) : 1f;
+            int fillW = System.Math.Max(0, (int)((pbW - 2) * pct));
+            g.setColor(0x070D19);
+            g.fillRect(pbX, pbY, pbW, pbH);
+            if (fillW > 0)
             {
-                int col = i % 3;
-                int row = i / 3;
-                int bx = gx0 + col * cellStepX;
-                int by = gy0 + row * cellStepY;
+                g.setColor(0xD97706);
+                g.fillRect(pbX + 1, pbY + 1, fillW, pbH - 2);
+                g.setColor(0xFACC15);
+                g.fillRect(pbX + 1, pbY + 1, fillW, (pbH - 2) / 2);
+                // Hieu ung shimmer chay doc thanh tien trinh
+                if (fillW > 14)
+                {
+                    int shX = pbX + 1 + ((animTick * 2) % fillW);
+                    g.setClip(pbX + 1, pbY + 1, fillW, pbH - 2);
+                    g.setColor(0xFEF9C3);
+                    g.fillRect(shX, pbY + 1, 8, pbH - 2);
+                    g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
+                }
+            }
+            g.setColor(0xF59E0B);
+            g.drawRect(pbX, pbY, pbW - 1, pbH - 1);
+            string progTxt = (vipLevel >= 20)
+                ? "VIP TỐI ĐA (20/20)"
+                : (NinjaUtil.getMoneys(vipPoints) + " / " + NinjaUtil.getMoneys(nextThreshold) + " điểm");
+            mFont.tahoma_7_white.drawString(g, progTxt, pbX + pbW / 2, pbY + pbH + 2, mFont.CENTER);
+
+            // ===== MAIN 2-CARD BODY (iy + 36 .. iy + ih - 16) =====
+            int bodyY = iy + hdrH + 5;
+            int bodyH = ih - hdrH - 20;
+            int gap = 6;
+            int leftW = (int)(iw * 0.56);
+            int rightW = iw - leftW - gap;
+            int leftX = ix;
+            int rightX = ix + leftW + gap;
+
+            // --- LEFT CARD: QUYEN LOI VIP ---
+            g.setColor(0x0D1628);
+            g.fillRect(leftX, bodyY, leftW, bodyH);
+            g.setColor(0x2D3E5E);
+            g.drawRect(leftX, bodyY, leftW - 1, bodyH - 1);
+
+            // Header chon cap VIP
+            g.setColor(0x162440);
+            g.fillRect(leftX + 1, bodyY + 1, leftW - 2, 20);
+            DrawStyledBtn(g, leftX + 4, bodyY + 3, 20, 16, 0xF59E0B, 0xB45309, 0xFDE68A, "<", false, animTick);
+            mFont.tahoma_7b_yellow.drawString(g, "QUYỀN LỢI VIP " + viewLevel, leftX + leftW / 2, bodyY + 6, mFont.CENTER);
+            DrawStyledBtn(g, leftX + leftW - 24, bodyY + 3, 20, 16, 0xF59E0B, 0xB45309, 0xFDE68A, ">", false, animTick);
+
+            int rowY0 = bodyY + 25;
+            int rowStep = System.Math.Max(15, (bodyH - 28) / 5);
+            int maxTextW = leftW - 18;
+            for (int i = 0; i < privLines.Count && i < 5; i++)
+            {
+                int ry = rowY0 + i * rowStep;
+                // Cham vang dau dong
+                g.setColor(0xFACC15);
+                g.fillRect(leftX + 6, ry + 4, 3, 3);
+                string line = privLines[i];
+                // Tu rut gon nhe neu qua dai so voi do rong card
+                while (line.Length > 10 && mFont.tahoma_7_white.getWidth(line) > maxTextW)
+                {
+                    line = line.Substring(0, line.Length - 1);
+                }
+                if (line.Length < privLines[i].Length && line.Length > 2)
+                {
+                    line = line.Substring(0, line.Length - 2) + "..";
+                }
+                mFont.tahoma_7_white.drawString(g, line, leftX + 13, ry, mFont.LEFT);
+            }
+
+            // --- RIGHT CARD: QUA MOC VIP + NUT NHAN ---
+            g.setColor(0x0D1628);
+            g.fillRect(rightX, bodyY, rightW, bodyH);
+            g.setColor(0x2D3E5E);
+            g.drawRect(rightX, bodyY, rightW - 1, bodyH - 1);
+
+            g.setColor(0x162440);
+            g.fillRect(rightX + 1, bodyY + 1, rightW - 2, 18);
+            mFont.tahoma_7b_yellow.drawString(g, "QUÀ MỐC VIP " + viewLevel, rightX + rightW / 2, bodyY + 5, mFont.CENTER);
+
+            int rows = (rewardItems.Count > 6) ? 3 : 2;
+            int cols = 3;
+            int cellW = System.Math.Min(42, (rightW - 20) / cols);
+            int btnAreaH = 24;
+            int gridAvailH = bodyH - 22 - btnAreaH;
+            int cellH = System.Math.Min(30, System.Math.Max(22, (gridAvailH - (rows - 1) * 4) / rows));
+            int stepX = cellW + 4;
+            int stepY = cellH + 4;
+            int gridW = cols * cellW + (cols - 1) * 4;
+            int gridH = rows * cellH + (rows - 1) * 4;
+            int gx0 = rightX + (rightW - gridW) / 2;
+            int gy0 = bodyY + 21 + System.Math.Max(0, (gridAvailH - gridH) / 2);
+
+            int totalSlots = rows * cols;
+            for (int i = 0; i < totalSlots; i++)
+            {
+                int col = i % cols;
+                int row = i / cols;
+                int bx = gx0 + col * stepX;
+                int by = gy0 + row * stepY;
                 bool hasItem = (i < rewardItems.Count);
                 bool isSel = (selectedItemIdx == i);
 
-                // Khung kính tối + viền sáng Neon Huyền Ngọc / Vàng Rồng gọn gàng
-                g.setColor(isSel ? 0x7A540E : (hasItem ? 0x0B5E52 : 0x1A242B));
-                g.drawRect(bx - 1, by - 1, cellW + 1, cellH + 1);
-                g.setColor(isSel ? 0x3A2408 : (hasItem ? 0x0B2B29 : 0x111A22));
-                g.fillRect(bx + 1, by + 1, cellW - 2, cellH - 2);
+                g.setColor(isSel ? 0x3A2408 : (hasItem ? 0x0B2B29 : 0x111A28));
+                g.fillRect(bx, by, cellW, cellH);
                 if (hasItem)
                 {
-                    g.setColor(isSel ? 0x613D0E : 0x164E49);
-                    g.fillRect(bx + 2, by + 2, cellW - 4, cellH / 2 - 2);
+                    g.setColor(isSel ? 0x613D0E : 0x144542);
+                    g.fillRect(bx + 1, by + 1, cellW - 2, cellH / 2);
                 }
-                g.setColor(isSel ? 0xFFD84D : (hasItem ? 0x2AF5C8 : 0x3B4D59));
+                g.setColor(isSel ? 0xFFD84D : (hasItem ? 0x2DD4BF : 0x26354D));
                 g.drawRect(bx, by, cellW - 1, cellH - 1);
+
                 if (hasItem)
                 {
-                    g.setColor(0xF5D06B);
+                    // 4 cham vang goc o qua
+                    g.setColor(0xFDE047);
                     g.fillRect(bx, by, 2, 2);
                     g.fillRect(bx + cellW - 2, by, 2, 2);
                     g.fillRect(bx, by + cellH - 2, 2, 2);
                     g.fillRect(bx + cellW - 2, by + cellH - 2, 2, 2);
 
                     VipRewardItem ri = rewardItems[i];
-                    // Clip gọn trong ô để icon không bao giờ chìa ra ngoài viền!
                     g.setClip(bx + 2, by + 2, cellW - 4, cellH - 4);
-                    int icx = bx + cellW / 2 - 2;
-                    int icy = by + cellH / 2;
                     if (ri.iconId > 0)
-                        SmallImage.drawSmallImage(g, ri.iconId, icx, icy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        SmallImage.drawSmallImage(g, ri.iconId, bx + cellW / 2, by + cellH / 2 - 1, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                     g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
 
                     string qStr = ri.qty >= 1000 ? ((ri.qty / 1000) + "k") : ("x" + ri.qty);
@@ -224,28 +360,41 @@ namespace Game1
                 }
             }
 
-            // Bottom Claim Button (px+214, py+166)
+            // Nut NHAN QUA VIP can day card phai
+            int clW = rightW - 16;
+            int clH = 18;
+            int clX = rightX + 8;
+            int clY = bodyY + bodyH - clH - 4;
             bool canClaim = (vipLevel >= viewLevel) && !claimedView;
-            string claimLbl = claimedView ? "ĐÃ NHẬN" : (vipLevel >= viewLevel ? ("NHẬN VIP " + viewLevel) : ("CHƯA ĐẠT"));
-            ZeusUI.DrawBtn(g, canClaim ? btnClaim : btnLocked, px + 214, py + 165, 76, 17, claimLbl);
+            string claimLbl = claimedView ? "ĐÃ NHẬN QUÀ" : (vipLevel >= viewLevel ? ("NHẬN VIP " + viewLevel) : ("CHƯA ĐẠT VIP " + viewLevel));
+            DrawStyledBtn(g, clX, clY, clW, clH,
+                canClaim ? 0xF59E0B : 0x334155,
+                canClaim ? 0xB45309 : 0x1E293B,
+                canClaim ? 0xFEF08A : 0x64748B,
+                claimLbl, canClaim, animTick);
 
-            // Item tooltip or Toast feedback banner at very bottom
+            // ===== BOTTOM TOOLTIP / TOAST BAR =====
+            int barY = iy + ih - 13;
             if (mSystem.currentTimeMillis() < toastUntilMs && !string.IsNullOrEmpty(toastText))
             {
                 g.setColor(0x111A28);
-                g.fillRect(px + 42, py + 185, pw - 84, 13);
+                g.fillRect(ix, barY, iw, 13);
                 g.setColor(0xF1C40F);
-                g.drawRect(px + 42, py + 185, pw - 84, 13);
-                mFont.tahoma_7b_yellow.drawString(g, toastText, px + pw / 2, py + 186, mFont.CENTER);
+                g.drawRect(ix, barY, iw - 1, 12);
+                mFont.tahoma_7b_yellow.drawString(g, toastText, ix + iw / 2, barY + 2, mFont.CENTER);
             }
             else if (selectedItemIdx >= 0 && selectedItemIdx < rewardItems.Count)
             {
                 VipRewardItem sel = rewardItems[selectedItemIdx];
                 g.setColor(0x111A28);
-                g.fillRect(px + 42, py + 185, pw - 84, 13);
-                g.setColor(0x00E5FF);
-                g.drawRect(px + 42, py + 185, pw - 84, 13);
-                mFont.tahoma_7_white.drawString(g, sel.name + " x" + NinjaUtil.getMoneys(sel.qty), px + pw / 2, py + 186, mFont.CENTER);
+                g.fillRect(ix, barY, iw, 13);
+                g.setColor(0x2DD4BF);
+                g.drawRect(ix, barY, iw - 1, 12);
+                mFont.tahoma_7_white.drawString(g, sel.name + " x" + NinjaUtil.getMoneys(sel.qty), ix + iw / 2, barY + 2, mFont.CENTER);
+            }
+            else
+            {
+                mFont.tahoma_7_grey.drawString(g, "Chạm vào ô quà để xem tên vật phẩm • Chuỗi điểm danh: " + loginStreak + " ngày", ix + iw / 2, barY + 2, mFont.CENTER);
             }
         }
 
@@ -253,28 +402,41 @@ namespace Game1
         {
             if (!GameCanvas.isPointerJustRelease) return;
 
-            int pw = 360, ph = 202;
-            int px = (GameCanvas.w - pw) / 2;
-            int py = (GameCanvas.h - ph) / 2;
+            int px, py, pw, ph, ix, iy, iw, ih;
+            getFrameBounds(out px, out py, out pw, out ph, out ix, out iy, out iw, out ih);
 
-            // Close button
-            if (GameCanvas.isPointerHoldIn(px + pw - 26, py, 28, 28))
+            // Nut dong X
+            int closeX = px + pw - 34;
+            int closeY = py + 14;
+            if (GameCanvas.isPointerHoldIn(closeX - 4, closeY - 4, 28, 28))
             {
                 GameCanvas.isPointerJustRelease = false;
                 GameScr.gI().switchToMe();
                 return;
             }
 
-            // Daily Check-in button
-            if (GameCanvas.isPointerHoldIn(px + 260, py + 52, 58, 18))
+            // Nut Diem danh VIP
+            int hdrH = 32;
+            int ciW = 78, ciH = 22;
+            int ciX = ix + iw - ciW - 5;
+            int ciY = iy + (hdrH - ciH) / 2;
+            if (GameCanvas.isPointerHoldIn(ciX - 2, ciY - 2, ciW + 4, ciH + 4))
             {
                 GameCanvas.isPointerJustRelease = false;
                 sendAction(2, (sbyte)viewLevel);
                 return;
             }
 
-            // Prev VIP Level (<)
-            if (GameCanvas.isPointerHoldIn(px + 50, py + 74, 22, 19))
+            int bodyY = iy + hdrH + 5;
+            int bodyH = ih - hdrH - 20;
+            int gap = 6;
+            int leftW = (int)(iw * 0.56);
+            int rightW = iw - leftW - gap;
+            int leftX = ix;
+            int rightX = ix + leftW + gap;
+
+            // Mui ten <
+            if (GameCanvas.isPointerHoldIn(leftX + 2, bodyY + 1, 24, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 int nextLv = (viewLevel > 1) ? (viewLevel - 1) : 20;
@@ -282,8 +444,8 @@ namespace Game1
                 return;
             }
 
-            // Next VIP Level (>)
-            if (GameCanvas.isPointerHoldIn(px + 156, py + 74, 22, 19))
+            // Mui ten >
+            if (GameCanvas.isPointerHoldIn(leftX + leftW - 26, bodyY + 1, 24, 20))
             {
                 GameCanvas.isPointerJustRelease = false;
                 int nextLv = (viewLevel < 20) ? (viewLevel + 1) : 1;
@@ -291,13 +453,25 @@ namespace Game1
                 return;
             }
 
-            // Tap on 3x3 reward slots for item tooltip
-            int gx0 = px + 198, gy0 = py + 84;
-            for (int i = 0; i < rewardItems.Count && i < 9; i++)
+            // Cham o qua xem tooltip
+            int rows = (rewardItems.Count > 6) ? 3 : 2;
+            int cols = 3;
+            int cellW = System.Math.Min(42, (rightW - 20) / cols);
+            int btnAreaH = 24;
+            int gridAvailH = bodyH - 22 - btnAreaH;
+            int cellH = System.Math.Min(30, System.Math.Max(22, (gridAvailH - (rows - 1) * 4) / rows));
+            int stepX = cellW + 4;
+            int stepY = cellH + 4;
+            int gridW = cols * cellW + (cols - 1) * 4;
+            int gridH = rows * cellH + (rows - 1) * 4;
+            int gx0 = rightX + (rightW - gridW) / 2;
+            int gy0 = bodyY + 21 + System.Math.Max(0, (gridAvailH - gridH) / 2);
+
+            for (int i = 0; i < rewardItems.Count && i < rows * cols; i++)
             {
-                int col = i % 3;
-                int row = i / 3;
-                if (GameCanvas.isPointerHoldIn(gx0 + col * 39, gy0 + row * 26, 28, 24))
+                int col = i % cols;
+                int row = i / cols;
+                if (GameCanvas.isPointerHoldIn(gx0 + col * stepX, gy0 + row * stepY, cellW, cellH))
                 {
                     GameCanvas.isPointerJustRelease = false;
                     selectedItemIdx = i;
@@ -305,8 +479,12 @@ namespace Game1
                 }
             }
 
-            // Claim VIP Gift button
-            if (GameCanvas.isPointerHoldIn(px + 214, py + 165, 76, 19))
+            // Nut NHAN QUA VIP
+            int clW = rightW - 16;
+            int clH = 18;
+            int clX = rightX + 8;
+            int clY = bodyY + bodyH - clH - 4;
+            if (GameCanvas.isPointerHoldIn(clX - 2, clY - 2, clW + 4, clH + 4))
             {
                 GameCanvas.isPointerJustRelease = false;
                 sendAction(1, (sbyte)viewLevel);

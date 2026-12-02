@@ -68,7 +68,7 @@ jobs:
               txt = open(path, encoding="utf-8", errors="ignore").read()
               new_txt = re.sub(
                   r'(smartPhoneVN\s*=\s*")[^"]*(")',
-                  rf'\g<1>{name}:{ip}:{port}:0,0,0\g<2>',
+                  rf'\g<1>{name}:{ip}:{port}:0,NroNats WiFi:192.168.1.63:{port}:0,0,0\g<2>',
                   txt
               )
               if new_txt != txt:
