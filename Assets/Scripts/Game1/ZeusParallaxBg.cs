@@ -7,67 +7,33 @@ namespace Game1
         private static string loadedBiome = "";
         private static Image[] layers = new Image[4];
 
-        // Anh xa toan bo 38 bgID (177 map) ve 12 quan the Dragon Ball chuan nguyen tac
+        // Anh xa chuan 100% (TileMap.bgID tren Client tinh tu 0 = DB bg_id - 1)
         public static string GetBiomeForBgId(int bgId, int mapId)
         {
-            // Uu tien mot so map dac biet
+            if (mapId == 45 || mapId == 46 || mapId == 48) return "kami_clouds";
+            if (mapId == 47 || mapId == 6 || mapId == 111 || mapId == 146) return "earth_forest";
             if (mapId == 49 || mapId == 141 || mapId == 142 || mapId == 143) return "otherworld";
             if (mapId == 154) return "beerus";
+            if (mapId == 5 || mapId == 29 || mapId == 30 || mapId == 174) return "earth_kame";
 
-            switch (bgId)
+            int dbBgId = bgId + 1;
+            switch (dbBgId)
             {
-                case 1:  // Lang Aru, Doi hoa cuc, Thung lung tre, Nha Gohan
-                case 37: // Hon Que
-                    return "earth_aru";
-                case 2:  // Rung nam, Rung xuong, Rung Bamboo, Rung duong xi
-                case 4:  // Dong Karin, Rung Karin, Tay Karin
-                    return "earth_forest";
-                case 3:  // Dao Kame, Nam Kame, Dao Bulong, Dao Cau Ca
-                    return "earth_kame";
-                case 5:  // Lang Mori, Doi nam tim, Thi tran Moori
-                case 6:  // Thung lung Namek
-                case 7:  // Thung lung Maima, Nui hoa vang/tim
-                case 8:  // Dao Guru, Nam Guru
-                    return "namek";
-                case 9:  // Lang Kakarot, Doi hoang, Lang Plant, Nha Broly
-                case 10: // Rung nguyen sinh, Rung thong Xayda, Rung da
-                case 31: // Rung nguyen thuy, Lang Plant nguyen thuy
-                    return "saiyan";
-                case 11: // Thanh pho Vegeta, Sieu thi, Thanh pho Santa
-                case 22: // Thanh pho phia dong/nam, Nha Bulma
-                case 23: // Thanh pho phia bac, Vo dai Xen, Dai hoi vo thuat
-                case 26: // Vo dai Hat Mit
-                    return "city_west";
-                case 13: // Than dien, Thap Karin, Hanh tinh Kaio
-                    return "kami_clouds";
-                case 14: // Phong tap thoi gian, Con duong ran doc
-                    return "otherworld";
-                case 24: // Canh dong tuyet, Rung tuyet, Nui tuyet
-                case 25: // Dong song bang, Rung bang, Hang bang
-                case 38: // Hanh tinh Bang Gia
-                    return "ice_cold";
-                case 29: // Hanh tinh Bill
-                    return "beerus";
-                case 33: // Dia Nguc, Nui Tu Than
-                case 34: // Sa Mac Chet Choc, Vung Dat Moi
-                case 36: // Hoa Dien Son, Nui Nham Thach
-                    return "hell_volcano";
-                case 12: // Vach nui den, Cong phi thuyen
-                case 15: // Dau truong
-                case 16: // Tuong thanh 1..3
-                case 17: // Tang 1..4
-                case 18: // Trai doc nhan
-                case 19: // Trai linh Fide, Nui khi do/vang
-                case 20: // Thung lung Nappa, Vuc cam, Nui khi den
-                case 21: // Thung lung chet, Khe nui tu than
-                case 27: // Hanh tinh Yardrat
-                case 28: // Dong hai tac, Hang bach tuoc
-                case 30: // Hanh tinh nguc tu
-                case 32: // Cung Trang 1..3
-                case 35: // Map Halloween
+                case 1: case 37: return "earth_aru";
+                case 2: case 4:  return "earth_forest";
+                case 3:          return "earth_kame";
+                case 5: case 6: case 7: case 8: return "namek";
+                case 9: case 10: case 31: return "saiyan";
+                case 11: case 22: case 23: case 26: return "city_west";
+                case 13: return "kami_clouds";
+                case 14: return "otherworld";
+                case 24: case 25: case 38: return "ice_cold";
+                case 29: return "beerus";
+                case 33: case 34: case 36: return "hell_volcano";
+                case 12: case 15: case 16: case 17: case 18: case 19:
+                case 20: case 21: case 27: case 28: case 30: case 32: case 35:
                     return "night_moon";
-                default:
-                    return "earth_aru";
+                default: return "earth_aru";
             }
         }
 
@@ -97,7 +63,7 @@ namespace Game1
             }
         }
 
-        // Ve he thong nen 4 lop chieu sau Parallax phu kin 100% man hinh, khong lo duong ghep
+        // Ve 4 LOP TRANH DOC LAP (0 bong ma, chieu sau 3D that khi di chuyen & bay len cao!)
         public static bool Paint(mGraphics g)
         {
             string biome = GetBiomeForBgId(TileMap.bgID, TileMap.mapID);
@@ -108,26 +74,25 @@ namespace Game1
             int cmy = GameScr.cmy;
             int maxCmy = TileMap.pxh - GameCanvas.h;
             if (maxCmy < 1) maxCmy = 1;
-            // ty le bay len cao (0 = o day dat, 1 = bay cao tren troi)
-            int liftPx = ((maxCmy - cmy) * 28) / maxCmy;
+            int liftPx = ((maxCmy - cmy) * 34) / maxCmy;
             if (liftPx < 0) liftPx = 0;
-            if (liftPx > 32) liftPx = 32;
+            if (liftPx > 38) liftPx = 38;
 
             int fullH = GameCanvas.h + 4;
             long now = mSystem.currentTimeMillis();
 
-            // Tang 1 (L0): Bau troi + mat troi/trang/tinh van - troi cuc cham, phu kin 100%
-            DrawTiledLayer(g, layers[0], cmx / 20, -2, fullH);
+            // Lop 0: Bau troi + mat troi / 3 mat troi / 2 mat trang / cuc quang (truot cuc cham)
+            DrawTiledLayer(g, layers[0], cmx / 24, -2, fullH);
 
-            // Tang 2 (L1): Day nui xa / thanh pho / lau dai - truot cham & ha nhe khi bay len cao
+            // Lop 1: Day nui xa / Thanh pho Capsule / Dao Namek / Thap Karin (truot cham, ha nhe khi bay)
             DrawTiledLayer(g, layers[1], cmx / 10, (liftPx / 3) - 2, fullH);
 
-            // Tang 3 (L2): Bien may / suong mu tu troi theo gio + truot trung binh
-            int cloudWind = (int)((now / 65L) % 4096L);
-            DrawTiledLayer(g, layers[2], (cmx / 6) + cloudWind, (liftPx / 2) - 2, fullH);
+            // Lop 2: Bien may bong benh tu troi theo gio thoi gian thuc + truot trung binh
+            int wind = (int)((now / 70L) % 4096L);
+            DrawTiledLayer(g, layers[2], (cmx / 6) + wind, (liftPx / 2) - 2, fullH);
 
-            // Tang 4 (L3): Doi co / rung cay / song bien gan - truot nhanh & tut xuong khi bay cao
-            DrawTiledLayer(g, layers[3], cmx / 3, liftPx - 2, fullH);
+            // Lop 3: Doi co / Rung tre / Cay Ajissa / Vach da gan (truot nhanh & tut xuong khi bay cao!)
+            DrawTiledLayer(g, layers[3], (cmx * 2) / 5, liftPx - 2, fullH);
 
             return true;
         }
