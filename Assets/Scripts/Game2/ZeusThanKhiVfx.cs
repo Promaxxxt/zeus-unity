@@ -156,11 +156,7 @@ namespace Game2
                         // Day vu khi len cao hon chut tren dinh dau nhan vat khi bung chieu
                         floatY -= (int)((scale - 1.0f) * 18.0f);
 
-                        // Ve vong song nang luong bung no quang vu khi
-                        int burstR = (int)(16 + (dt * 48L) / 1200L);
-                        int burstCol = (tkId == 2103) ? 0x38BDF8 : (tkId == 2105 ? 0xC084FC : (tkId == 2106 ? 0xF87171 : 0xFACC15));
-                        g.setColor(burstCol);
-                        g.drawRect(floatX - burstR, floatY - burstR, burstR * 2, burstR * 2);
+                        // Bo khung vuong tho cu, dung hào quang mem
                     }
                     else if (dt >= 1200L)
                     {
@@ -220,18 +216,31 @@ namespace Game2
                 if (f < 0) f = 0;
                 if (f > 7) f = 7;
 
-                if (e.tkId == 2106)
+                // Chop sang man hinh rieng cho tung Than Khi (2103..2107)
+                if (f >= 2 && f <= 5)
                 {
-                    float alpha = System.Math.Max(0.05f, 0.25f * (1.0f - (float)dt / (float)e.durationMs));
-                    g.setColor(0xDC2626, alpha);
+                    int flCol = (e.tkId == 2103) ? 0x38BDF8 : ((e.tkId == 2105) ? 0xA855F7 : ((e.tkId == 2106) ? 0xDC2626 : 0xFACC15));
+                    float alpha = System.Math.Max(0.04f, ((e.tkId == 2106 || e.tkId == 2107) ? 0.30f : 0.22f) * (1.0f - (float)dt / (float)e.durationMs));
+                    g.setColor(flCol, alpha);
                     g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+                }
+                // Cot set vang tu troi giang xuong cho Pha Thien Kich (#2104) & De Vuong (#2107)
+                if ((e.tkId == 2104 || e.tkId == 2107) && f >= 2 && f <= 4)
+                {
+                    int topY = GameScr.cmy - 20;
+                    int beamH = System.Math.Max(60, e.ty - topY);
+                    g.setColor(0xFACC15, 0.55f);
+                    g.fillRect(e.tx - 16, topY, 32, beamH);
+                    g.setColor(0xFFFFFF, 0.90f);
+                    g.fillRect(e.tx - 5, topY, 10, beamH);
                 }
 
                 Image skImg = GetFrame("skill_" + e.tkId + "_" + f);
                 if (skImg != null)
                 {
-                    int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 36) : (e.ty - 22);
-                    g.drawImage(skImg, e.tx, drawY, mGraphics.VCENTER | mGraphics.HCENTER);
+                    int sz = (e.tkId == 2106 || e.tkId == 2107) ? 275 : 240;
+                    int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 52) : (e.ty - 38);
+                    g.drawImageScale(skImg, e.tx - sz / 2, drawY - sz / 2, sz, sz, 0);
                 }
             }
             // 1. Giai doan 1 (Tu luc / Trieu hoi) & Giai doan 2 (No trung tam HOANH TRANG 2.3x CA 3 HANH TINH)
