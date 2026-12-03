@@ -119,21 +119,21 @@ namespace Game3
 
 		public void changeColor()
 		{
-			if (isNotBlend() || layer == 2 || layer == 4 || imgNew.containsKey(idImage + "blend" + layer))
+			if (isNotBlend() || layer == 2 || layer == 4 || imgNew.containsKey(idImage + "v7blend" + layer))
 			{
 				return;
 			}
 			Image image = (Image)imgNew.get(idImage + string.Empty);
 			if (image != null && image.getRealImageWidth() > 4)
 			{
-				sbyte[] array = Rms.loadRMS("x" + mGraphics.zoomLevel + "blend" + idImage + "layer" + layer);
+				sbyte[] array = Rms.loadRMS("x" + mGraphics.zoomLevel + "v7blend" + idImage + "layer" + layer);
 				if (array == null)
 				{
-					imgNew.put(idImage + "blend" + layer, BgItemMn.blendImage(image, layer, idImage));
+					imgNew.put(idImage + "v7blend" + layer, BgItemMn.blendImage(image, layer, idImage));
 					return;
 				}
 				Image v = Image.createImage(array, 0, array.Length);
-				imgNew.put(idImage + "blend" + layer, v);
+				imgNew.put(idImage + "v7blend" + layer, v);
 			}
 		}
 
@@ -146,7 +146,7 @@ namespace Game3
 			int cmx = GameScr.cmx;
 			int cmy = GameScr.cmy;
 			Image image = null;
-			image = ((layer == 2 || layer == 4) ? ((Image)imgNew.get(idImage + string.Empty)) : (isNotBlend() ? ((Image)imgNew.get(idImage + string.Empty)) : ((Image)imgNew.get(idImage + "blend" + layer))));
+			image = ((layer == 2 || layer == 4) ? ((Image)imgNew.get(idImage + string.Empty)) : (isNotBlend() ? ((Image)imgNew.get(idImage + string.Empty)) : ((Image)imgNew.get(idImage + "v7blend" + layer))));
 			if (image == null || idImage == 96)
 			{
 				return;

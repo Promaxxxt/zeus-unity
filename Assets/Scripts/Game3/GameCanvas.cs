@@ -1238,6 +1238,7 @@ namespace Game3
                             return;
                         }
                     }
+                    if (ZeusParallaxBg.Paint(g)) return;
                     if (typeBg == 0)
                     {
                         if (ZeusHudTheme.PaintPanoramicBg0(g)) return;
