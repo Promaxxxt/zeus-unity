@@ -78,8 +78,10 @@ namespace Game2
                 if (auraImg != null) g.drawImage(auraImg, c.cx, c.cy - 24, mGraphics.VCENTER | mGraphics.HCENTER);
                 double t = now * 0.0045;
                 int floatX = c.cx - c.cdir * 28;
-                int floatY = c.cy - 36 + (int)(System.Math.Sin(t) * 5.0);
-                DrawUiWeaponSpin(g, tkId, floatX, floatY);
+                int floatY = c.cy - 44 + (int)(System.Math.Sin(t) * 5.0);
+                Image wImg = GetFrame("world_" + tkId + "_" + frameIdx);
+                if (wImg != null) g.drawImage(wImg, floatX, floatY, mGraphics.VCENTER | mGraphics.HCENTER);
+                else DrawUiWeaponSpin(g, tkId, floatX, floatY);
             }
 
             long shEnd;

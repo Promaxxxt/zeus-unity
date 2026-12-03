@@ -670,7 +670,7 @@ namespace Game1
 				" [Khu ",
 				TileMap.zoneID,
 				"]"
-			}), 85, 30, mFont.LEFT, mFont.tahoma_7b_dark);
+			}), 42, 35, mFont.LEFT, mFont.tahoma_7b_dark);
 
 			if (isThongTinSuPhu)
 			{

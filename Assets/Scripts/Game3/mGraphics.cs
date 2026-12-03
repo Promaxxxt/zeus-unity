@@ -1065,7 +1065,7 @@ namespace Game3
 
 		public void drawImageScale(Image image, int x, int y, int w, int h, int tranform)
 		{
-			GUI.color = Color.red;
+			GUI.color = Color.white;
 			x *= zoomLevel;
 			y *= zoomLevel;
 			w *= zoomLevel;
