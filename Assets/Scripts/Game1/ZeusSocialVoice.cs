@@ -277,20 +277,10 @@ namespace Game1
             int chY = 8;
             string chLbl = (voiceChannel == 0) ? "KHU" : (voiceChannel == 1 ? "BANG" : (voiceChannel == 3 ? "TG" : "RIÊNG"));
             int chBg = (voiceChannel == 0) ? 0x1E3A5F : (voiceChannel == 1 ? 0x166534 : (voiceChannel == 3 ? 0x9A3412 : 0x6B21A8));
-            g.setColor(0x070B14);
-            g.fillRect(chX + 1, chY + 1, 36, 18);
-            g.setColor(chBg);
-            g.fillRect(chX, chY, 36, 18);
-            g.setColor(0xFACC15);
-            g.drawRect(chX, chY, 35, 17);
-            mFont.tahoma_7b_white.drawString(g, chLbl, chX + 18, chY + 4, mFont.CENTER);
-
-            Image mImg = pttHolding ? imgMicRec : (liveMicOn ? imgMicLive : imgMicOff);
+            ZeusHudTheme.DrawTopPill(g, chX, chY, 36, 18, chLbl, false);
             string mLbl = pttHolding ? "REC" : (liveMicOn ? "LIVE" : "MIC");
-            ZeusUI.DrawBtn(g, mImg, micX, micY, 34, 18, mLbl);
-
-            Image sImg = speakerEnabled ? imgSpkOn : imgSpkMute;
-            ZeusUI.DrawBtn(g, sImg, spkX, spkY, 34, 18, speakerEnabled ? "LOA" : "TẮT");
+            ZeusHudTheme.DrawTopPill(g, micX, micY, 34, 18, mLbl, pttHolding || liveMicOn);
+            ZeusHudTheme.DrawTopPill(g, spkX, spkY, 34, 18, speakerEnabled ? "LOA" : "TẮT", !speakerEnabled);
 
             if (mSystem.currentTimeMillis() < speakerUntilMs && !string.IsNullOrEmpty(activeSpeaker))
             {

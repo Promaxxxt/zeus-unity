@@ -4,35 +4,33 @@ namespace Game3
 {
     public static class ZeusHudTheme
     {
-        // 0=Mac dinh, 1=Huyen Ngoc, 2=Hoa Long, 3=Thanh Long Ngoc, 4=Loi Than Tim, 5=Capsule Sci-Fi
         public static int Theme = -1;
         public static long thanKhiCdEndMs = 0L;
 
         private static readonly string[] THEME_NAMES = { "Mặc định", "Huyền Ngọc", "Hỏa Long", "Thanh Long Ngọc", "Lôi Thần Tím", "Capsule Sci-Fi" };
         private static readonly string[] THEME_DIRS  = { "", "/HudTheme/jade/", "/HudTheme/flame/", "/HudTheme/thanhlong/", "/HudTheme/loithan/", "/HudTheme/capsule/" };
+        private static readonly int[] PILL_BG  = { 0x1E3A5F, 0x0C3230, 0x36100C, 0x0E5030, 0x381670, 0x18304C };
+        private static readonly int[] PILL_RIM = { 0xFACC15, 0xE4C676, 0xFFAF2D, 0xE8DAA5, 0xFFB62A, 0x00E4FF };
 
         private static bool savedOrig = false;
-        private static Image oSkill, oSkill2, oFire0, oFire1, oAnalog1, oAnalog2;
+        private static Image oSkill, oSkill2, oFire0, oFire1, oAnalog1, oAnalog2, oPanel, oModMenu;
         private static Image oNextL, oNextL2, oNextR, oNextR2, oFocus, oFocus2;
         private static Image oChat, oChat2, oTanSat, oTanSat2, oKhu, oKhu2;
         private static Image oCap, oCap2, oBt, oBt2, oMd, oMd2, oPea0, oPea1, oPea2, oPea3;
-        private static Image imgBtnTK, imgBtnPlanet;
+        private static Image imgBtnTK, imgBtnPlanet, imgPanoBg0;
+        private static bool triedPano = false;
 
         public static void EnsureLoaded()
         {
             if (Theme < 0)
             {
                 int saved = Rms.loadRMSInt("zeus_hud_theme");
-                Theme = (saved >= 0 && saved < THEME_NAMES.Length) ? saved : 3; // Mac dinh bat Thanh Long Ngoc cho dep
+                Theme = (saved >= 0 && saved < THEME_NAMES.Length) ? saved : 3;
                 ApplyTheme();
             }
         }
 
-        public static string GetThemeName()
-        {
-            EnsureLoaded();
-            return THEME_NAMES[Theme];
-        }
+        public static string GetThemeName() { EnsureLoaded(); return THEME_NAMES[Theme]; }
 
         public static void CycleTheme()
         {
@@ -63,6 +61,7 @@ namespace Game3
                 oSkill = GameScr.imgSkill; oSkill2 = GameScr.imgSkill2;
                 oFire0 = GameScr.imgFire0; oFire1 = GameScr.imgFire1;
                 oAnalog1 = GameScr.imgAnalog1; oAnalog2 = GameScr.imgAnalog2;
+                oPanel = GameScr.imgPanel; oModMenu = GameScr.imgModMenu;
                 oNextL = GameScr.imgnexttrai; oNextL2 = GameScr.imgnexttrai2;
                 oNextR = GameScr.imgnextphai; oNextR2 = GameScr.imgnextphai2;
                 oFocus = GameScr.imgFocus; oFocus2 = GameScr.imgFocus2;
@@ -80,6 +79,7 @@ namespace Game3
                 GameScr.imgSkill = oSkill; GameScr.imgSkill2 = oSkill2;
                 GameScr.imgFire0 = oFire0; GameScr.imgFire1 = oFire1;
                 GameScr.imgAnalog1 = oAnalog1; GameScr.imgAnalog2 = oAnalog2;
+                GameScr.imgPanel = oPanel; GameScr.imgModMenu = oModMenu;
                 GameScr.imgnexttrai = oNextL; GameScr.imgnexttrai2 = oNextL2;
                 GameScr.imgnextphai = oNextR; GameScr.imgnextphai2 = oNextR2;
                 GameScr.imgFocus = oFocus; GameScr.imgFocus2 = oFocus2;
@@ -102,6 +102,8 @@ namespace Game3
             GameScr.imgFire1 = LoadOr(dir + "fire1.png", oFire1);
             GameScr.imgAnalog1 = LoadOr(dir + "analog1.png", oAnalog1);
             GameScr.imgAnalog2 = LoadOr(dir + "analog2.png", oAnalog2);
+            GameScr.imgPanel = LoadOr(dir + "panel.png", oPanel);
+            GameScr.imgModMenu = LoadOr(dir + "modmenu.png", oModMenu);
             GameScr.imgnexttrai = LoadOr(dir + "arrow_l.png", oNextL);
             GameScr.imgnexttrai2 = LoadOr(dir + "arrow_l.png", oNextL2);
             GameScr.imgnextphai = LoadOr(dir + "arrow_r.png", oNextR);
@@ -128,9 +130,51 @@ namespace Game3
             imgBtnPlanet = LoadOr(dir + "btn_planet.png", GameScr.imgSkill);
         }
 
+        // Ve nut KHU / MIC / LOA goc tren phai dong bo theo 5 bo giao dien
+        public static void DrawTopPill(mGraphics g, int x, int y, int w, int h, string label, bool highlight)
+        {
+            EnsureLoaded();
+            int t = (Theme >= 0 && Theme < PILL_BG.Length) ? Theme : 0;
+            int bg = highlight ? 0xB91C1C : PILL_BG[t];
+            int rim = PILL_RIM[t];
+            g.setColor(0x060A10);
+            g.fillRect(x + 1, y + 1, w, h);
+            g.setColor(bg);
+            g.fillRect(x, y, w, h);
+            g.setColor(rim);
+            g.drawRect(x, y, w - 1, h - 1);
+            mFont.tahoma_7b_white.drawString(g, label, x + w / 2, y + 4, mFont.CENTER);
+        }
+
+        // Ve nen toan canh Tien Hiep BG0 phu kin 100% man hinh, khong lo duong ghep ngang
+        public static bool PaintPanoramicBg0(mGraphics g)
+        {
+            if (!triedPano)
+            {
+                triedPano = true;
+                imgPanoBg0 = GameCanvas.loadImage("/bg/pano_bg0.png");
+            }
+            if (imgPanoBg0 == null) return false;
+            int pw = imgPanoBg0.getWidth();
+            int ph = imgPanoBg0.getHeight();
+            if (pw <= 0 || ph <= 0) return false;
+            // To mau troi tren cung de phong man hinh cao bat thuong
+            g.setColor(0x7CC3C6);
+            g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
+            int offX = -((GameScr.cmx / 6) % pw);
+            if (offX > 0) offX -= pw;
+            int drawY = GameCanvas.h - ph;
+            if (drawY > 0) drawY = 0;
+            for (int x = offX; x < GameCanvas.w; x += pw)
+            {
+                g.drawImage(imgPanoBg0, x, drawY, 0);
+            }
+            return true;
+        }
+
         private static void GetExtraBtnCoords(out int bx, out int byTop, out int byBot, out int sz)
         {
-            sz = 30;
+            sz = 28;
             int step = (GameScr.wSkill > 0) ? GameScr.wSkill : 32;
             int maxX = 0, minY = GameCanvas.h - 72, maxY = GameCanvas.h - 40;
             if (GameScr.xS != null && GameScr.xS.Length > 0)
@@ -156,25 +200,25 @@ namespace Game3
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
 
+            // 1. Nut Ky nang chu dong Than Khi (KHONG ghi chu TK cho gon dep)
             if (imgBtnTK != null) g.drawImage(imgBtnTK, bx - 1, byTop - 1, 0);
             Char me = Char.myCharz();
             if (me != null && me.arrItemBody != null && me.arrItemBody.Length > 15 && me.arrItemBody[15] != null && me.arrItemBody[15].template != null)
             {
                 int tkId = me.arrItemBody[15].template.id;
                 if (tkId >= 2103 && tkId <= 2107)
-                    SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), bx + 14, byTop + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                    SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), bx + 13, byTop + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
             }
             long remMs = thanKhiCdEndMs - mSystem.currentTimeMillis();
             if (remMs > 0L)
             {
                 g.setColor(0x000000, 0.55f);
                 g.fillRect(bx, byTop, sz - 2, sz - 2);
-                mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 14, byTop + 8, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byTop + 8, mFont.CENTER);
             }
-            else mFont.tahoma_7_white.drawString(g, "TK", bx + 14, byTop + 19, mFont.CENTER);
 
+            // 2. Nut Ky nang Hanh Tinh (KHONG ghi chu HT cho gon dep)
             if (imgBtnPlanet != null) g.drawImage(imgBtnPlanet, bx - 1, byBot - 1, 0);
-            mFont.tahoma_7_white.drawString(g, "HT", bx + 14, byBot + 19, mFont.CENTER);
         }
 
         public static bool UpdateExtraSkillButtons()

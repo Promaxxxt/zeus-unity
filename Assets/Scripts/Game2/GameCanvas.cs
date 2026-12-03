@@ -1240,6 +1240,7 @@ namespace Game2
                     }
                     if (typeBg == 0)
                     {
+                        if (ZeusHudTheme.PaintPanoramicBg0(g)) return;
                         paintBackgroundtLayer(g, 4, 6, colorTop[3], colorBotton[3]);
                         paintBackgroundtLayer(g, 3, 4, -1, colorBotton[2]);
                         paintBackgroundtLayer(g, 2, 3, -1, colorBotton[1]);
