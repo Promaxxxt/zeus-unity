@@ -77,7 +77,7 @@ namespace Game1
                 Image auraImg = GetFrame("aura_" + tkId + "_" + frameIdx);
                 if (auraImg != null) g.drawImage(auraImg, c.cx, c.cy - 24, mGraphics.VCENTER | mGraphics.HCENTER);
                 double t = now * 0.0045;
-                int floatX = c.cx - c.cdir * 22;
+                int floatX = c.cx - c.cdir * 28;
                 int floatY = c.cy - 36 + (int)(System.Math.Sin(t) * 5.0);
                 DrawUiWeaponSpin(g, tkId, floatX, floatY);
             }

@@ -9,8 +9,8 @@ public class ZeusTexImporter : AssetPostprocessor
             TextureImporter ti = (TextureImporter)assetImporter;
             ti.isReadable = true;
             ti.mipmapEnabled = false;
+            ti.textureCompression = TextureImporterCompression.Compressed;
             ti.npotScale = TextureImporterNPOTScale.None;
-            ti.textureCompression = TextureImporterCompression.Uncompressed;
         }
     }
 }

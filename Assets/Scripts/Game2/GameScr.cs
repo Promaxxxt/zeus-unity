@@ -2264,9 +2264,9 @@ namespace Game2
                     xC = gW - 35;
                     yC = 5;
                 }
-                xF = gW - 55;
-                yF = yTouchBar + 35;
-                xTG = gW - 37;
+                xF = gW - 70;
+                yF = yTouchBar + 26;
+                xTG = gW - 52;
                 yTG = yTouchBar - 1;
                 if (GameCanvas.w >= 450)
                 {
@@ -2345,8 +2345,8 @@ namespace Game2
             }
             else
             {
-                xHP = GameCanvas.w - 45;
-                yHP = GameCanvas.h - 45;
+                xHP = GameCanvas.w - 62;
+                yHP = GameCanvas.h - 54;
             }
             setTouchBtn();
             for (int k = 0; k < xS.Length; k++)
@@ -6502,45 +6502,47 @@ namespace Game2
             else
             {
                 paintImageBar(g, true, Char.myCharz());
+                ZeusHudTheme.PaintPanelAvatar(g);
+                int focusCenterX = (ZeusHudTheme.Theme > 0) ? 57 : (imgScrW / 2);
                 if (Char.myCharz().isInEnterOfflinePoint() != null || Char.myCharz().isInEnterOnlinePoint() != null)
                 {
-                    mFont.tahoma_7_green2.drawString(g, mResources.enter, imgScrW / 2, 8 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                    mFont.tahoma_7_green2.drawString(g, mResources.enter, focusCenterX, 8 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                 }
                 else if (Char.myCharz().mobFocus != null)
                 {
                     if (Char.myCharz().mobFocus.getTemplate() != null)
                     {
-                        mFont.tahoma_7b_green2.drawString(g, Char.myCharz().mobFocus.getTemplate().name, imgScrW / 2, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                        mFont.tahoma_7b_green2.drawString(g, Char.myCharz().mobFocus.getTemplate().name, focusCenterX, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     }
                     if (Char.myCharz().mobFocus.templateId != 0)
                     {
-                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().mobFocus.hp) + string.Empty, imgScrW / 2, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().mobFocus.hp) + string.Empty, focusCenterX, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     }
                 }
                 else if (Char.myCharz().npcFocus != null)
                 {
-                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().npcFocus.template.name, imgScrW / 2, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().npcFocus.template.name, focusCenterX, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     if (Char.myCharz().npcFocus.template.npcTemplateId == 4)
                     {
-                        mFont.tahoma_7b_green2.drawString(g, gI().magicTree.currPeas + "/" + gI().magicTree.maxPeas, imgScrW / 2, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                        mFont.tahoma_7b_green2.drawString(g, gI().magicTree.currPeas + "/" + gI().magicTree.maxPeas, focusCenterX, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     }
                 }
                 else if (Char.myCharz().charFocus != null)
                 {
-                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().charFocus.cName, imgScrW / 2, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().charFocus.cName, focusCenterX, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     if (Char.myCharz().charFocus.cHP >= 10_000_000_000_000L)
                     {
-                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.NumberText(Char.myCharz().charFocus.cHP) + string.Empty, imgScrW / 2, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.NumberText(Char.myCharz().charFocus.cHP) + string.Empty, focusCenterX, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     }
                     else
                     {
-                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().charFocus.cHP) + string.Empty, imgScrW / 2, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                        mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().charFocus.cHP) + string.Empty, focusCenterX, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                     }
                 }
                 else
                 {
-                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().cName, imgScrW / 2, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
-                    mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().cPower) + string.Empty, imgScrW / 2, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                    mFont.tahoma_7b_green2.drawString(g, Char.myCharz().cName, focusCenterX, 9 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
+                    mFont.tahoma_7b_green2.drawString(g, NinjaUtil.getMoneys(Char.myCharz().cPower) + string.Empty, focusCenterX, 22 + mGraphics.addYWhenOpenKeyBoard, mFont.CENTER);
                 }
             }
             g.translate(-g.getTranslateX(), -g.getTranslateY());

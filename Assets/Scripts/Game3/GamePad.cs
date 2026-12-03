@@ -75,14 +75,14 @@ namespace Game3
 			{
 				xZone = 0;
 				wZone = GameCanvas.hw;
-				yZone = GameCanvas.h - 105;
+				yZone = GameCanvas.h - 115;
 				hZone = GameCanvas.h - 80;
 			}
 			else
 			{
 				xZone = 0;
-				wZone = 100;
-				yZone = GameCanvas.h - 105;
+				wZone = 128;
+				yZone = GameCanvas.h - 115;
 				hZone = GameCanvas.h;
 			}
 		}
@@ -204,14 +204,14 @@ namespace Game3
 				}
 				else
 				{
-					xM = (xC = 45);
+					xM = (xC = 64);
 					if (!isLargeGamePad)
 					{
 						yM = (yC = GameCanvas.h - 90);
 					}
 					else
 					{
-						yM = (yC = GameCanvas.h - 45);
+						yM = (yC = GameCanvas.h - 54);
 					}
 					if (isGamePad) { GameCanvas.isPointerJustRelease = false; GameCanvas.isPointerClick = false; } isGamePad = false;
 					resetHold();

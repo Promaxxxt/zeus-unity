@@ -148,7 +148,7 @@ public static class ZeusHudTheme
             imgBtnPlanet = LoadOr(dir + "btn_planet.png", GameScr.imgSkill);
         }
 
-        // ==================== BO CUC TOA DO DONG BO THEO 4 MAU ====================
+        // ==================== BO CUC TOA DO V6 (CAN DOI + TRANH NUT TAM GIAC & PET) ====================
         private static void GetCustomLayout(
             out int axL, out int ayL,
             out int axR, out int ayR,
@@ -166,7 +166,6 @@ public static class ZeusHudTheme
 
             if (Theme <= 0)
             {
-                // Mac dinh: giu nguyen toa do goc
                 axR = GameScr.xHP + 20 - refW - 5;
                 ayR = GameScr.yHP + 20 - 6 - (btH + 5) * 2;
                 axL = GameScr.xHP + 20 - refW - tsW - 15;
@@ -183,17 +182,20 @@ public static class ZeusHudTheme
                 return;
             }
 
+            // Tam Joystick moi: (64, GameCanvas.h - 54) -> de bam & keo
+            int joyX = 64;
+            int joyY = GameCanvas.h - 54;
+
             if (Theme == 1 || Theme == 2)
             {
-                // Hoang Kim Van Long & Thanh Long Ngoc:
-                // - Mui ten <- -> kep 2 ben Joystick goc duoi trai
-                // - Capsule / Bong tai / May do xep hang ngang ngay duoi thanh HP/KI
-                axL = 16; ayL = GameCanvas.h - 46;
-                axR = 92; ayR = GameCanvas.h - 46;
-                capX = 22; capY = 68;
-                btX  = 53; btY  = 68;
-                mdX  = 84; mdY  = 68;
-                // Tan sat & Khu gon ben canh Dau than & nut Danh
+                // Hoang Kim & Thanh Long:
+                // - Mui ten <- -> kep doi xung 2 ben tam Joystick (+-44px)
+                // - Capsule / Bong tai / May do dich phai tranh nut tam giac cam & icon de tu
+                axL = joyX - 44; ayL = joyY;
+                axR = joyX + 44; ayR = joyY;
+                capX = 52; capY = 68;
+                btX  = 83; btY  = 68;
+                mdX  = 114; mdY = 68;
                 tsX = GameScr.xHP - 34; tsY = GameScr.yHP - 2;
                 kvX = GameScr.xHP - 68; kvY = GameScr.yHP + 14;
                 return;
@@ -202,30 +204,40 @@ public static class ZeusHudTheme
             if (Theme == 3)
             {
                 // Loi Than Tim:
-                // - Mui ten <- -> nam ngay PHIA TREN Joystick
-                // - Capsule / Bong tai / May do hang ngang duoi HP/KI
-                // - Khu & Tan sat xep hang ngang phia tren cum Danh goc phai
-                axL = 32; ayL = GameCanvas.h - 92;
-                axR = 68; ayR = GameCanvas.h - 92;
-                capX = 22; capY = 68;
-                btX  = 53; btY  = 68;
-                mdX  = 84; mdY  = 68;
+                // - Mui ten <- -> can chinh giua phia tren tam Joystick (+-18px)
+                // - Capsule / Bong tai / May do dich phai tranh nut tam giac cam
+                axL = joyX - 18; ayL = joyY - 46;
+                axR = joyX + 18; ayR = joyY - 46;
+                capX = 52; capY = 68;
+                btX  = 83; btY  = 68;
+                mdX  = 114; mdY = 68;
                 kvX = GameScr.xHP - 70; kvY = GameScr.yHP - 44;
                 tsX = GameScr.xHP - 36; tsY = GameScr.yHP - 44;
                 return;
             }
 
             // Theme 4: Capsule Sci-Fi:
-            // - Capsule / Bong tai / May do xep DOC thanh cot mep trai
-            // - Mui ten <- -> nam ngay PHIA TREN Joystick cyber
-            // - Tan sat & Khu xep chong sat cum Danh cyber goc phai
-            axL = 32; ayL = GameCanvas.h - 92;
-            axR = 68; ayR = GameCanvas.h - 92;
-            capX = 22; capY = 108;
-            btX  = 22; btY  = 138;
-            mdX  = 22; mdY  = 168;
+            // - Cot doc Capsule / Bong tai / May do ha duoi dong ho, khong de chu
+            // - Mui ten <- -> can chinh giua phia tren tam Joystick (+-18px)
+            axL = joyX - 18; ayL = joyY - 46;
+            axR = joyX + 18; ayR = joyY - 46;
+            capX = 24; capY = 122;
+            btX  = 24; btY  = 152;
+            mdX  = 24; mdY  = 182;
             tsX = GameScr.xHP - 44; tsY = GameScr.yHP - 10;
             kvX = GameScr.xHP - 44; kvY = GameScr.yHP + 22;
+        }
+
+        // Ve Avatar dau nhan vat that vao o tron ben trai khung HP/KI
+        public static void PaintPanelAvatar(mGraphics g)
+        {
+            EnsureLoaded();
+            if (Theme <= 0) return;
+            Char me = Char.myCharz();
+            if (me != null)
+            {
+                me.paintHeadWithXY(g, 17, 25, 0);
+            }
         }
 
         public static void PaintCustomHudButtons(mGraphics g)
@@ -251,7 +263,7 @@ public static class ZeusHudTheme
             g.drawImage((!Pk9rPickMob.IsTanSat) ? GameScr.imgTanSat : GameScr.imgTanSat2, tsX, tsY, mGraphics.HCENTER | mGraphics.VCENTER);
             g.drawImage((mScreen.keyTouch != 104) ? GameScr.imgKhuVuc : GameScr.imgKhuVuc2, kvX, kvY, mGraphics.HCENTER | mGraphics.VCENTER);
             int numOffY = (Theme == 1 || Theme == 3) ? 4 : 0;
-            int numOffX = (Theme == 2 || Theme == 4) ? 7 : 0;
+            int numOffX = (Theme == 2 || Theme == 4) ? 8 : 0;
             mFont.tahoma_7b_white.drawString(g, "" + TileMap.zoneID, kvX + numOffX, kvY - 3 + numOffY, mFont.CENTER);
 
             // Capsule / Bong tai / May do
@@ -381,7 +393,7 @@ public static class ZeusHudTheme
             mFont.tahoma_7b_white.drawString(g, label, x + w / 2, y + 4, mFont.CENTER);
         }
 
-        // Ve nen toan canh Tien Hiep BG0 phu kin 100% man hinh, khong lo duong ghep ngang
+        // Ve nen toan canh Tien Hiep BG0 phu kin 100% man hinh (moi ty le dien thoai)
         public static bool PaintPanoramicBg0(mGraphics g)
         {
             if (!triedPano)
