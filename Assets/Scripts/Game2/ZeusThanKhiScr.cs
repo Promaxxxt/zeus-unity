@@ -68,7 +68,9 @@ namespace Game2
                     int gen = msg.reader().readByte();
                     int tx = msg.reader().readShort();
                     int ty = msg.reader().readShort();
-                    ZeusThanKhiVfx.SpawnPlanetVfx(oid, gen, tx, ty);
+                    int tkId = 0;
+                    try { if (msg.reader().available() >= 2) tkId = msg.reader().readShort(); } catch (Exception) { }
+                    ZeusThanKhiVfx.SpawnPlanetVfx(oid, gen, tx, ty, tkId);
                     return;
                 }
                 if (sub == 9 || sub == 10 || sub == 11)
@@ -77,8 +79,10 @@ namespace Game2
                     int[] xs = new int[cnt];
                     int[] ys = new int[cnt];
                     for (int k = 0; k < cnt; k++) { xs[k] = msg.reader().readShort(); ys[k] = msg.reader().readShort(); }
+                    int tkId = 0;
+                    try { if (msg.reader().available() >= 2) tkId = msg.reader().readShort(); } catch (Exception) { }
                     int sGen = (sub == 9) ? 0 : ((sub == 11) ? 1 : 2);
-                    ZeusThanKhiVfx.SpawnPlanetStrikes(sGen, xs, ys);
+                    ZeusThanKhiVfx.SpawnPlanetStrikes(sGen, xs, ys, tkId);
                     return;
                 }
                 if (sub == 3)
