@@ -5811,33 +5811,7 @@ namespace Game2
 
             if (phimHoTro == 0 && !GameCanvas.panel.isShow)
             {
-                //vẽ nút next
-                g.drawImage((mScreen.keyTouch != 100) ? imgnextphai : imgnextphai2, xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - 5, yHP + 20 - 6 - (imgbongtai.getHeight() + 5) * 2
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-                g.drawImage((mScreen.keyTouch != 101) ? imgnexttrai : imgnexttrai2, xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - imgTanSat.getWidth() - 15, yHP + 20 - 6 - (imgbongtai.getHeight() + 5) * 2
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-
-                g.drawImage((!Pk9rPickMob.IsTanSat) ? imgTanSat : imgTanSat2, xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - 5, yHP + 20 - 6
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-
-                g.drawImage((mScreen.keyTouch != 104) ? imgKhuVuc : imgKhuVuc2, xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - imgTanSat.getWidth() - 15, yHP + 20 - 6
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-                mFont.tahoma_7b_white.drawString(g, "" + TileMap.zoneID, xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - imgTanSat.getWidth() - 15, yHP + 20 - 7
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-
-                int x = 30;
-                int y = 2 * (GameCanvas.h / 3);
-                int w_h_nut = imgcapsule.getWidth();
-
-                //vẽ nút
-                g.drawImage((mScreen.keyTouch != 102) ? imgcapsule : imgcapsule2, x, y
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-                g.drawImage((mScreen.keyTouch != 103) ? imgbongtai : imgbongtai2, x + 3 + w_h_nut, y
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
-
-                //vẽ máy dò
-                g.drawImage((mScreen.keyTouch != 105) ? imgMayDo : imgMayDo2, x + (3 + w_h_nut) * 2, y
-                    , mGraphics.HCENTER | mGraphics.VCENTER);
+                ZeusHudTheme.PaintCustomHudButtons(g);
             }
             if (GameScr.logoview1 == 1)
             {
@@ -7888,99 +7862,7 @@ namespace Game2
         {
             if (phimHoTro == 0 && !GameCanvas.panel.isShow)
             {
-                if (GameCanvas.isPointerHoldIn(xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - 5 - imgnextphai.getWidth() / 2
-                    , yHP + 20 - 6 - (imgbongtai.getHeight() + 5) * 2 - imgnextphai.getWidth() / 2
-                    , imgnextphai.getWidth(), imgnextphai.getHeight()))
-                {
-                    mScreen.keyTouch = 100;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        LoadMapNhanh.LoadMap(2);
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-                if (GameCanvas.isPointerHoldIn(xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - imgTanSat.getWidth() - 15 - imgnexttrai.getWidth() / 2
-                    , yHP + 20 - 6 - (imgbongtai.getHeight() + 5) * 2 - imgnexttrai.getWidth() / 2
-                    , imgnexttrai.getWidth(), imgnexttrai.getHeight()))
-                {
-                    mScreen.keyTouch = 101;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        LoadMapNhanh.LoadMap(0);
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-
-                if (GameCanvas.isPointerHoldIn(xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - 5 - imgTanSat.getWidth() / 2
-                    , yHP + 20 - 6 - imgTanSat.getWidth() / 2
-                    , imgTanSat.getWidth(), imgTanSat.getHeight()))
-                {
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        Pk9rPickMob.IsTanSat = !Pk9rPickMob.IsTanSat;
-                        GameScr.info1.addInfo("Tự động đánh quái: " + (Pk9rPickMob.IsTanSat ? "Bật" : "Tắt"), 0);
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-                if (GameCanvas.isPointerHoldIn(xHP + 20 - (isAnalog == 1 ? imgHP3.getWidth() : imgFire0.getWidth()) - imgKhuVuc.getWidth() - 15 - imgKhuVuc.getWidth() / 2
-                    , yHP + 20 - 6 - imgKhuVuc.getWidth() / 2
-                    , imgKhuVuc.getWidth(), imgKhuVuc.getHeight()))
-                {
-                    mScreen.keyTouch = 104;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        Service.gI().openUIZone();
-                        GameCanvas.panel.setTypeZone();
-                        GameCanvas.panel.show();
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-
-                int x = 30;
-                int y = 2 * (GameCanvas.h / 3);
-                int w_h_nut = imgcapsule.getWidth();
-
-                if (GameCanvas.isPointerHoldIn(x - w_h_nut / 2, y - w_h_nut / 2, w_h_nut, w_h_nut))
-                {
-                    mScreen.keyTouch = 102;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        VuDang.Capsule();
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-                if (GameCanvas.isPointerHoldIn(x + 3 + w_h_nut - w_h_nut / 2, y - w_h_nut / 2, w_h_nut, w_h_nut))
-                {
-                    mScreen.keyTouch = 103;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        GameScr.xbongtai();
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
-                if (GameCanvas.isPointerHoldIn(x + (3 + w_h_nut) * 2 - w_h_nut / 2, y - w_h_nut / 2, w_h_nut, w_h_nut))
-                {
-                    mScreen.keyTouch = 105;
-                    GameCanvas.isPointerJustDown = false;
-                    isPointerDowning = false;
-                    if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-                    {
-                        GameScr.MayDo();
-                        GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
-                    }
-                }
+                if (ZeusHudTheme.UpdateCustomHudButtons()) isPointerDowning = false;
             }
             if (isAnalog == 0 || Char.myCharz().statusMe == 14)
             {

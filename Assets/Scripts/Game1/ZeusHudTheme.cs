@@ -7,17 +7,30 @@ namespace Game1
         public static int Theme = -1;
         public static long thanKhiCdEndMs = 0L;
 
-        private static readonly string[] THEME_NAMES = { "Mặc định", "Huyền Ngọc", "Hỏa Long", "Thanh Long Ngọc", "Lôi Thần Tím", "Capsule Sci-Fi" };
-        private static readonly string[] THEME_DIRS  = { "", "/HudTheme/jade/", "/HudTheme/flame/", "/HudTheme/thanhlong/", "/HudTheme/loithan/", "/HudTheme/capsule/" };
-        private static readonly int[] PILL_BG  = { 0x1E3A5F, 0x0C3230, 0x36100C, 0x0E5030, 0x381670, 0x18304C };
-        private static readonly int[] PILL_RIM = { 0xFACC15, 0xE4C676, 0xFFAF2D, 0xE8DAA5, 0xFFB62A, 0x00E4FF };
+        // 5 bo giao dien (1..4 khop dung hinh dang + bo cuc 4 mau)
+        private static readonly string[] THEME_NAMES = {
+            "Mặc định",
+            "Hoàng Kim Vân Long",
+            "Thanh Long Ngọc",
+            "Lôi Thần Tím",
+            "Capsule Sci-Fi"
+        };
+        private static readonly string[] THEME_DIRS = {
+            "",
+            "/HudTheme/hoangkim/",
+            "/HudTheme/thanhlong/",
+            "/HudTheme/loithan/",
+            "/HudTheme/capsule/"
+        };
+        private static readonly int[] PILL_BG  = { 0x1E3A5F, 0x163456, 0x125E34, 0x421680, 0x122E4E };
+        private static readonly int[] PILL_RIM = { 0xFACC15, 0xF2C14E, 0xD8E2A8, 0xFFB62A, 0x00E4FF };
 
         private static bool savedOrig = false;
         private static Image oSkill, oSkill2, oFire0, oFire1, oAnalog1, oAnalog2, oPanel, oModMenu;
         private static Image oNextL, oNextL2, oNextR, oNextR2, oFocus, oFocus2;
         private static Image oChat, oChat2, oTanSat, oTanSat2, oKhu, oKhu2;
         private static Image oCap, oCap2, oBt, oBt2, oMd, oMd2, oPea0, oPea1, oPea2, oPea3;
-        private static Image imgBtnTK, imgBtnPlanet, imgPanoBg0;
+        private static Image imgBtnTK, imgBtnPlanet, imgPillBg, imgPillHl, imgDockUtils, imgPanoBg0;
         private static bool triedPano = false;
 
         public static void EnsureLoaded()
@@ -25,7 +38,7 @@ namespace Game1
             if (Theme < 0)
             {
                 int saved = Rms.loadRMSInt("zeus_hud_theme");
-                Theme = (saved >= 0 && saved < THEME_NAMES.Length) ? saved : 3;
+                Theme = (saved >= 0 && saved < THEME_NAMES.Length) ? saved : 1;
                 ApplyTheme();
             }
         }
@@ -39,7 +52,7 @@ namespace Game1
             Rms.saveRMSInt("zeus_hud_theme", Theme);
             ApplyTheme();
             SoundMn.gI().getStrOption();
-            GameScr.info1.addInfo("Đã đổi giao diện nút: " + GetThemeName(), 0);
+            GameScr.info1.addInfo("Đã đổi giao diện: " + GetThemeName(), 0);
         }
 
         public static void SetThanKhiCooldownSec(int sec)
@@ -90,8 +103,9 @@ namespace Game1
                 GameScr.imgbongtai = oBt; GameScr.imgbongtai2 = oBt2;
                 GameScr.imgMayDo = oMd; GameScr.imgMayDo2 = oMd2;
                 GameScr.imgHP1 = oPea0; GameScr.imgHP2 = oPea1; GameScr.imgHP3 = oPea2; GameScr.imgHP4 = oPea3;
-                imgBtnTK = LoadOr("/HudTheme/thanhlong/btn_thankhi.png", oSkill2);
-                imgBtnPlanet = LoadOr("/HudTheme/thanhlong/btn_planet.png", oSkill);
+                imgPillBg = null; imgPillHl = null; imgDockUtils = null;
+                imgBtnTK = LoadOr("/HudTheme/hoangkim/btn_thankhi.png", oSkill2);
+                imgBtnPlanet = LoadOr("/HudTheme/hoangkim/btn_planet.png", oSkill);
                 return;
             }
 
@@ -126,14 +140,234 @@ namespace Game1
             GameScr.imgHP2 = LoadOr(dir + "pea1.png", oPea1);
             GameScr.imgHP3 = LoadOr(dir + "pea0.png", oPea2);
             GameScr.imgHP4 = LoadOr(dir + "pea1.png", oPea3);
+            imgPillBg = GameCanvas.loadImage(dir + "pill_bg.png");
+            imgPillHl = GameCanvas.loadImage(dir + "pill_hl.png");
+            imgDockUtils = GameCanvas.loadImage(dir + "dock_utils.png");
             imgBtnTK = LoadOr(dir + "btn_thankhi.png", GameScr.imgSkill2);
             imgBtnPlanet = LoadOr(dir + "btn_planet.png", GameScr.imgSkill);
         }
 
-        // Ve nut KHU / MIC / LOA goc tren phai dong bo theo 5 bo giao dien
+        // ==================== BO CUC TOA DO DONG BO THEO 4 MAU ====================
+        private static void GetCustomLayout(
+            out int axL, out int ayL,
+            out int axR, out int ayR,
+            out int tsX, out int tsY,
+            out int kvX, out int kvY,
+            out int capX, out int capY,
+            out int btX, out int btY,
+            out int mdX, out int mdY)
+        {
+            EnsureLoaded();
+            int refW = (GameScr.isAnalog == 1 && GameScr.imgHP3 != null) ? GameScr.imgHP3.getWidth() : (GameScr.imgFire0 != null ? GameScr.imgFire0.getWidth() : 52);
+            int tsW = (GameScr.imgTanSat != null) ? GameScr.imgTanSat.getWidth() : 30;
+            int btH = (GameScr.imgbongtai != null) ? GameScr.imgbongtai.getHeight() : 28;
+            int capW = (GameScr.imgcapsule != null) ? GameScr.imgcapsule.getWidth() : 28;
+
+            if (Theme <= 0)
+            {
+                // Mac dinh: giu nguyen toa do goc
+                axR = GameScr.xHP + 20 - refW - 5;
+                ayR = GameScr.yHP + 20 - 6 - (btH + 5) * 2;
+                axL = GameScr.xHP + 20 - refW - tsW - 15;
+                ayL = ayR;
+                tsX = GameScr.xHP + 20 - refW - 5;
+                tsY = GameScr.yHP + 20 - 6;
+                kvX = GameScr.xHP + 20 - refW - tsW - 15;
+                kvY = tsY;
+                int ux = 30;
+                int uy = 2 * (GameCanvas.h / 3);
+                capX = ux; capY = uy;
+                btX = ux + 3 + capW; btY = uy;
+                mdX = ux + (3 + capW) * 2; mdY = uy;
+                return;
+            }
+
+            if (Theme == 1 || Theme == 2)
+            {
+                // Hoang Kim Van Long & Thanh Long Ngoc:
+                // - Mui ten <- -> kep 2 ben Joystick goc duoi trai
+                // - Capsule / Bong tai / May do xep hang ngang ngay duoi thanh HP/KI
+                axL = 16; ayL = GameCanvas.h - 46;
+                axR = 92; ayR = GameCanvas.h - 46;
+                capX = 22; capY = 68;
+                btX  = 53; btY  = 68;
+                mdX  = 84; mdY  = 68;
+                // Tan sat & Khu gon ben canh Dau than & nut Danh
+                tsX = GameScr.xHP - 34; tsY = GameScr.yHP - 2;
+                kvX = GameScr.xHP - 68; kvY = GameScr.yHP + 14;
+                return;
+            }
+
+            if (Theme == 3)
+            {
+                // Loi Than Tim:
+                // - Mui ten <- -> nam ngay PHIA TREN Joystick
+                // - Capsule / Bong tai / May do hang ngang duoi HP/KI
+                // - Khu & Tan sat xep hang ngang phia tren cum Danh goc phai
+                axL = 32; ayL = GameCanvas.h - 92;
+                axR = 68; ayR = GameCanvas.h - 92;
+                capX = 22; capY = 68;
+                btX  = 53; btY  = 68;
+                mdX  = 84; mdY  = 68;
+                kvX = GameScr.xHP - 70; kvY = GameScr.yHP - 44;
+                tsX = GameScr.xHP - 36; tsY = GameScr.yHP - 44;
+                return;
+            }
+
+            // Theme 4: Capsule Sci-Fi:
+            // - Capsule / Bong tai / May do xep DOC thanh cot mep trai
+            // - Mui ten <- -> nam ngay PHIA TREN Joystick cyber
+            // - Tan sat & Khu xep chong sat cum Danh cyber goc phai
+            axL = 32; ayL = GameCanvas.h - 92;
+            axR = 68; ayR = GameCanvas.h - 92;
+            capX = 22; capY = 108;
+            btX  = 22; btY  = 138;
+            mdX  = 22; mdY  = 168;
+            tsX = GameScr.xHP - 44; tsY = GameScr.yHP - 10;
+            kvX = GameScr.xHP - 44; kvY = GameScr.yHP + 22;
+        }
+
+        public static void PaintCustomHudButtons(mGraphics g)
+        {
+            EnsureLoaded();
+            int axL, ayL, axR, ayR, tsX, tsY, kvX, kvY, capX, capY, btX, btY, mdX, mdY;
+            GetCustomLayout(out axL, out ayL, out axR, out ayR, out tsX, out tsY, out kvX, out kvY, out capX, out capY, out btX, out btY, out mdX, out mdY);
+
+            // Ve khung dock sau Capsule / Bong tai / May do (Hoang Kim, Thanh Long, Capsule Sci-Fi)
+            if (imgDockUtils != null && Theme > 0)
+            {
+                if (Theme == 4)
+                    g.drawImage(imgDockUtils, capX, btY, mGraphics.HCENTER | mGraphics.VCENTER);
+                else
+                    g.drawImage(imgDockUtils, btX, btY, mGraphics.HCENTER | mGraphics.VCENTER);
+            }
+
+            // Mui ten next map phai / trai
+            g.drawImage((mScreen.keyTouch != 100) ? GameScr.imgnextphai : GameScr.imgnextphai2, axR, ayR, mGraphics.HCENTER | mGraphics.VCENTER);
+            g.drawImage((mScreen.keyTouch != 101) ? GameScr.imgnexttrai : GameScr.imgnexttrai2, axL, ayL, mGraphics.HCENTER | mGraphics.VCENTER);
+
+            // Tan sat & Khu vuc
+            g.drawImage((!Pk9rPickMob.IsTanSat) ? GameScr.imgTanSat : GameScr.imgTanSat2, tsX, tsY, mGraphics.HCENTER | mGraphics.VCENTER);
+            g.drawImage((mScreen.keyTouch != 104) ? GameScr.imgKhuVuc : GameScr.imgKhuVuc2, kvX, kvY, mGraphics.HCENTER | mGraphics.VCENTER);
+            int numOffY = (Theme == 1 || Theme == 3) ? 4 : 0;
+            int numOffX = (Theme == 2 || Theme == 4) ? 7 : 0;
+            mFont.tahoma_7b_white.drawString(g, "" + TileMap.zoneID, kvX + numOffX, kvY - 3 + numOffY, mFont.CENTER);
+
+            // Capsule / Bong tai / May do
+            g.drawImage((mScreen.keyTouch != 102) ? GameScr.imgcapsule : GameScr.imgcapsule2, capX, capY, mGraphics.HCENTER | mGraphics.VCENTER);
+            g.drawImage((mScreen.keyTouch != 103) ? GameScr.imgbongtai : GameScr.imgbongtai2, btX, btY, mGraphics.HCENTER | mGraphics.VCENTER);
+            g.drawImage((mScreen.keyTouch != 105) ? GameScr.imgMayDo : GameScr.imgMayDo2, mdX, mdY, mGraphics.HCENTER | mGraphics.VCENTER);
+        }
+
+        public static bool UpdateCustomHudButtons()
+        {
+            EnsureLoaded();
+            int axL, ayL, axR, ayR, tsX, tsY, kvX, kvY, capX, capY, btX, btY, mdX, mdY;
+            GetCustomLayout(out axL, out ayL, out axR, out ayR, out tsX, out tsY, out kvX, out kvY, out capX, out capY, out btX, out btY, out mdX, out mdY);
+            bool hit = false;
+
+            int rw = GameScr.imgnextphai.getWidth(), rh = GameScr.imgnextphai.getHeight();
+            if (GameCanvas.isPointerHoldIn(axR - rw / 2, ayR - rh / 2, rw, rh))
+            {
+                mScreen.keyTouch = 100;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    LoadMapNhanh.LoadMap(2);
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+
+            int lw = GameScr.imgnexttrai.getWidth(), lh = GameScr.imgnexttrai.getHeight();
+            if (GameCanvas.isPointerHoldIn(axL - lw / 2, ayL - lh / 2, lw, lh))
+            {
+                mScreen.keyTouch = 101;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    LoadMapNhanh.LoadMap(0);
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+
+            int tsw = GameScr.imgTanSat.getWidth(), tsh = GameScr.imgTanSat.getHeight();
+            if (GameCanvas.isPointerHoldIn(tsX - tsw / 2, tsY - tsh / 2, tsw, tsh))
+            {
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    Pk9rPickMob.IsTanSat = !Pk9rPickMob.IsTanSat;
+                    GameScr.info1.addInfo("Tự động đánh quái: " + (Pk9rPickMob.IsTanSat ? "Bật" : "Tắt"), 0);
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+
+            int kvw = GameScr.imgKhuVuc.getWidth(), kvh = GameScr.imgKhuVuc.getHeight();
+            if (GameCanvas.isPointerHoldIn(kvX - kvw / 2, kvY - kvh / 2, kvw, kvh))
+            {
+                mScreen.keyTouch = 104;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    Service.gI().openUIZone();
+                    GameCanvas.panel.setTypeZone();
+                    GameCanvas.panel.show();
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+
+            int uw = GameScr.imgcapsule.getWidth(), uh = GameScr.imgcapsule.getHeight();
+            if (GameCanvas.isPointerHoldIn(capX - uw / 2, capY - uh / 2, uw, uh))
+            {
+                mScreen.keyTouch = 102;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    VuDang.Capsule();
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+            if (GameCanvas.isPointerHoldIn(btX - uw / 2, btY - uh / 2, uw, uh))
+            {
+                mScreen.keyTouch = 103;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    GameScr.xbongtai();
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+            if (GameCanvas.isPointerHoldIn(mdX - uw / 2, mdY - uh / 2, uw, uh))
+            {
+                mScreen.keyTouch = 105;
+                GameCanvas.isPointerJustDown = false;
+                hit = true;
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                {
+                    GameScr.MayDo();
+                    GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
+                }
+            }
+            return hit;
+        }
+
+        // Ve nut KHU / MIC / LOA goc tren phai bang hinh dieu khac tu 4 mau
         public static void DrawTopPill(mGraphics g, int x, int y, int w, int h, string label, bool highlight)
         {
             EnsureLoaded();
+            Image pill = highlight ? imgPillHl : imgPillBg;
+            if (pill != null && Theme > 0)
+            {
+                g.drawImage(pill, x, y, 0);
+                mFont.tahoma_7b_white.drawString(g, label, x + w / 2, y + 4, mFont.CENTER);
+                return;
+            }
             int t = (Theme >= 0 && Theme < PILL_BG.Length) ? Theme : 0;
             int bg = highlight ? 0xB91C1C : PILL_BG[t];
             int rim = PILL_RIM[t];
@@ -158,7 +392,6 @@ namespace Game1
             int pw = imgPanoBg0.getWidth();
             int ph = imgPanoBg0.getHeight();
             if (pw <= 0 || ph <= 0) return false;
-            // To mau troi tren cung de phong man hinh cao bat thuong
             g.setColor(0x7CC3C6);
             g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
             int offX = -((GameScr.cmx / 6) % pw);
