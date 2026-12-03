@@ -139,6 +139,7 @@ namespace Game1
 
 		public void paint(mGraphics g)
 		{
+			if (TileMap.mapID == 6) return;
 			if (Char.isLoadingMap || (idImage == 279 && GameScr.gI().tMabuEff >= 110))
 			{
 				return;

@@ -312,8 +312,17 @@ public static class ZeusHudTheme
                 hit = true;
                 if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
                 {
-                    Pk9rPickMob.IsTanSat = !Pk9rPickMob.IsTanSat;
-                    GameScr.info1.addInfo("Tự động đánh quái: " + (Pk9rPickMob.IsTanSat ? "Bật" : "Tắt"), 0);
+                    if (Pk9rPickMob.IsTanSat)
+                    {
+                        Pk9rPickMob.IsTanSat = false;
+                        Pk9rPickMob.TypeMobsTanSat.Clear();
+                        Pk9rPickMob.IdMobsTanSat.Clear();
+                        GameScr.info1.addInfo("Tự động đánh quái: Tắt", 0);
+                    }
+                    else
+                    {
+                        OpenTanSatMenu();
+                    }
                     GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
                 }
             }
@@ -488,6 +497,63 @@ public static class ZeusHudTheme
                 }
             }
             return false;
+        }
+
+        private class TanSatMenuHandler : IActionListener
+        {
+            public static readonly TanSatMenuHandler gI = new TanSatMenuHandler();
+            public void perform(int idAction, object p)
+            {
+                if (idAction == 9001)
+                {
+                    // Tan sat tat ca quai trong map
+                    Pk9rPickMob.TypeMobsTanSat.Clear();
+                    Pk9rPickMob.IdMobsTanSat.Clear();
+                    Pk9rPickMob.IsTanSat = true;
+                    GameScr.info1.addInfo("Tàn sát: Tất cả quái trong map", 0);
+                }
+                else if (idAction == 9002)
+                {
+                    // Mo danh sach quai dang co trong map de chon 1 loai
+                    MyVector v = new MyVector();
+                    System.Collections.Generic.List<int> seen = new System.Collections.Generic.List<int>();
+                    for (int i = 0; i < GameScr.vMob.size(); i++)
+                    {
+                        Mob m = (Mob)GameScr.vMob.elementAt(i);
+                        if (m == null || m.templateId <= 0) continue;
+                        if (seen.Contains(m.templateId)) continue;
+                        seen.Add(m.templateId);
+                        string mName = (m.getTemplate() != null && !string.IsNullOrEmpty(m.getTemplate().name))
+                            ? m.getTemplate().name
+                            : ("Quái #" + m.templateId);
+                        v.addElement(new Command(mName, gI, 9100 + m.templateId, mName));
+                    }
+                    if (v.size() == 0)
+                    {
+                        GameScr.info1.addInfo("Map này hiện không có quái để chọn!", 0);
+                        return;
+                    }
+                    GameCanvas.menu.startAt(v, 3);
+                }
+                else if (idAction >= 9100 && idAction < 9900)
+                {
+                    int tid = idAction - 9100;
+                    string mName = (p is string) ? (string)p : ("Quái #" + tid);
+                    Pk9rPickMob.IdMobsTanSat.Clear();
+                    Pk9rPickMob.TypeMobsTanSat.Clear();
+                    Pk9rPickMob.TypeMobsTanSat.Add(tid);
+                    Pk9rPickMob.IsTanSat = true;
+                    GameScr.info1.addInfo("Tàn sát 1 loại: " + mName, 0);
+                }
+            }
+        }
+
+        public static void OpenTanSatMenu()
+        {
+            MyVector v = new MyVector();
+            v.addElement(new Command("Tàn sát\ntất cả", TanSatMenuHandler.gI, 9001, null));
+            v.addElement(new Command("Tàn sát\n1 loại quái", TanSatMenuHandler.gI, 9002, null));
+            GameCanvas.menu.startAt(v, 3);
         }
     }
 }
