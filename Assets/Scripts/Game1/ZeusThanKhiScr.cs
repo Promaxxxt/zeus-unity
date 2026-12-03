@@ -71,13 +71,14 @@ namespace Game1
                     ZeusThanKhiVfx.SpawnPlanetVfx(oid, gen, tx, ty);
                     return;
                 }
-                if (sub == 9 || sub == 10)
+                if (sub == 9 || sub == 10 || sub == 11)
                 {
                     int cnt = msg.reader().readByte();
                     int[] xs = new int[cnt];
                     int[] ys = new int[cnt];
                     for (int k = 0; k < cnt; k++) { xs[k] = msg.reader().readShort(); ys[k] = msg.reader().readShort(); }
-                    ZeusThanKhiVfx.SpawnPlanetStrikes(sub == 9 ? 0 : 2, xs, ys);
+                    int sGen = (sub == 9) ? 0 : ((sub == 11) ? 1 : 2);
+                    ZeusThanKhiVfx.SpawnPlanetStrikes(sGen, xs, ys);
                     return;
                 }
                 if (sub == 3)
