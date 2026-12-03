@@ -7,6 +7,7 @@ public static class ZeusHudTheme
     {
         public static int Theme = -1;
         public static long thanKhiCdEndMs = 0L;
+        public static long planetCdEndMs = 0L;
 
         // 5 bo giao dien (1..4 khop dung hinh dang + bo cuc 4 mau)
         private static readonly string[] THEME_NAMES = {
@@ -59,6 +60,11 @@ public static class ZeusHudTheme
         public static void SetThanKhiCooldownSec(int sec)
         {
             thanKhiCdEndMs = (sec <= 0) ? 0L : (mSystem.currentTimeMillis() + (long)sec * 1000L);
+        }
+
+        public static void SetPlanetCooldownSec(int sec)
+        {
+            planetCdEndMs = (sec <= 0) ? 0L : (mSystem.currentTimeMillis() + (long)sec * 1000L);
         }
 
         private static Image LoadOr(string path, Image fallback)
@@ -473,6 +479,15 @@ public static class ZeusHudTheme
 
             // 2. Nut Ky nang Hanh Tinh (KHONG ghi chu HT cho gon dep)
             if (imgBtnPlanet != null) g.drawImage(imgBtnPlanet, bx - 1, byBot - 1, 0);
+            int pGen = (me != null && me.cgender >= 0 && me.cgender <= 2) ? me.cgender : 0;
+            ZeusThanKhiVfx.DrawPlanetIcon(g, pGen, bx + 13, byBot + 13);
+            long pRemMs = planetCdEndMs - mSystem.currentTimeMillis();
+            if (pRemMs > 0L)
+            {
+                g.setColor(0x000000, 0.55f);
+                g.fillRect(bx, byBot, sz - 2, sz - 2);
+                mFont.tahoma_7b_yellow.drawString(g, "" + ((pRemMs + 999L) / 1000L), bx + 13, byBot + 8, mFont.CENTER);
+            }
         }
 
         public static bool UpdateExtraSkillButtons()
@@ -492,7 +507,7 @@ public static class ZeusHudTheme
                 if (GameCanvas.isPointerHoldIn(bx - 2, byBot - 2, sz + 4, sz + 4))
                 {
                     GameCanvas.clearAllPointerEvent();
-                    GameScr.info1.addInfo("Kỹ Năng Hành Tinh (3 hành tinh) sẽ mở ở bản cập nhật tới!", 0);
+                    ZeusThanKhiScr.sendAction(6, 0);
                     return true;
                 }
             }

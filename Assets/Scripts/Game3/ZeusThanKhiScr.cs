@@ -61,6 +61,25 @@ namespace Game3
                     return;
                 }
                 if (sub == 5) { ZeusHudTheme.SetThanKhiCooldownSec(msg.reader().readInt()); return; }
+                if (sub == 7) { ZeusHudTheme.SetPlanetCooldownSec(msg.reader().readInt()); return; }
+                if (sub == 8)
+                {
+                    int oid = msg.reader().readInt();
+                    int gen = msg.reader().readByte();
+                    int tx = msg.reader().readShort();
+                    int ty = msg.reader().readShort();
+                    ZeusThanKhiVfx.SpawnPlanetVfx(oid, gen, tx, ty);
+                    return;
+                }
+                if (sub == 9 || sub == 10)
+                {
+                    int cnt = msg.reader().readByte();
+                    int[] xs = new int[cnt];
+                    int[] ys = new int[cnt];
+                    for (int k = 0; k < cnt; k++) { xs[k] = msg.reader().readShort(); ys[k] = msg.reader().readShort(); }
+                    ZeusThanKhiVfx.SpawnPlanetStrikes(sub == 9 ? 0 : 2, xs, ys);
+                    return;
+                }
                 if (sub == 3)
                 {
                     int cid = msg.reader().readInt();

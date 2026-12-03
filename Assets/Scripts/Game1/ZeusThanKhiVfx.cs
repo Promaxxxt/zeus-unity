@@ -19,6 +19,12 @@ namespace Game1
         private static readonly Dictionary<int, long> shieldUntil = new Dictionary<int, long>();
         private static readonly Dictionary<int, long> castStartMs = new Dictionary<int, long>();
         private static readonly Dictionary<string, Image> frameCache = new Dictionary<string, Image>();
+        private class PlanetTornado { public int startX, y, dir, speed; public long startMs, durMs; }
+        private static readonly List<ActiveVfx> planetEffects = new List<ActiveVfx>();
+        private static readonly List<ActiveVfx> planetStrikes = new List<ActiveVfx>();
+        private static readonly List<PlanetTornado> namekTornadoes = new List<PlanetTornado>();
+        private static readonly Dictionary<int, long> planetAuraUntil = new Dictionary<int, long>();
+        private static readonly Dictionary<int, int> planetAuraGender = new Dictionary<int, int>();
 
         private static Image GetFrame(string key)
         {
@@ -33,6 +39,46 @@ namespace Game1
         {
             if (tkId >= 2103 && tkId <= 2107) playerThanKhi[charId] = tkId;
             else playerThanKhi.Remove(charId);
+        }
+
+        public static void DrawPlanetIcon(mGraphics g, int gender, int cx, int cy)
+        {
+            if (gender < 0 || gender > 2) gender = 0;
+            Image ic = GetFrame("planet_icon_" + gender);
+            if (ic != null) g.drawImage(ic, cx, cy, mGraphics.VCENTER | mGraphics.HCENTER);
+        }
+
+        public static void SpawnPlanetVfx(int ownerId, int gender, int tx, int ty)
+        {
+            if (gender < 0 || gender > 2) gender = 0;
+            long now = mSystem.currentTimeMillis();
+            long dur = (gender == 1) ? 1600L : 1900L;
+            planetEffects.Add(new ActiveVfx { ownerId = ownerId, tkId = gender, tx = tx, ty = ty, startMs = now, durationMs = dur });
+            if (planetEffects.Count > 16) planetEffects.RemoveAt(0);
+            long auraDur = (gender == 0) ? 6000L : ((gender == 1) ? 8000L : 10000L);
+            planetAuraUntil[ownerId] = now + auraDur;
+            planetAuraGender[ownerId] = gender;
+            if (gender == 1)
+            {
+                // 4 cot xoay Rong Xanh bay khap map (2 trai, 2 phai)
+                int[] dirs = { -1, 1, -1, 1 };
+                int[] spds = { 310, 310, 490, 490 };
+                int[] yOff = { -28, -28, -68, -68 };
+                for (int i = 0; i < 4; i++)
+                {
+                    namekTornadoes.Add(new PlanetTornado { startX = tx, y = ty + yOff[i], dir = dirs[i], speed = spds[i], startMs = now + 1350L, durMs = 2850L });
+                }
+            }
+        }
+
+        public static void SpawnPlanetStrikes(int gender, int[] xs, int[] ys)
+        {
+            long now = mSystem.currentTimeMillis();
+            for (int i = 0; i < xs.Length; i++)
+            {
+                planetStrikes.Add(new ActiveVfx { ownerId = 0, tkId = gender, tx = xs[i], ty = ys[i], startMs = now, durationMs = (gender == 0 ? 750L : 460L) });
+            }
+            while (planetStrikes.Count > 48) planetStrikes.RemoveAt(0);
         }
 
         public static void SpawnSkillVfx(int ownerId, int tkId, int tx, int ty)
@@ -150,6 +196,16 @@ namespace Game1
                 if (shImg != null) g.drawImage(shImg, c.cx, c.cy - 24, mGraphics.VCENTER | mGraphics.HCENTER);
             }
 
+            long pEnd;
+            if (planetAuraUntil.TryGetValue(c.charID, out pEnd) && now < pEnd)
+            {
+                int pGen;
+                if (!planetAuraGender.TryGetValue(c.charID, out pGen)) pGen = 0;
+                int af = (int)((now / 95L) % 6L);
+                Image pAura = GetFrame("planet_aura_" + pGen + "_" + af);
+                if (pAura != null) g.drawImage(pAura, c.cx, c.cy - 26, mGraphics.VCENTER | mGraphics.HCENTER);
+            }
+
             if (c == Char.myCharz()) PaintWorldEffects(g, now);
         }
 
@@ -176,6 +232,79 @@ namespace Game1
                 {
                     int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 36) : (e.ty - 22);
                     g.drawImage(skImg, e.tx, drawY, mGraphics.VCENTER | mGraphics.HCENTER);
+                }
+            }
+            // 1. Giai doan 1 (Tu luc / Trieu hoi) & Giai doan 2 (No trung tam)
+            for (int i = planetEffects.Count - 1; i >= 0; i--)
+            {
+                ActiveVfx e = planetEffects[i];
+                long dt = now - e.startMs;
+                if (dt >= e.durationMs) { planetEffects.RemoveAt(i); continue; }
+                string prefix;
+                int f;
+                if (e.tkId == 1)
+                {
+                    // Namek: 0..950ms Trieu hoi Rong (Row 0), 950..1600ms Phong Rong (Row 1)
+                    if (dt < 950L) { prefix = "planet_c_1_"; f = (int)(dt * 6L / 950L); }
+                    else { prefix = "planet_l_1_"; f = (int)((dt - 950L) * 6L / 650L); }
+                }
+                else
+                {
+                    // Trai Dat & Xayda: 0..1000ms Tu luc (Row 0), 1000..1900ms No trung tam (Row 3)
+                    if (dt < 1000L) { prefix = "planet_c_" + e.tkId + "_"; f = (int)(dt * 6L / 1000L); }
+                    else
+                    {
+                        prefix = "planet_e_" + e.tkId + "_";
+                        f = (int)((dt - 1000L) * 6L / 900L);
+                        int flashCol = (e.tkId == 0) ? 0x38BDF8 : 0xDC2626;
+                        float alpha = System.Math.Max(0.03f, 0.24f * (1.0f - (float)(dt - 1000L) / 900.0f));
+                        g.setColor(flashCol, alpha);
+                        g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+                    }
+                }
+                if (f < 0) f = 0; if (f > 5) f = 5;
+                Image pImg = GetFrame(prefix + f);
+                if (pImg != null) g.drawImage(pImg, e.tx, e.ty - 36, mGraphics.VCENTER | mGraphics.HCENTER);
+            }
+            // 2. Namek: 4 Cot xoay Rong Xanh bay khap map
+            for (int i = namekTornadoes.Count - 1; i >= 0; i--)
+            {
+                PlanetTornado t = namekTornadoes[i];
+                long dt = now - t.startMs;
+                if (dt < 0L) continue;
+                if (dt >= t.durMs) { namekTornadoes.RemoveAt(i); continue; }
+                int curX = t.startX + t.dir * (int)(t.speed * dt / 1000L);
+                int f = (int)((dt / 75L) % 6L);
+                Image bImg = GetFrame((t.dir >= 0 ? "planet_b_1r_" : "planet_b_1l_") + f);
+                if (bImg != null) g.drawImage(bImg, curX, t.y, mGraphics.VCENTER | mGraphics.HCENTER);
+            }
+            // 3. Trai Dat (Giang set tu troi xuong toan map) & Xayda (Tan du set do giat 5 lan)
+            for (int i = planetStrikes.Count - 1; i >= 0; i--)
+            {
+                ActiveVfx s = planetStrikes[i];
+                long dt = now - s.startMs;
+                if (dt >= s.durationMs) { planetStrikes.RemoveAt(i); continue; }
+                int f = (int)(dt * 6L / s.durationMs);
+                if (f < 0) f = 0; if (f > 5) f = 5;
+                if (s.tkId == 0)
+                {
+                    // Cot set giang tu dinh man hinh xuong dau muc tieu
+                    g.setColor(0x38BDF8, 0.75f);
+                    g.fillRect(s.tx - 6, GameScr.cmy, 12, System.Math.Max(10, s.ty - GameScr.cmy));
+                    g.setColor(0xFEF08A, 0.90f);
+                    g.fillRect(s.tx - 2, GameScr.cmy, 4, System.Math.Max(10, s.ty - GameScr.cmy));
+                    Image bImg = GetFrame("planet_b_0_" + f);
+                    if (bImg != null) g.drawImage(bImg, s.tx, s.ty - 52, mGraphics.VCENTER | mGraphics.HCENTER);
+                    Image eImg = GetFrame("planet_e_0_" + f);
+                    if (eImg != null) g.drawImage(eImg, s.tx, s.ty - 16, mGraphics.VCENTER | mGraphics.HCENTER);
+                }
+                else
+                {
+                    // Xayda: Tan du tia set do giat lien tuc tren muc tieu
+                    Image bImg = GetFrame("planet_b_2_" + f);
+                    if (bImg != null) g.drawImage(bImg, s.tx, s.ty - 42, mGraphics.VCENTER | mGraphics.HCENTER);
+                    Image eImg = GetFrame("planet_e_2_" + f);
+                    if (eImg != null) g.drawImage(eImg, s.tx, s.ty - 16, mGraphics.VCENTER | mGraphics.HCENTER);
                 }
             }
         }
