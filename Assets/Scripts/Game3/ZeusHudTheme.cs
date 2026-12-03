@@ -2,7 +2,8 @@ using System;
 
 namespace Game3
 {
-    public static class ZeusHudTheme
+        using AssemblyCSharp.Mod.PickMob;
+public static class ZeusHudTheme
     {
         public static int Theme = -1;
         public static long thanKhiCdEndMs = 0L;
@@ -392,15 +393,14 @@ namespace Game3
             int pw = imgPanoBg0.getWidth();
             int ph = imgPanoBg0.getHeight();
             if (pw <= 0 || ph <= 0) return false;
-            g.setColor(0x7CC3C6);
-            g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
-            int offX = -((GameScr.cmx / 6) % pw);
-            if (offX > 0) offX -= pw;
-            int drawY = GameCanvas.h - ph;
-            if (drawY > 0) drawY = 0;
-            for (int x = offX; x < GameCanvas.w; x += pw)
+            int drawH = GameCanvas.h + 2;
+            int drawW = (pw * drawH + ph - 1) / ph;
+            if (drawW < 64) drawW = 64;
+            int offX = -((GameScr.cmx / 6) % drawW);
+            if (offX > 0) offX -= drawW;
+            for (int x = offX; x < GameCanvas.w + drawW; x += drawW)
             {
-                g.drawImage(imgPanoBg0, x, drawY, 0);
+                g.drawImageScale(imgPanoBg0, x, -1, drawW + 1, drawH, 0);
             }
             return true;
         }
