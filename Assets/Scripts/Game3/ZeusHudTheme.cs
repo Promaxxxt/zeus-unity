@@ -439,19 +439,20 @@ public static class ZeusHudTheme
         {
             sz = 28;
             int step = (GameScr.wSkill > 0) ? GameScr.wSkill : 32;
-            int maxX = 0, minY = GameCanvas.h - 72, maxY = GameCanvas.h - 40;
+            int minX = 0, minY = GameCanvas.h - 72, maxY = GameCanvas.h - 40;
             if (GameScr.xS != null && GameScr.xS.Length > 0)
             {
-                minY = 9999; maxY = -9999;
+                minX = 9999; minY = 9999; maxY = -9999;
                 for (int i = 0; i < GameScr.xS.Length; i++)
                 {
-                    if (GameScr.xS[i] > maxX) maxX = GameScr.xS[i];
+                    if (GameScr.xS[i] < minX) minX = GameScr.xS[i];
                     if (GameScr.yS[i] < minY) minY = GameScr.yS[i];
                     if (GameScr.yS[i] > maxY) maxY = GameScr.yS[i];
                 }
                 if (minY == maxY) minY = maxY - 32;
             }
-            bx = GameScr.xSkill + maxX + step;
+            bx = GameScr.xSkill + minX - step;
+            if (bx < 4) bx = 4;
             byTop = minY;
             byBot = maxY;
         }
