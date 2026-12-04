@@ -34,29 +34,45 @@ public static class ZeusAutoBuild
             PlayerSettings.Android.bundleVersionCode = vCode;
         }
 
+        string backend = (Environment.GetEnvironmentVariable("ZEUS_BACKEND") ?? "il2cpp").Trim().ToLowerInvariant();
         string arch = (Environment.GetEnvironmentVariable("ZEUS_ARCH") ?? "arm64").Trim().ToLowerInvariant();
-        if (arch == "all")
+        string outTag;
+
+        if (backend == "mono")
         {
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7;
+            outTag = "mono-armv7";
         }
         else
         {
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
+            if (arch == "all")
+            {
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+                outTag = "il2cpp-all";
+            }
+            else
+            {
+                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                outTag = "il2cpp-arm64";
+            }
         }
 
-        PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSize);
         EditorUserBuildSettings.buildAppBundle = false;
 
         string outDir = "build/Android";
         Directory.CreateDirectory(outDir);
-        string apkPath = Path.Combine(outDir, $"ZeusNRO-{arch}.apk");
+        string apkPath = Path.Combine(outDir, $"ZeusNRO-{outTag}.apk");
 
         var opts = new BuildPlayerOptions
         {
             scenes = scenes,
             locationPathName = apkPath,
             target = BuildTarget.Android,
-            options = BuildOptions.None
+            options = BuildOptions.CompressWithLz4
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(opts);
@@ -106,7 +122,7 @@ public static class ZeusAutoBuild
             scenes = scenes,
             locationPathName = exePath,
             target = BuildTarget.StandaloneWindows64,
-            options = BuildOptions.None
+            options = BuildOptions.CompressWithLz4
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(opts);

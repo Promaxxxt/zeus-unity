@@ -15,8 +15,15 @@ on:
         description: "Port TCP Server"
         required: true
         default: "14445"
+      backend:
+        description: "il2cpp (ARM64 chuan moi may ~18p) | mono (ARMv7 sieu nhanh ~10p cho may ho tro 32-bit)"
+        type: choice
+        default: "il2cpp"
+        options:
+          - il2cpp
+          - mono
       arch:
-        description: "Kien truc CPU (arm64 nhanh gap doi, all ho tro ca may cu)"
+        description: "Kien truc CPU (chi dung cho il2cpp: arm64 nhanh gap doi, all ho tro ca may cu)"
         type: choice
         default: "arm64"
         options:
@@ -39,8 +46,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Android-${{ github.event.inputs.backend || 'il2cpp' }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
+            Library-Android-${{ github.event.inputs.backend || 'il2cpp' }}-
             Library-Android-
 
       - name: Khoi phuc cache Gradle
@@ -83,13 +91,13 @@ jobs:
                   print("Patched:", path)
           PY
 
-      - name: Cai Unity Editor + Android SDK
+      - name: Cai Unity Editor + Android SDK (Co Cache)
         id: unity-setup
         uses: RageAgainstThePixel/unity-setup@v3
         with:
           build-targets: Android
           allow-security-alert: true
-          cache-installation: false
+          cache-installation: true
 
       - name: Kich hoat Unity Personal License
         uses: RageAgainstThePixel/activate-unity-license@v3
@@ -101,6 +109,7 @@ jobs:
       - name: Build Android APK
         env:
           ZEUS_ARCH: ${{ github.event.inputs.arch || 'arm64' }}
+          ZEUS_BACKEND: ${{ github.event.inputs.backend || 'il2cpp' }}
         run: |
           export ZEUS_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
           (ldconfig -p | grep -q libxml2.so.2 && command -v xvfb-run >/dev/null) || (sudo apt-get update && (sudo apt-get install -y xvfb libxml2 || (sudo apt-get install -y xvfb libxml2-16 && sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2) || true))
