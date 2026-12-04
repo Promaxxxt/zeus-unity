@@ -318,7 +318,7 @@ public static class ZeusHudTheme
             {
                 GameCanvas.isPointerJustDown = false;
                 hit = true;
-                if (GameCanvas.isPointerClick || GameCanvas.isPointerJustRelease)
+                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
                 {
                     if (Pk9rPickMob.IsTanSat)
                     {
@@ -330,6 +330,7 @@ public static class ZeusHudTheme
                     else
                     {
                         OpenTanSatMenu();
+                        GameCanvas.clearAllPointerEvent();
                     }
                     GameCanvas.isPointerClick = (GameCanvas.isPointerJustDown = (GameCanvas.isPointerJustRelease = false));
                 }
