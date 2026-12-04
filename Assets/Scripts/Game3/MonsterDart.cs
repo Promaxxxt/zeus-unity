@@ -244,7 +244,7 @@ namespace Game3
 					SmallImage.drawSmallImage(g, (GameCanvas.gameTick % 2 != 0) ? info.xd2[smallDart3.index] : info.xd1[smallDart3.index], smallDart3.x, smallDart3.y, 0, 3);
 				}
 			}
-			} catch (Exception) { }
+			} catch (System.Exception) { }
 		}
 
 		public static void addMonsterDart(int x2, int y2, bool checkIsBoss, int dame2, int dameMp2, Mob mobToAttack, sbyte dartType)
