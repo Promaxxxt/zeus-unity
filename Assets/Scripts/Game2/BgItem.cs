@@ -173,7 +173,27 @@ namespace Game2
 			int num2 = y + dy + transY;
 			if (x + dx + image.getWidth() + transX >= cmx && x + dx + transX <= cmx + GameCanvas.w && y + dy + transY + image.getHeight() >= cmy && y + dy + transY <= cmy + GameCanvas.h)
 			{
-				g.drawRegion(image, 0, 0, mGraphics.getImageWidth(image), mGraphics.getImageHeight(image), trans, x + dx + transX, y + dy + transY, 0);
+				if (idImage == 4)
+				{
+					int iw = mGraphics.getImageWidth(image);
+					int ih = mGraphics.getImageHeight(image);
+					int strips = 6;
+					double sway = System.Math.Sin(mSystem.currentTimeMillis() * 0.0032 + x * 0.045) * 2.8;
+					for (int s = 0; s < strips; s++)
+					{
+						int sy0 = s * ih / strips;
+						int sy1 = (s + 1) * ih / strips;
+						int sh = sy1 - sy0;
+						if (sh <= 0) continue;
+						double t = (double)(strips - 1 - s) / (double)(strips - 1);
+						int ox = (int)System.Math.Round(sway * t * t);
+						g.drawRegion(image, 0, sy0, iw, sh, trans, x + dx + transX + ox, y + dy + transY + sy0, 0);
+					}
+				}
+				else
+				{
+					g.drawRegion(image, 0, 0, mGraphics.getImageWidth(image), mGraphics.getImageHeight(image), trans, x + dx + transX, y + dy + transY, 0);
+				}
 				if (idImage == 11 && TileMap.mapID != 122)
 				{
 					g.setClip(num, num2 + 24, 48, 14);
