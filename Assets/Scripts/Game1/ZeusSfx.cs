@@ -35,7 +35,7 @@ namespace Game1
         {
             try
             {
-                if (SoundMn.gI() != null && !SoundMn.gI().isSound) return;
+                if (UnityEngine.AudioListener.volume <= 0.01f) return;
             }
             catch (System.Exception) { }
             try

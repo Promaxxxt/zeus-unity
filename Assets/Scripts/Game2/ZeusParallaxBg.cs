@@ -13,6 +13,8 @@ namespace Game2
             if (mapId == 47 || mapId == 6 || mapId == 111 || mapId == 146) return "earth_forest";
             if (mapId == 49 || mapId == 141 || mapId == 142 || mapId == 143) return "otherworld";
             if (mapId == 154) return "beerus";
+            if (mapId >= 105 && mapId <= 110) return "ice_cold";
+            if ((mapId >= 7 && mapId <= 13) || mapId == 25 || (mapId >= 31 && mapId <= 34) || mapId == 43) return "namek";
             if (mapId == 5 || mapId == 29 || mapId == 30 || mapId == 174) return "earth_kame";
 
             int dbBgId = bgId + 1;

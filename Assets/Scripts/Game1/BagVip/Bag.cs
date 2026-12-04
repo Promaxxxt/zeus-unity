@@ -275,7 +275,7 @@ namespace Game1.BagVip
                 mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cCriticalFull) + "%", sx + 28, sy + 18, mFont.LEFT);
 
                 int rxStat = sx + 74;
-                int barW = 48;
+                int barW = sw - 94;
                 mFont.tahoma_7_yellow.drawString(g, "HP", rxStat, sy + 2, mFont.LEFT);
                 g.setColor(0x2B1117);
                 g.fillRect(rxStat + 16, sy + 3, barW, 7);
