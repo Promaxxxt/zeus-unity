@@ -7,7 +7,6 @@ namespace Game3
         private static string loadedBiome = "";
         private static Image[] layers = new Image[4];
 
-        // Anh xa chuan 100% (TileMap.bgID tren Client tinh tu 0 = DB bg_id - 1)
         public static string GetBiomeForBgId(int bgId, int mapId)
         {
             if (mapId == 45 || mapId == 46 || mapId == 48) return "kami_clouds";
@@ -47,6 +46,33 @@ namespace Game3
             }
         }
 
+        private static void DrawSingleCoverLayer(mGraphics g, Image img, int cmx, int maxCmx, int offsetY, int drawH, float extraSpan, bool anchorBottom)
+        {
+            if (img == null) return;
+            int pw = img.getWidth();
+            int ph = img.getHeight();
+            if (pw <= 0 || ph <= 0) return;
+
+            int aspectW = (pw * drawH + ph - 1) / ph;
+            int minCoverW = (int)(GameCanvas.w * extraSpan);
+            int drawW = System.Math.Max(aspectW, minCoverW);
+
+            int propH = (drawW * ph) / pw;
+            int actualH = System.Math.Min(propH, (int)(drawH * 1.22f));
+            if (actualH < drawH) actualH = drawH;
+
+            int clampedCmx = cmx;
+            if (clampedCmx < 0) clampedCmx = 0;
+            if (clampedCmx > maxCmx) clampedCmx = maxCmx;
+
+            int scrollRange = drawW - GameCanvas.w;
+            if (scrollRange < 0) scrollRange = 0;
+            int offX = -(int)((long)clampedCmx * scrollRange / maxCmx);
+
+            int drawY = anchorBottom ? (offsetY - (actualH - drawH)) : (offsetY - (actualH - drawH) / 2);
+            g.drawImageScale(img, offX, drawY, drawW + 2, actualH, 0);
+        }
+
         private static void DrawTiledLayer(mGraphics g, Image img, int scrollX, int offsetY, int drawH)
         {
             if (img == null) return;
@@ -63,7 +89,6 @@ namespace Game3
             }
         }
 
-        // Ve 4 LOP TRANH DOC LAP (0 bong ma, chieu sau 3D that khi di chuyen & bay len cao!)
         public static bool Paint(mGraphics g)
         {
             string biome = GetBiomeForBgId(TileMap.bgID, TileMap.mapID);
@@ -72,8 +97,11 @@ namespace Game3
 
             int cmx = GameScr.cmx;
             int cmy = GameScr.cmy;
+            int maxCmx = TileMap.pxw - GameCanvas.w;
+            if (maxCmx < 1) maxCmx = 1;
             int maxCmy = TileMap.pxh - GameCanvas.h;
             if (maxCmy < 1) maxCmy = 1;
+
             int liftPx = ((maxCmy - cmy) * 34) / maxCmy;
             if (liftPx < 0) liftPx = 0;
             if (liftPx > 38) liftPx = 38;
@@ -81,17 +109,15 @@ namespace Game3
             int fullH = GameCanvas.h + 4;
             long now = mSystem.currentTimeMillis();
 
-            // Lop 0: Bau troi + mat troi / 3 mat troi / 2 mat trang / cuc quang (truot cuc cham)
-            DrawTiledLayer(g, layers[0], cmx / 24, -2, fullH);
+            // Lop 0: Bau troi + 1 mat troi / mat trang duy nhat
+            DrawSingleCoverLayer(g, layers[0], cmx, maxCmx, -2, fullH, 1.08f, false);
 
-            // Lop 1: Day nui xa / Thanh pho Capsule / Dao Namek / Thap Karin (truot cham, ha nhe khi bay)
-            DrawTiledLayer(g, layers[1], cmx / 10, (liftPx / 3) - 2, fullH);
+            // Lop 1: 1 dai nui xa / thanh pho / Thap Karin duy nhat
+            DrawSingleCoverLayer(g, layers[1], cmx, maxCmx, (liftPx / 3) - 2, fullH, 1.28f, true);
 
-            // Lop 2: Bien may bong benh tu troi theo gio thoi gian thuc + truot trung binh
+            // Lop 2 & 3: May troi & rung cay gan lap ngang tao chieu sau 3D
             int wind = (int)((now / 70L) % 4096L);
             DrawTiledLayer(g, layers[2], (cmx / 6) + wind, (liftPx / 2) - 2, fullH);
-
-            // Lop 3: Doi co / Rung tre / Cay Ajissa / Vach da gan (truot nhanh & tut xuong khi bay cao!)
             DrawTiledLayer(g, layers[3], (cmx * 2) / 5, liftPx - 2, fullH);
 
             return true;
