@@ -99,7 +99,7 @@ namespace Game3.BagVip
                 int khoangCachY = 24;
                 int h_cachnhau = ((imgIcon[0] != null) ? imgIcon[0].getHeight() : 32) + khoangCachY;
 
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 scrollIcon = new Scroll();
                 scrollIcon.clear();
                 if (imgIcon.Length > 0)
@@ -133,7 +133,7 @@ namespace Game3.BagVip
                     if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12 && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12)
                     {
                         isShow = false;
-                        GameCanvas.clearAllPointerEvent();
+                        ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
                 }
                 //vẽ icon
@@ -177,7 +177,7 @@ namespace Game3.BagVip
                         if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12 && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12)
                         {
                             isShow = false;
-                            GameCanvas.clearAllPointerEvent();
+                            ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                         }
                     }
                     if (GameCanvas.isPointerHoldIn(x_icon + (imgIcon[i].getWidth() + khoangCachX) * cot,
@@ -190,13 +190,13 @@ namespace Game3.BagVip
                             {
                                 isShow = false;
                                 GameScr.menumod();
-                                GameCanvas.clearAllPointerEvent();
+                                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                             }
                             if (i == 1)
                             {
                                 isShow = false;
                                 Bag.gI().perform(999, null);
-                                GameCanvas.clearAllPointerEvent();
+                                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                             }
                             if (i == 2)
                             {
@@ -204,7 +204,7 @@ namespace Game3.BagVip
                                 {
                                     isShow = false;
                                     PhucLoi.gI().perform(999, null);
-                                    GameCanvas.clearAllPointerEvent();
+                                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                                 }
                                 else
                                 {
@@ -217,24 +217,24 @@ namespace Game3.BagVip
                                 {
                                     isShow = false;
                                     TamBao.gI().perform(999, null);
-                                    GameCanvas.clearAllPointerEvent();
+                                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                                 }
                                 else
                                 {
                                     GameScr.info1.addInfo("Chức năng đang đóng", 0);
                                 }
                             }
-                            if (i == 4) { isShow = false; ZeusFishingScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 5) { isShow = false; ZeusVipScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 6) { isShow = false; ZeusBangTinScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 7) { isShow = false; ZeusTaiXiuScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 8) { isShow = false; ZeusRuongSuuTamScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 9) { isShow = false; ZeusKhamNgocScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 10) { isShow = false; ZeusPhongThiNghiemScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 11) { isShow = false; ZeusGiftcodeScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 12) { isShow = false; ZeusBxhScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 13) { isShow = false; ZeusSocialScr.open(); GameCanvas.clearAllPointerEvent(); }
-                            if (i == 14) { isShow = false; ZeusThanKhiScr.open(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 4) { isShow = false; ZeusFishingScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 5) { isShow = false; ZeusVipScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 6) { isShow = false; ZeusBangTinScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 7) { isShow = false; ZeusTaiXiuScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 8) { isShow = false; ZeusRuongSuuTamScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 9) { isShow = false; ZeusKhamNgocScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 10) { isShow = false; ZeusPhongThiNghiemScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 11) { isShow = false; ZeusGiftcodeScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 12) { isShow = false; ZeusBxhScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 13) { isShow = false; ZeusSocialScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 14) { isShow = false; ZeusThanKhiScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
                         }
                     }
                     cot++;

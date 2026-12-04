@@ -500,7 +500,7 @@ namespace Game2
 		{
 			if (!listBall[index].isDone)
 			{
-				SoundMn.gI().getItem();
+				ZeusSfx.PlayWin(); SoundMn.gI().getItem();
 				long num = ((typePrice != 0) ? Char.myCharz().checkLuong() : Char.myCharz().xu);
 				if (checkTicket() >= numTicket && num < cost + price)
 				{

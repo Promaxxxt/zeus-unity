@@ -109,7 +109,7 @@ namespace Game2.BagVip
             int ly = Y + 47;
             int lw = 176;
             int lh = 174;
-            GameCanvas.clearAllPointerEvent();
+            ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
             scrollInfo = new Scroll();
             scrollInfo.clear();
             if (itemDetails != null)
@@ -164,7 +164,7 @@ namespace Game2.BagVip
                     typePaint = TypePaint.typeBody;
                     selected = (sbyte)bodyIdx;
                     InitScrollInfo();
-                    GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 }
             }
             else if (bodyIdx >= 0 && bodyIdx < BODY_LABELS.Length)
@@ -194,7 +194,7 @@ namespace Game2.BagVip
                 isItemInfo = false;
                 isBody = true;
                 isShow = false;
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 return;
             }
 
@@ -243,6 +243,11 @@ namespace Game2.BagVip
                 int tkX = lx + 106;
                 int tkY = ly + 49;
                 DrawBodySlot(g, tkX, tkY, 24, 24, 15, true);
+                if (Char.myCharz().arrItemBody != null && Char.myCharz().arrItemBody.Length > 15 && Char.myCharz().arrItemBody[15] != null && Char.myCharz().arrItemBody[15].template != null && Char.myCharz().arrItemBody[15].template.id >= 2103 && Char.myCharz().arrItemBody[15].template.id <= 2107)
+                {
+                    g.setColor(0x141A29); g.fillRect(tkX + 2, tkY + 2, 20, 20);
+                    ZeusThanKhiVfx.DrawUiWeaponSpin(g, Char.myCharz().arrItemBody[15].template.id, tkX + 12, tkY + 12);
+                }
                 mFont.tahoma_7_yellow.drawString(g, "Thần Khí", tkX + 12, tkY + 25, mFont.CENTER);
 
                 for (int k = 0; k < 5; k++)
@@ -301,13 +306,13 @@ namespace Game2.BagVip
             {
                 currIndex = 0;
                 InitScroll();
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
             }
             else if (GameCanvas.isPointerHoldIn(rx + 88, ry, 84, 17) && ZeusUI.IsTap())
             {
                 currIndex = 1;
                 InitScroll();
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
             }
 
             int gx = rx, gy = ry + 20, gw = rw, gh = rh - 20;
@@ -335,16 +340,16 @@ namespace Game2.BagVip
 
                     if (items != null && index < items.Length && items[index] != null && items[index].template != null)
                     {
-                        SmallImage.drawSmallImage(g, items[index].template.iconID, sx + 15, sy + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        if (items[index].template.id >= 2103 && items[index].template.id <= 2107) ZeusThanKhiVfx.DrawUiWeaponSpin(g, items[index].template.id, sx + 15, sy + 14); else SmallImage.drawSmallImage(g, items[index].template.iconID, sx + 15, sy + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                         if (items[index].quantity > 1)
                         {
                             string qStr = NinjaUtil.getMoneys(items[index].quantity);
                             int qw = System.Math.Min(26, qStr.Length * 5 + 4);
-                            g.setColor(0xFFFFFF);
+                            g.setColor(0x161B2B);
                             g.fillRect(sx + 29 - qw, sy + 20, qw, 9, 2);
-                            g.setColor(0x8F7232);
+                            g.setColor(0xC8A048);
                             g.drawRect(sx + 29 - qw, sy + 20, qw - 1, 8);
-                            mFont.tahoma_7b_dark.drawString(g, qStr, sx + 28, sy + 19, mFont.RIGHT);
+                            mFont.tahoma_7b_white.drawString(g, qStr, sx + 28, sy + 19, mFont.RIGHT);
                         }
                         if (GameCanvas.isPointerHoldIn(sx, sy - scrollBag.cmy, 30, 30)
                             && GameCanvas.isPointerHoldIn(gx, gy, gw, gh) && ZeusUI.IsTap())
@@ -355,7 +360,7 @@ namespace Game2.BagVip
                             typePaint = (currIndex == 0) ? TypePaint.typeBag : TypePaint.typeBox;
                             selected = (sbyte)index;
                             InitScrollInfo();
-                            GameCanvas.clearAllPointerEvent();
+                            ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                         }
                     }
                 }
@@ -380,7 +385,7 @@ namespace Game2.BagVip
                     isItemInfo = false;
                     itemDetails = null;
                     isBody = true;
-                    GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     return;
                 }
 
@@ -476,7 +481,7 @@ namespace Game2.BagVip
                     if (GameCanvas.isPointerHoldIn(x + 6, btnY2, w - 12, 16) && ZeusUI.IsTap())
                     {
                         perform(1, null);
-                        GameCanvas.clearAllPointerEvent();
+                        ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
                 }
                 else
@@ -487,10 +492,10 @@ namespace Game2.BagVip
                     ZeusUI.DrawDragonBtn(g, x + 6, btnY2, bw, 16, 0, "CHO ĐỆ");
                     ZeusUI.DrawDragonBtn(g, x + 10 + bw, btnY2, bw, 16, 1, "VỨT RA");
 
-                    if (GameCanvas.isPointerHoldIn(x + 6, btnY1, bw, 16) && ZeusUI.IsTap()) { perform(2, null); GameCanvas.clearAllPointerEvent(); }
-                    else if (GameCanvas.isPointerHoldIn(x + 10 + bw, btnY1, bw, 16) && ZeusUI.IsTap()) { perform(4, null); GameCanvas.clearAllPointerEvent(); }
-                    else if (GameCanvas.isPointerHoldIn(x + 6, btnY2, bw, 16) && ZeusUI.IsTap()) { perform(5, null); GameCanvas.clearAllPointerEvent(); }
-                    else if (GameCanvas.isPointerHoldIn(x + 10 + bw, btnY2, bw, 16) && ZeusUI.IsTap()) { perform(3, null); GameCanvas.clearAllPointerEvent(); }
+                    if (GameCanvas.isPointerHoldIn(x + 6, btnY1, bw, 16) && ZeusUI.IsTap()) { perform(2, null); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                    else if (GameCanvas.isPointerHoldIn(x + 10 + bw, btnY1, bw, 16) && ZeusUI.IsTap()) { perform(4, null); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                    else if (GameCanvas.isPointerHoldIn(x + 6, btnY2, bw, 16) && ZeusUI.IsTap()) { perform(5, null); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                    else if (GameCanvas.isPointerHoldIn(x + 10 + bw, btnY2, bw, 16) && ZeusUI.IsTap()) { perform(3, null); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
                 }
             }
             catch (Exception e) { Debug.LogError(e.ToString()); }

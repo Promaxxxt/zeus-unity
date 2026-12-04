@@ -173,14 +173,14 @@ namespace Game3.BagVip
             spinSpeed = 36f;
             spinFullSpeedTicks = 22;
             winFlashTicks = 0;
-            GameCanvas.clearAllPointerEvent();
+            ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
         }
 
         private void InitScrollInfo()
         {
             try
             {
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 scrollInfo = new Scroll();
                 scrollInfo.clear();
                 if (itemDetails != null && itemDetails.itemOption != null)
@@ -208,7 +208,7 @@ namespace Game3.BagVip
                     scrollTab = new Scroll();
                     scrollTab.setStyle(Moc_TamBao.Length, 29, x_qua, y_qua, w_qua, h_qua, true, 1);
                 }
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
             }
             catch (Exception e) { Debug.LogError(e.ToString()); }
         }
@@ -245,7 +245,7 @@ namespace Game3.BagVip
                     isKeyPicker = false;
                     isShow = false;
                     isSpinning = false;
-                    GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     return;
                 }
 
@@ -315,12 +315,12 @@ namespace Game3.BagVip
                                 itemDetails = itemMoc;
                                 isItemInfo = true;
                                 InitScrollInfo();
-                                GameCanvas.clearAllPointerEvent();
+                                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                             }
                             else if (GameCanvas.isPointerHoldIn(x_qua + 28, ry - scrollTab.cmy, w_qua - 30, 26) && ZeusUI.IsTap())
                             {
                                 Service.gI().NhanQuaTamBao(Moc_TamBao[num].id_moc);
-                                GameCanvas.clearAllPointerEvent();
+                                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                             }
                         }
                     }
@@ -370,7 +370,7 @@ namespace Game3.BagVip
                         itemDetails = currentItem;
                         isItemInfo = true;
                         InitScrollInfo();
-                        GameCanvas.clearAllPointerEvent();
+                        ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
                 }
 
@@ -389,7 +389,7 @@ namespace Game3.BagVip
                     if ((GameCanvas.isPointerHoldIn(X + 324, Y + 64, 100, 32) || GameCanvas.isPointerHoldIn(X + 324, Y + 111, 100, 19)) && ZeusUI.IsTap())
                     {
                         isKeyPicker = true;
-                        GameCanvas.clearAllPointerEvent();
+                        ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
                     // Nut QUAY x1
                     else if (GameCanvas.isPointerHoldIn(X + 324, Y + 136, 100, 38) && ZeusUI.IsTap())
@@ -426,7 +426,7 @@ namespace Game3.BagVip
             if (GameCanvas.isPointerHoldIn(px + pw - 24, py + 2, 24, 20) && ZeusUI.IsTap())
             {
                 isKeyPicker = false;
-                GameCanvas.clearAllPointerEvent();
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 return;
             }
 
@@ -459,7 +459,7 @@ namespace Game3.BagVip
                 {
                     selectedKeyIndex = k;
                     isKeyPicker = false;
-                    GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     return;
                 }
             }
@@ -478,7 +478,7 @@ namespace Game3.BagVip
                     {
                         isItemInfo = false;
                         itemDetails = null;
-                        GameCanvas.clearAllPointerEvent();
+                        ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                         return;
                     }
                     mFont.tahoma_7b_blue.drawString(g, itemDetails.template.name, x + 32, y + 8, 0);

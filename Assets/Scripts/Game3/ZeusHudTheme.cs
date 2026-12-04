@@ -202,7 +202,7 @@ public static class ZeusHudTheme
                 capX = 52; capY = 68;
                 btX  = 83; btY  = 68;
                 mdX  = 114; mdY = 68;
-                tsX = GameScr.xHP - 34; tsY = GameScr.yHP - 2;
+                tsX = GameScr.xHP - 34; tsY = GameScr.yHP + 14;
                 kvX = GameScr.xHP - 68; kvY = GameScr.yHP + 14;
                 return;
             }

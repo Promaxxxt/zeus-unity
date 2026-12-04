@@ -42,9 +42,9 @@ namespace Game1
 
         public static bool IsTap()
         {
-            return GameCanvas.isPointerJustRelease
+            bool _tap = (GameCanvas.isPointerJustRelease
                 && System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) <= 12
-                && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12;
+                && System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) <= 12); if (_tap) ZeusSfx.PlayClick(); return _tap;
         }
 
         public static void DrawPanelBg(mGraphics g, Image bg, int px, int py, int pw, int ph)

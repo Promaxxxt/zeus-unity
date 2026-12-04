@@ -46,6 +46,7 @@ namespace Game3
             }
         }
 
+        // Ve 1 tam duy nhat phu kin man hinh + truot nhe theo vi tri map (0 lap ngang!)
         private static void DrawSingleCoverLayer(mGraphics g, Image img, int cmx, int maxCmx, int offsetY, int drawH, float extraSpan, bool anchorBottom)
         {
             if (img == null) return;
@@ -58,7 +59,7 @@ namespace Game3
             int drawW = System.Math.Max(aspectW, minCoverW);
 
             int propH = (drawW * ph) / pw;
-            int actualH = System.Math.Min(propH, (int)(drawH * 1.22f));
+            int actualH = System.Math.Min(propH, (int)(drawH * 1.18f));
             if (actualH < drawH) actualH = drawH;
 
             int clampedCmx = cmx;
@@ -102,23 +103,30 @@ namespace Game3
             int maxCmy = TileMap.pxh - GameCanvas.h;
             if (maxCmy < 1) maxCmy = 1;
 
-            int liftPx = ((maxCmy - cmy) * 34) / maxCmy;
+            // Giu liftPx nhe (toi da 14px) de b1/b2/b3 khong bi tut xuong duoi khi bay cao!
+            int liftPx = ((maxCmy - cmy) * 14) / maxCmy;
             if (liftPx < 0) liftPx = 0;
-            if (liftPx > 38) liftPx = 38;
+            if (liftPx > 14) liftPx = 14;
 
             int fullH = GameCanvas.h + 4;
+            // Nang nhe cac lop b1/b2/b3 len cho can doi tam mat (khong tut day man hinh)
+            int raiseL1 = -(GameCanvas.h / 10);
+            int raiseL2 = -(GameCanvas.h / 14);
+            int raiseL3 = -(GameCanvas.h / 18);
             long now = mSystem.currentTimeMillis();
 
-            // Lop 0: Bau troi + 1 mat troi / mat trang duy nhat
-            DrawSingleCoverLayer(g, layers[0], cmx, maxCmx, -2, fullH, 1.08f, false);
+            // Lop 0: Bau troi + 1 mat troi / 1 mat trang tron deu duy nhat
+            DrawSingleCoverLayer(g, layers[0], cmx, maxCmx, -2, fullH, 1.06f, false);
 
-            // Lop 1: 1 dai nui xa / thanh pho / Thap Karin duy nhat
-            DrawSingleCoverLayer(g, layers[1], cmx, maxCmx, (liftPx / 3) - 2, fullH, 1.28f, true);
+            // Lop 1: 1 dai nui xa / 1 Thap Karin / 1 thanh pho duy nhat
+            DrawSingleCoverLayer(g, layers[1], cmx, maxCmx, raiseL1 + (liftPx / 3), fullH + (-raiseL1), 1.24f, true);
 
-            // Lop 2 & 3: May troi & rung cay gan lap ngang tao chieu sau 3D
+            // Lop 2: May troi theo gio
             int wind = (int)((now / 70L) % 4096L);
-            DrawTiledLayer(g, layers[2], (cmx / 6) + wind, (liftPx / 2) - 2, fullH);
-            DrawTiledLayer(g, layers[3], (cmx * 2) / 5, liftPx - 2, fullH);
+            DrawTiledLayer(g, layers[2], (cmx / 6) + wind, raiseL2 + (liftPx / 2), fullH + (-raiseL2));
+
+            // Lop 3: Rung cay / doi co gan
+            DrawTiledLayer(g, layers[3], (cmx * 2) / 5, raiseL3 + liftPx, fullH + (-raiseL3));
 
             return true;
         }
