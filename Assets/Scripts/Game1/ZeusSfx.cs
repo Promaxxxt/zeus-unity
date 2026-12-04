@@ -10,6 +10,7 @@ namespace Game1
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private static long lastClickMs = 0;
         private static long lastTickMs = 0;
+        private static int tickStep = 0;
 
         private static void EnsureSource()
         {
@@ -31,7 +32,7 @@ namespace Game1
             catch (System.Exception) { }
         }
 
-        private static void Play(string name, float volume)
+        private static void Play(string name, float volume, float pitch)
         {
             try
             {
@@ -50,6 +51,7 @@ namespace Game1
                 }
                 if (clip != null)
                 {
+                    src.pitch = pitch;
                     src.PlayOneShot(clip, volume);
                 }
             }
@@ -59,37 +61,57 @@ namespace Game1
         public static void PlayClick()
         {
             long now = mSystem.currentTimeMillis();
-            if (now - lastClickMs < 45) return;
+            if (now - lastClickMs < 40) return;
             lastClickMs = now;
-            Play("ui_click", 0.72f);
+            Play("ui_click", 0.72f, 1.0f);
+        }
+
+        public static void PlayTab()
+        {
+            long now = mSystem.currentTimeMillis();
+            if (now - lastClickMs < 35) return;
+            lastClickMs = now;
+            Play("ui_tab", 0.68f, 1.0f);
         }
 
         public static void PlayOpen()
         {
-            Play("ui_open", 0.75f);
+            Play("ui_open", 0.75f, 1.0f);
         }
 
         public static void PlayClose()
         {
-            Play("ui_close", 0.70f);
+            Play("ui_close", 0.68f, 1.0f);
+        }
+
+        public static void PlayError()
+        {
+            Play("ui_error", 0.75f, 1.0f);
         }
 
         public static void PlayTick()
         {
             long now = mSystem.currentTimeMillis();
-            if (now - lastTickMs < 35) return;
+            if (now - lastTickMs < 28) return;
             lastTickMs = now;
-            Play("wheel_tick", 0.65f);
+            tickStep = (tickStep + 1) % 3;
+            float p = (tickStep == 0) ? 0.98f : (tickStep == 1 ? 1.03f : 1.0f);
+            Play("wheel_tick", 0.65f, p);
         }
 
         public static void PlayWin()
         {
-            Play("wheel_win", 0.85f);
+            Play("wheel_win", 0.85f, 1.0f);
+        }
+
+        public static void PlayJackpot()
+        {
+            Play("wheel_jackpot", 0.92f, 1.0f);
         }
 
         public static void PlayUpgrade()
         {
-            Play("upgrade_ok", 0.85f);
+            Play("upgrade_ok", 0.85f, 1.0f);
         }
     }
 }

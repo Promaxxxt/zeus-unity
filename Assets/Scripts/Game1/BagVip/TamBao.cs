@@ -47,11 +47,19 @@ namespace Game1.BagVip
         public static int START;
 
         private bool isSpinning = false;
+        private bool waitingServer = false;
+        private int waitTicks = 0;
         private int pendingSpinCount = 0;
         private float wheelAngle = 0f;
-        private float spinSpeed = 0f;
-        private int spinFullSpeedTicks = 0;
+        private int lastTickSlot = -1;
+        private float spinStartAngle = 0f;
+        private float spinTotalDelta = 0f;
+        private int spinTick = 0;
+        private int spinDuration = 24;
+        private int winSlotIndex = -1;
         private int winFlashTicks = 0;
+        private bool showX10Result = false;
+        private int[] lastWinCounts = null;
 
         public static TamBao gI()
         {
@@ -111,31 +119,85 @@ namespace Game1.BagVip
             return true;
         }
 
+        public void OnSpinResult(int[] counts)
+        {
+            if (counts == null || counts.Length == 0) return;
+            lastWinCounts = new int[counts.Length];
+            int totalHits = 0;
+            int bestIdx = -1;
+            for (int i = 0; i < counts.Length; i++)
+            {
+                lastWinCounts[i] = counts[i];
+                if (counts[i] > 0)
+                {
+                    totalHits += counts[i];
+                    if (bestIdx < 0) bestIdx = i; // Uu tien o hiem nhat (index nho nhat)
+                }
+            }
+            if (bestIdx < 0) bestIdx = 0;
+            winSlotIndex = bestIdx;
+
+            if (isShow && isSpinning)
+            {
+                int itemCount = (TamBao_ListItem.ListItemTamBao != null && TamBao_ListItem.ListItemTamBao.Length > 0)
+                    ? System.Math.Min(14, TamBao_ListItem.ListItemTamBao.Length) : 14;
+                float stepDeg = 360f / (float)itemCount;
+                float targetMod = (360f - (bestIdx * stepDeg) % 360f) % 360f;
+                float curMod = ((wheelAngle % 360f) + 360f) % 360f;
+                float diff = (targetMod - curMod + 360f) % 360f;
+                int extraTurns = (pendingSpinCount >= 10 || totalHits >= 10) ? 1 : 2;
+                spinStartAngle = wheelAngle;
+                spinTotalDelta = extraTurns * 360f + diff;
+                spinTick = 0;
+                spinDuration = (pendingSpinCount >= 10 || totalHits >= 10) ? 12 : 24;
+                waitingServer = false;
+                waitTicks = 0;
+            }
+        }
+
         public void update()
         {
             if (!isShow) return;
 
             if (isSpinning)
             {
-                wheelAngle = (wheelAngle + spinSpeed) % 360f;
-                if (spinFullSpeedTicks > 0)
+                float prevAngle = wheelAngle;
+                if (waitingServer)
                 {
-                    spinFullSpeedTicks--;
+                    wheelAngle = (wheelAngle + 42f) % 360f;
+                    ZeusSfx.PlayTick();
+                    waitTicks++;
+                    if (waitTicks > 90)
+                    {
+                        isSpinning = false;
+                        waitingServer = false;
+                        waitTicks = 0;
+                    }
                 }
                 else
                 {
-                    spinSpeed *= 0.945f;
-                    if (spinSpeed < 0.35f)
+                    spinTick++;
+                    float u = (float)spinTick / (float)System.Math.Max(1, spinDuration);
+                    if (u >= 1f)
                     {
+                        wheelAngle = ((spinStartAngle + spinTotalDelta) % 360f + 360f) % 360f;
                         isSpinning = false;
-                        spinSpeed = 0f;
-                        winFlashTicks = 28;
-                        int cnt = pendingSpinCount;
-                        pendingSpinCount = 0;
-                        if (cnt > 0)
+                        winFlashTicks = (pendingSpinCount >= 10) ? 18 : 26;
+                        if (winSlotIndex >= 0 && winSlotIndex <= 3) ZeusSfx.PlayJackpot();
+                        else ZeusSfx.PlayWin();
+                        if (pendingSpinCount >= 10 && lastWinCounts != null)
                         {
-                            Service.gI().QuayTamBao(cnt, KEY_IDS[selectedKeyIndex]);
+                            showX10Result = true;
                         }
+                        AutoDetectKey(false);
+                    }
+                    else
+                    {
+                        float inv = 1f - u;
+                        float ease = 1f - inv * inv * inv;
+                        wheelAngle = ((spinStartAngle + spinTotalDelta * ease) % 360f + 360f) % 360f;
+                        int curSlot = (int)(wheelAngle / (360f / 14f));
+                        if (curSlot != lastTickSlot) { lastTickSlot = curSlot; ZeusSfx.PlayTick(); }
                     }
                 }
             }
@@ -145,7 +207,7 @@ namespace Game1.BagVip
                 if (winFlashTicks == 0) AutoDetectKey(false);
             }
 
-            if (!isItemInfo && !isKeyPicker)
+            if (!isItemInfo && !isKeyPicker && !showX10Result)
             {
                 updateScroll(scrollTab);
             }
@@ -165,15 +227,20 @@ namespace Game1.BagVip
             int curKeyId = KEY_IDS[selectedKeyIndex];
             if (GetItemQuantity(curKeyId) < count)
             {
+                ZeusSfx.PlayError();
                 GameScr.info1.addInfo("Không đủ " + KEY_NAMES[selectedKeyIndex] + " để quay x" + count + "!", 0);
                 return;
             }
             isSpinning = true;
+            waitingServer = true;
+            waitTicks = 0;
             pendingSpinCount = count;
-            spinSpeed = 36f;
-            spinFullSpeedTicks = 22;
+            winSlotIndex = -1;
             winFlashTicks = 0;
+            showX10Result = false;
+            lastWinCounts = null;
             ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
+            Service.gI().QuayTamBao(count, curKeyId);
         }
 
         private void InitScrollInfo()
@@ -243,9 +310,10 @@ namespace Game1.BagVip
                 {
                     isItemInfo = false;
                     isKeyPicker = false;
+                    showX10Result = false;
                     isShow = false;
                     isSpinning = false;
-                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayClose(); GameCanvas.clearAllPointerEvent();
                     return;
                 }
 
@@ -308,7 +376,7 @@ namespace Game1.BagVip
                         else if (duDieuKien) ZeusUI.DrawDragonBtn(g, x_qua + 30, ry + 5, 64, 16, 2, "NHẬN NGAY");
                         else mFont.tahoma_7b_dark.drawString(g, NinjaUtil.getMoneys(itemMoc.max_count) + " Đ", x_qua + 62, ry + 8, mFont.CENTER);
 
-                        if (!isItemInfo && !isKeyPicker && !isSpinning && GameCanvas.isPointerHoldIn(x_qua, y_qua, w_qua, h_qua))
+                        if (!isItemInfo && !isKeyPicker && !isSpinning && !showX10Result && GameCanvas.isPointerHoldIn(x_qua, y_qua, w_qua, h_qua))
                         {
                             if (GameCanvas.isPointerHoldIn(x_qua, ry - scrollTab.cmy, 28, 26) && ZeusUI.IsTap())
                             {
@@ -327,17 +395,52 @@ namespace Game1.BagVip
                     g.reset();
                 }
 
-                // Vong Quay Rong o giua
+                // Vong Quay Rong o giua (xoay ca dia ban quay + mui ten chi dung o 12 gio)
                 int wcx = X + 220;
                 int wcy = Y + 132;
                 float radius = 61f;
                 int itemCount = (TamBao_ListItem.ListItemTamBao != null) ? System.Math.Min(14, TamBao_ListItem.ListItemTamBao.Length) : 0;
 
-                if (isSpinning || winFlashTicks > 0)
+                if (itemCount > 0)
                 {
-                    bool pulse = (winFlashTicks > 0) ? ((winFlashTicks / 3) % 2 == 0) : ((GameCanvas.gameTick / 2) % 2 == 0);
-                    g.setColor(pulse ? 0xFFE066 : 0xF59E0B);
-                    g.drawRect(wcx - 12, wcy - (int)radius - 12, 24, 24);
+                    double stepDeg = 360.0 / itemCount;
+                    float rOut = 74f;
+                    float rIn = 44f;
+                    int prevOx = 0, prevOy = 0, firstOx = 0, firstOy = 0;
+                    int prevIx = 0, prevIy = 0, firstIx = 0, firstIy = 0;
+                    for (int s = 0; s < itemCount; s++)
+                    {
+                        double bDeg = wheelAngle + (s - 0.5) * stepDeg - 90.0;
+                        double bRad = bDeg * System.Math.PI / 180.0;
+                        double cosB = System.Math.Cos(bRad);
+                        double sinB = System.Math.Sin(bRad);
+                        int ox = wcx + (int)System.Math.Round(rOut * cosB);
+                        int oy = wcy + (int)System.Math.Round(rOut * sinB);
+                        int ix0 = wcx + (int)System.Math.Round(rIn * cosB);
+                        int iy0 = wcy + (int)System.Math.Round(rIn * sinB);
+
+                        // Nan chia 14 mui xoay theo dia ban quay
+                        g.setColor((s % 2 == 0) ? 0xD9A441 : 0x9E6B24);
+                        g.drawLine(ix0, iy0, ox, oy);
+                        if (s == 0)
+                        {
+                            firstOx = ox; firstOy = oy;
+                            firstIx = ix0; firstIy = iy0;
+                        }
+                        else
+                        {
+                            g.setColor(0xF5C963);
+                            g.drawLine(prevOx, prevOy, ox, oy);
+                            g.setColor(0xA67328);
+                            g.drawLine(prevIx, prevIy, ix0, iy0);
+                        }
+                        prevOx = ox; prevOy = oy;
+                        prevIx = ix0; prevIy = iy0;
+                    }
+                    g.setColor(0xF5C963);
+                    g.drawLine(prevOx, prevOy, firstOx, firstOy);
+                    g.setColor(0xA67328);
+                    g.drawLine(prevIx, prevIy, firstIx, firstIy);
                 }
 
                 for (int i = 0; i < itemCount; i++)
@@ -349,15 +452,31 @@ namespace Game1.BagVip
                     int ix = wcx + (int)System.Math.Round(radius * System.Math.Cos(rad));
                     int iy = wcy + (int)System.Math.Round(radius * System.Math.Sin(rad));
 
-                    if (Char.myCharz().id_nhan != null && i < Char.myCharz().id_nhan.Length && Char.myCharz().id_nhan[i] != 0)
+                    // Nen o vat pham xoay cung dia
+                    bool isWinner = (!isSpinning && winSlotIndex == i && winFlashTicks > 0);
+                    g.setColor(isWinner ? 0x5A3A0A : 0x261B12);
+                    g.fillRect(ix - 10, iy - 10, 20, 20);
+                    if (isWinner)
+                    {
+                        bool pulse = ((winFlashTicks / 2) % 2 == 0);
+                        g.setColor(pulse ? 0xFFF07C : 0xF59E0B);
+                        g.drawRect(ix - 12, iy - 12, 24, 24);
+                        g.drawRect(ix - 11, iy - 11, 22, 22);
+                    }
+                    else if (Char.myCharz().id_nhan != null && i < Char.myCharz().id_nhan.Length && Char.myCharz().id_nhan[i] != 0)
                     {
                         g.setColor(0xF5D06B);
                         g.drawRect(ix - 11, iy - 11, 22, 22);
                     }
-                    else if (IsItemInSelectedKeyPool(i))
+                    else
                     {
-                        g.setColor(selectedKeyIndex == 1 ? 0x38BDF8 : (selectedKeyIndex == 2 ? 0xF87171 : 0xFBBF24));
-                        g.fillRect(ix + 7, iy - 10, 4, 4);
+                        g.setColor(0x8C6226);
+                        g.drawRect(ix - 10, iy - 10, 20, 20);
+                        if (IsItemInSelectedKeyPool(i))
+                        {
+                            g.setColor(selectedKeyIndex == 1 ? 0x38BDF8 : (selectedKeyIndex == 2 ? 0xF87171 : 0xFBBF24));
+                            g.fillRect(ix + 6, iy - 9, 4, 4);
+                        }
                     }
                     SmallImage.drawSmallImage(g, currentItem.template.iconID, ix, iy, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                     if (active_vip != null && i < active_vip.Length && active_vip[i] == 1 && imgVip != null)
@@ -365,13 +484,22 @@ namespace Game1.BagVip
                         g.drawImage(imgVip, ix, iy + 9, 3);
                     }
 
-                    if (!isSpinning && !isItemInfo && !isKeyPicker && GameCanvas.isPointerHoldIn(ix - 12, iy - 12, 24, 24) && ZeusUI.IsTap())
+                    if (!isSpinning && !isItemInfo && !isKeyPicker && !showX10Result && GameCanvas.isPointerHoldIn(ix - 12, iy - 12, 24, 24) && ZeusUI.IsTap())
                     {
                         itemDetails = currentItem;
                         isItemInfo = true;
                         InitScrollInfo();
                         ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
+                }
+
+                // Mui ten 12 gio chi thang vao o trung
+                int ptrY = wcy - 79;
+                for (int r = 0; r < 8; r++)
+                {
+                    int half = 7 - r;
+                    g.setColor((r < 2) ? 0xFFE066 : 0xEF4444);
+                    g.fillRect(wcx - half, ptrY + r, half * 2 + 1, 1);
                 }
 
                 // Cot phai: O SO DU (tu nhan dien loai xu) + Ten xu + Nut DOI XU / QUA + QUAY x1 & x10
@@ -383,7 +511,7 @@ namespace Game1.BagVip
                 keyFont.drawString(g, KEY_NAMES[selectedKeyIndex], X + 374, Y + 96, mFont.CENTER);
                 ZeusUI.DrawDragonBtn(g, X + 324, Y + 111, 100, 19, 0, "ĐỔI XU / QUÀ");
 
-                if (!isItemInfo && !isKeyPicker && !isSpinning)
+                if (!isItemInfo && !isKeyPicker && !isSpinning && !showX10Result)
                 {
                     // Bam o So Du hoac nut DOI XU / QUA de mo bang chon xu & mo ta qua
                     if ((GameCanvas.isPointerHoldIn(X + 324, Y + 64, 100, 32) || GameCanvas.isPointerHoldIn(X + 324, Y + 111, 100, 19)) && ZeusUI.IsTap())
@@ -408,10 +536,70 @@ namespace Game1.BagVip
 
                 // Popup chon loai xu & mo ta phan thuong
                 paintKeyPicker(g, X + 52, Y + 22, 336, 204);
+                paintX10ResultPopup(g, X + 62, Y + 32, 316, 184);
 
                 if (GameScr.info1 != null) GameScr.info1.paint(g);
             }
             catch (Exception e) { Debug.LogError(e.ToString()); }
+        }
+
+        private void paintX10ResultPopup(mGraphics g, int px, int py, int pw, int ph)
+        {
+            if (!showX10Result || lastWinCounts == null || TamBao_ListItem.ListItemTamBao == null) return;
+            ZeusUI.DrawParchmentBox(g, px, py, pw, ph);
+            g.setColor(0xD9A441);
+            g.drawRect(px + 1, py + 1, pw - 3, ph - 3);
+            mFont.tahoma_7b_red.drawString(g, "KẾT QUẢ QUAY x10 (" + KEY_NAMES[selectedKeyIndex] + ")", px + pw / 2 - 6, py + 7, mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g, px + pw - 22, py + 4, 18, 16, 1, "X");
+            if (GameCanvas.isPointerHoldIn(px + pw - 24, py + 2, 24, 20) && ZeusUI.IsTap())
+            {
+                showX10Result = false;
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            g.setColor(0xC99945);
+            g.fillRect(px + 8, py + 23, pw - 16, 1);
+
+            int shown = 0;
+            int colW = (pw - 20) / 2;
+            for (int i = 0; i < lastWinCounts.Length && i < TamBao_ListItem.ListItemTamBao.Length; i++)
+            {
+                if (lastWinCounts[i] <= 0) continue;
+                Item it = TamBao_ListItem.ListItemTamBao[i];
+                if (it == null || it.template == null) continue;
+                int col = shown % 2;
+                int row = shown / 2;
+                if (row >= 5) break;
+                int rx = px + 10 + col * colW;
+                int ry = py + 28 + row * 24;
+                g.setColor(0xF6E9CC);
+                g.fillRect(rx, ry, colW - 4, 21);
+                g.setColor((i <= 3) ? 0xD97706 : 0xC99945);
+                g.drawRect(rx, ry, colW - 5, 20);
+                SmallImage.drawSmallImage(g, it.template.iconID, rx + 12, ry + 11, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                long totalQty = (long)it.quantity * (long)lastWinCounts[i];
+                string lbl = "x" + NinjaUtil.getMoneys(totalQty) + " " + it.template.name;
+                if (lbl.Length > 18) lbl = lbl.Substring(0, 17) + "..";
+                mFont f = (i <= 3) ? mFont.tahoma_7b_red : mFont.tahoma_7b_dark;
+                f.drawString(g, lbl, rx + 24, ry + 6, 0);
+                shown++;
+            }
+
+            int btnY = py + ph - 26;
+            ZeusUI.DrawDragonBtn(g, px + 16, btnY, 118, 20, 2, "QUAY TIẾP x10");
+            ZeusUI.DrawDragonBtn(g, px + pw - 96, btnY, 80, 20, 1, "ĐÓNG");
+            if (GameCanvas.isPointerHoldIn(px + 16, btnY, 118, 20) && ZeusUI.IsTap())
+            {
+                showX10Result = false;
+                StartSpin(10);
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(px + pw - 96, btnY, 80, 20) && ZeusUI.IsTap())
+            {
+                showX10Result = false;
+                ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
+                return;
+            }
         }
 
         private void paintKeyPicker(mGraphics g, int px, int py, int pw, int ph)
@@ -459,7 +647,7 @@ namespace Game1.BagVip
                 {
                     selectedKeyIndex = k;
                     isKeyPicker = false;
-                    ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
+                    ZeusSfx.PlayTab(); GameCanvas.clearAllPointerEvent();
                     return;
                 }
             }
@@ -582,8 +770,11 @@ namespace Game1.BagVip
                     AutoDetectKey(true);
                     isShow = true;
                     isSpinning = false;
+                    ZeusSfx.PlayOpen();
                     isItemInfo = false;
                     isKeyPicker = false;
+                    showX10Result = false;
+                    waitingServer = false;
                     InitScrollTab();
                     break;
             }

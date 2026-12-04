@@ -1998,6 +1998,7 @@ namespace Game1
                                 {
                                     Char.myCharz().id_nhan[i] = msg.reader().readInt();
                                 }
+                                TamBao.gI().OnSpinResult(Char.myCharz().id_nhan);
                             }
                             break;
                         }
