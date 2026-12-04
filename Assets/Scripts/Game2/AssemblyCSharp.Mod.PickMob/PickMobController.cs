@@ -168,6 +168,7 @@ namespace Game2.AssemblyCSharp.Mod.PickMob
 							}
 							// Zeus: giu nguyen hoat anh danh bang doDoubleClickToObj
 							GameScr.gI().doDoubleClickToObj(mobFocus);
+							Wait(160);
 						}
 						else
 						{
@@ -348,7 +349,10 @@ namespace Game2.AssemblyCSharp.Mod.PickMob
 		private static Skill GetSkillAttack()
 		{
 			Skill cur = Char.myCharz().myskill;
-			if (cur != null && CanUseSkill(cur)) return cur;
+			if (cur != null && CanUseSkill(cur))
+			{
+				return cur;
+			}
 			Skill skill = null;
 			SkillTemplate skillTemplate = new SkillTemplate();
 			foreach (sbyte item in Pk9rPickMob.IdSkillsTanSat)

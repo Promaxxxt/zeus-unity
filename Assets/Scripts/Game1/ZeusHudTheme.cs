@@ -314,11 +314,11 @@ public static class ZeusHudTheme
             }
 
             int tsw = GameScr.imgTanSat.getWidth(), tsh = GameScr.imgTanSat.getHeight();
-            if (GameCanvas.isPointerHoldIn(tsX - tsw / 2, tsY - tsh / 2, tsw, tsh))
+            if (GameCanvas.isPointerHoldIn(tsX - tsw / 2 - 6, tsY - tsh / 2 - 6, tsw + 12, tsh + 12))
             {
                 GameCanvas.isPointerJustDown = false;
                 hit = true;
-                if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+                if (GameCanvas.isPointerClick || GameCanvas.isPointerJustRelease)
                 {
                     if (Pk9rPickMob.IsTanSat)
                     {
