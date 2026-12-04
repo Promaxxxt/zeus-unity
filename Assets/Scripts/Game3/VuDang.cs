@@ -1399,20 +1399,21 @@ namespace Game3
 
 		public static void BongTai()
 		{
-			for (int i = 0; i < Char.myCharz().arrItemBag.Length; i++)
-            {
-                if (Char.myCharz().arrItemBag[i] != null && (Char.myCharz().arrItemBag[i].template.id == 921
-                    || Char.myCharz().arrItemBag[i].template.id == 454 || Char.myCharz().arrItemBag[i].template.id == 1165
-                    || Char.myCharz().arrItemBag[i].template.id == 1129 || Char.myCharz().arrItemBag[i].template.id == 1999
-                    || Char.myCharz().arrItemBag[i].template.id == 1550 || Char.myCharz().arrItemBag[i].template.id == 1944
-                     || Char.myCharz().arrItemBag[i].template.id == 1945 || Char.myCharz().arrItemBag[i].template.id == 1946))
-                {
-					Service.gI().useItem(0, 1, (sbyte)i, -1);
-					Service.gI().petStatus(petStatus);
-					return;
+			int[] porataPriority = new int[] { 2115, 1814, 1999, 1550, 1129, 1165, 921, 454 };
+			for (int p = 0; p < porataPriority.Length; p++)
+			{
+				int targetId = porataPriority[p];
+				for (int i = 0; i < Char.myCharz().arrItemBag.Length; i++)
+				{
+					if (Char.myCharz().arrItemBag[i] != null && Char.myCharz().arrItemBag[i].template.id == targetId)
+					{
+						Service.gI().useItem(0, 1, (sbyte)i, -1);
+						Service.gI().petStatus(petStatus);
+						return;
+					}
 				}
 			}
-			GameScr.info1.addInfo("Đéo có bông tai", 0);
+			GameScr.info1.addInfo("Không có bông tai!", 0);
 		}
 
 		public static void AutoBT()
