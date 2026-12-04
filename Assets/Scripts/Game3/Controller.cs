@@ -4876,7 +4876,7 @@ namespace Game3
                 Mob.newMob.removeAllElements();
                 for (sbyte b = 0; b < num; b = (sbyte)(b + 1))
                 {
-                    Mob mob = new Mob(b, msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readByte(), msg.reader().readByte(), msg.readGioiHan(), msg.reader().readByte(), msg.readGioiHan(), msg.reader().readShort(), msg.reader().readShort(), msg.reader().readByte(), msg.reader().readByte());
+                    Mob mob = new Mob(b, msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readBoolean(), msg.reader().readUnsignedByte(), msg.reader().readByte(), msg.readGioiHan(), msg.reader().readByte(), msg.readGioiHan(), msg.reader().readShort(), msg.reader().readShort(), msg.reader().readByte(), msg.reader().readByte());
                     mob.xSd = mob.x;
                     mob.ySd = mob.y;
                     mob.isBoss = msg.reader().readBoolean();
