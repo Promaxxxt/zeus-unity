@@ -490,7 +490,7 @@ namespace Game1
 
         public static Image imgChatsPC2;
 
-        public static int isAnalog = 0;
+        public static int isAnalog = 1;
 
         public static bool isUseTouch;
 
@@ -1262,7 +1262,7 @@ namespace Game1
             imgNut = GameCanvas.loadImage("/mainImage/myTexture2dnut.png");
             imgNutF = GameCanvas.loadImage("/mainImage/myTexture2dnutF.png");
             MobCapcha.init();
-            isAnalog = ((Rms.loadRMSInt("analog") == 1) ? 1 : 0);
+            isAnalog = ((Rms.loadRMSInt("analog") == 0) ? 0 : 1);
             logoview1 = ((Rms.loadRMSInt("logoview") == 1) ? 1 : 0);
             phimHoTro = ((Rms.loadRMSInt("phimhotro") == 1) ? 1 : 0);
             hanhTrangLuoi = ((Rms.loadRMSInt("hanhtrangluoi") == 1) ? 1 : 0);
@@ -5126,7 +5126,7 @@ namespace Game1
             {
                 shock_scr = 30;
             }
-            if (isAutoPlay && GameCanvas.gameTick % 20 == 0)
+            if (isAutoPlay && !Pk9rPickMob.IsTanSat && GameCanvas.gameTick % 20 == 0)
             {
                 autoPlay();
             }

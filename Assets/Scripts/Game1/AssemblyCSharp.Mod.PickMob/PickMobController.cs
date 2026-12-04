@@ -166,11 +166,7 @@ namespace Game1.AssemblyCSharp.Mod.PickMob
 							{
 								VuDang.GotoXY(mobFocus.xFirst, mobFocus.yFirst + 1);
 							}
-							if (Char.myCharz().myskill.template.iconId == 539 || Char.myCharz().myskill.template.name.ToLower().Contains("liên hoàn") || Char.myCharz().myskill.template.iconId == 540)
-							{
-								VuDang.Ak();
-								return;
-							}
+							// Zeus: giu nguyen hoat anh danh bang doDoubleClickToObj
 							GameScr.gI().doDoubleClickToObj(mobFocus);
 						}
 						else
@@ -351,6 +347,8 @@ namespace Game1.AssemblyCSharp.Mod.PickMob
 
 		private static Skill GetSkillAttack()
 		{
+			Skill cur = Char.myCharz().myskill;
+			if (cur != null && CanUseSkill(cur)) return cur;
 			Skill skill = null;
 			SkillTemplate skillTemplate = new SkillTemplate();
 			foreach (sbyte item in Pk9rPickMob.IdSkillsTanSat)

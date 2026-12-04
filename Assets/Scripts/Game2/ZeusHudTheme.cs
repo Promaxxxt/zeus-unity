@@ -248,6 +248,7 @@ public static class ZeusHudTheme
 
         public static void PaintCustomHudButtons(mGraphics g)
         {
+            if (Char.myCharz() == null || Char.myCharz().taskMaint == null || Char.myCharz().taskMaint.taskId == 0) return;
             EnsureLoaded();
             int axL, ayL, axR, ayR, tsX, tsY, kvX, kvY, capX, capY, btX, btY, mdX, mdY;
             GetCustomLayout(out axL, out ayL, out axR, out ayR, out tsX, out tsY, out kvX, out kvY, out capX, out capY, out btX, out btY, out mdX, out mdY);
@@ -280,6 +281,7 @@ public static class ZeusHudTheme
 
         public static bool UpdateCustomHudButtons()
         {
+            if (Char.myCharz() == null || Char.myCharz().taskMaint == null || Char.myCharz().taskMaint.taskId == 0) return false;
             EnsureLoaded();
             int axL, ayL, axR, ayR, tsX, tsY, kvX, kvY, capX, capY, btX, btY, mdX, mdY;
             GetCustomLayout(out axL, out ayL, out axR, out ayR, out tsX, out tsY, out kvX, out kvY, out capX, out capY, out btX, out btY, out mdX, out mdY);
