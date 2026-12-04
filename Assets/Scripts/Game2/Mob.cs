@@ -1442,7 +1442,7 @@ namespace Game2
 			{
 				if (!changBody)
 				{
-					arrMobTemplate[templateId].data.paintFrame(g, frame, xMFB, yMFB, (dir != 1) ? 1 : 0, 2);
+					/*ZeusSafePaint*/ arrMobTemplate[templateId].data.paintFrame(g, (arrMobTemplate[templateId].data.frame != null && arrMobTemplate[templateId].data.frame.Length > 0) ? (frame % arrMobTemplate[templateId].data.frame.Length) : 0, xMFB, yMFB, (dir != 1) ? 1 : 0, 2);
 				}
 				else
 				{
@@ -1461,7 +1461,7 @@ namespace Game2
 			g.translate(0, GameCanvas.transY);
 			if (!changBody)
 			{
-				arrMobTemplate[templateId].data.paintFrame(g, frame, x, y + fy, (dir != 1) ? 1 : 0, 2);
+				/*ZeusSafePaint*/ arrMobTemplate[templateId].data.paintFrame(g, (arrMobTemplate[templateId].data.frame != null && arrMobTemplate[templateId].data.frame.Length > 0) ? (frame % arrMobTemplate[templateId].data.frame.Length) : 0, x, y + fy, (dir != 1) ? 1 : 0, 2);
 			}
 			else
 			{
