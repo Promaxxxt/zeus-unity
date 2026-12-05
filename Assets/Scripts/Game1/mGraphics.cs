@@ -1244,10 +1244,15 @@ namespace Game1
 		{
 			if (!lineMaterial)
 			{
-				lineMaterial = new Material(Shader.Find("Lines/Colored Blended"));
-				lineMaterial.hideFlags = HideFlags.HideAndDontSave;
-				lineMaterial.shader.hideFlags = HideFlags.HideAndDontSave;
-
+				Shader sh = Shader.Find("Lines/Colored Blended");
+				if (sh == null) sh = Shader.Find("Hidden/Internal-Colored");
+				if (sh == null) sh = Shader.Find("Sprites/Default");
+				if (sh != null)
+				{
+					lineMaterial = new Material(sh);
+					lineMaterial.hideFlags = HideFlags.HideAndDontSave;
+					if (lineMaterial.shader != null) lineMaterial.shader.hideFlags = HideFlags.HideAndDontSave;
+				}
 			}
 		}
 

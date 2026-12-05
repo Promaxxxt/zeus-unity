@@ -23,34 +23,37 @@ namespace Game3
 
         void Start()
         {
-            // Assume you have already set up the VideoPlayer component
-            videoPlayer.Play();
-
-            // Register the OnEndVideo method to be called when the video ends
+#if UNITY_STANDALONE
+            if (canvasObject != null) if (canvasObject != null) canvasObject.SetActive(false);
+            SplashScr.SetIsVideoPlaying(false);
+            return;
+#else
+            if (videoPlayer == null)
+            {
+                if (canvasObject != null) if (canvasObject != null) canvasObject.SetActive(false);
+                SplashScr.SetIsVideoPlaying(false);
+                return;
+            }
+            videoPlayer.errorReceived += (vp, msg) => StopVideo();
             videoPlayer.loopPointReached += OnEndVideo;
-
-            // Log the maximum length of the video
-            int maxVideoLength = Mathf.RoundToInt((float)videoPlayer.length);
-            int maxVideoLength2 = (maxVideoLength * 50) - 15;
-
-
-
+            videoPlayer.Play();
             SplashScr.SetIsVideoPlaying(true);
-
+            Invoke("StopVideo", 6f);
+#endif
         }
 
         void OnEndVideo(VideoPlayer vp)
         {
             // This method is called when the video ends
-            canvasObject.SetActive(false);
+            if (canvasObject != null) canvasObject.SetActive(false);
             SplashScr.SetIsVideoPlaying(false);
             // Debug.Log("Video đang phát: " + IsVideoPlaying); 
         }
 
         public void StopVideo()
         {
-            videoPlayer.Stop();
-            canvasObject.SetActive(false);
+            if (videoPlayer != null) videoPlayer.Stop();
+            if (canvasObject != null) canvasObject.SetActive(false);
             SplashScr.SetIsVideoPlaying(false);
         }
     }
