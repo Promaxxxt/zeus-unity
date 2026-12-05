@@ -64,10 +64,11 @@ namespace Game2.BagVip
             int lx = X + 44, ly = Y + 47, lw = 98, lh = 174;
             int rx = X + 146, ry = Y + 67, rw = 250, rh = 154;
 
-            if (GameCanvas.isPointerHoldIn(lx, ly, lw, lh))
-                updateScroll(scrollTab);
-            else if (GameCanvas.isPointerHoldIn(rx, ry, rw, rh))
-                updateScroll(scrollList);
+            if (scrollTab != null) { scrollTab.xPos = lx; scrollTab.yPos = ly; scrollTab.width = lw; scrollTab.height = lh; }
+            if (scrollList != null) { scrollList.xPos = rx; scrollList.yPos = ry; scrollList.width = rw; scrollList.height = rh; }
+
+            updateScroll(scrollTab);
+            updateScroll(scrollList);
         }
 
         public void updateScroll(Scroll sc)
@@ -78,7 +79,6 @@ namespace Game2.BagVip
                 sc.updatecm();
                 if (sc.cmy < 0 && !s.isDowning) sc.cmy -= sc.cmy / 2;
                 else if (sc.cmy > sc.cmyLim && !s.isDowning) sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
-                if (s.isDowning) GameCanvas.isPointerMove = false;
                 GameCanvas.clearKeyHold();
             }
         }

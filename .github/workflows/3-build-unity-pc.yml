@@ -75,6 +75,12 @@ jobs:
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
+      - name: Tat Obfuscator xung dot tren Windows Mono
+        shell: bash
+        run: |
+          rm -rf Assets/OPS/Obfuscator/Editor Assets/OPS/Obfuscator/Editor.meta
+          rm -rf Assets/Editor/Beebyte Assets/Editor/Beebyte.meta
+
       - name: Build Windows 64-bit PC
         shell: pwsh
         run: |
