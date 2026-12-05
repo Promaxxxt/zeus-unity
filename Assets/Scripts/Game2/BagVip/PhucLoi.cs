@@ -48,39 +48,98 @@ namespace Game2.BagVip
             return 24;
         }
 
+        private int plDragMode = 0; // 0=none, 1=tab, 2=list, 3=info
+        private int plLastDragY = 0;
+
+        private void ApplyScrollDelta(Scroll sc, int delta)
+        {
+            if (sc == null || sc.cmyLim <= 0) return;
+            int ny = sc.cmy + delta;
+            if (ny < 0) ny = 0;
+            if (ny > sc.cmyLim) ny = sc.cmyLim;
+            sc.cmy = ny;
+            sc.cmtoY = ny;
+        }
+
         public void update()
         {
-            if (!isShow) return;
+            if (!isShow) { plDragMode = 0; return; }
             X = (GameCanvas.w - W) / 2;
             Y = (GameCanvas.h - H) / 2;
-
-            if (isItemInfo)
-            {
-                updateScroll(scrollInfo);
-                return;
-            }
-            if (isShowInfo) return;
 
             int lx = X + 44, ly = Y + 47, lw = 98, lh = 174;
             int rx = X + 146, ry = Y + 67, rw = 250, rh = 154;
 
-            if (scrollTab != null) { scrollTab.xPos = lx; scrollTab.yPos = ly; scrollTab.width = lw; scrollTab.height = lh; }
-            if (scrollList != null) { scrollList.xPos = rx; scrollList.yPos = ry; scrollList.width = rw; scrollList.height = rh; }
+            if (PhucLoiList.arrPhucLoi != null && PhucLoiList.arrPhucLoi.Length > 0)
+            {
+                if (scrollTab == null) InitScrollTab();
+                if (scrollTab != null)
+                {
+                    int activeCnt = 0;
+                    for (int i = 0; i < PhucLoiList.arrPhucLoi.Length; i++)
+                        if (PhucLoiList.arrPhucLoi[i].action >= 1) activeCnt++;
+                    int limT = System.Math.Max(0, activeCnt * (TAB_H + 3) - lh);
+                    scrollTab.cmyLim = limT;
+                    if (scrollTab.cmy > limT) scrollTab.cmy = limT;
+                }
+                if (currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates != null)
+                {
+                    if (scrollList == null) InitScrollList();
+                    if (scrollList != null)
+                    {
+                        int n = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length;
+                        int limL = System.Math.Max(0, n * (CARD_H + 4) - rh);
+                        scrollList.cmyLim = limL;
+                        if (scrollList.cmy > limL) scrollList.cmy = limL;
+                    }
+                }
+            }
 
-            updateScroll(scrollTab);
-            updateScroll(scrollList);
+            float wheel = UnityEngine.Input.mouseScrollDelta.y;
+            if (System.Math.Abs(wheel) > 0.01f)
+            {
+                int step = (wheel > 0f) ? -40 : 40;
+                if (isItemInfo) ApplyScrollDelta(scrollInfo, step);
+                else if (!isShowInfo)
+                {
+                    if (GameCanvas.pxMouse >= lx && GameCanvas.pxMouse <= lx + lw && GameCanvas.pyMouse >= ly && GameCanvas.pyMouse <= ly + lh)
+                        ApplyScrollDelta(scrollTab, step);
+                    else
+                        ApplyScrollDelta(scrollList, step);
+                }
+            }
+
+            if (isShowInfo && !isItemInfo) { plDragMode = 0; return; }
+
+            if (GameCanvas.isPointerDown)
+            {
+                if (plDragMode == 0)
+                {
+                    if (isItemInfo) plDragMode = 3;
+                    else if (GameCanvas.isPointerHoldIn(lx, ly, lw, lh)) plDragMode = 1;
+                    else if (GameCanvas.isPointerHoldIn(rx, ry, rw, rh)) plDragMode = 2;
+                    plLastDragY = GameCanvas.py;
+                }
+                else
+                {
+                    int dy = GameCanvas.py - plLastDragY;
+                    if (dy != 0)
+                    {
+                        if (plDragMode == 1) ApplyScrollDelta(scrollTab, -dy);
+                        else if (plDragMode == 2) ApplyScrollDelta(scrollList, -dy);
+                        else if (plDragMode == 3) ApplyScrollDelta(scrollInfo, -dy);
+                        plLastDragY = GameCanvas.py;
+                    }
+                }
+            }
+            else
+            {
+                plDragMode = 0;
+            }
         }
 
         public void updateScroll(Scroll sc)
         {
-            if (sc != null && sc.cmyLim > 0)
-            {
-                ScrollResult s = sc.updateKey();
-                sc.updatecm();
-                if (sc.cmy < 0 && !s.isDowning) sc.cmy -= sc.cmy / 2;
-                else if (sc.cmy > sc.cmyLim && !s.isDowning) sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
-                GameCanvas.clearKeyHold();
-            }
         }
 
         public static int GetItemQuantity(int templateId)
