@@ -1,0 +1,56 @@
+name: "5. Build Unity WebGL (Play on iOS Safari & Browser)"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-webgl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tai source Unity
+        uses: actions/checkout@v4
+
+      - name: Khoi phuc cache Unity Library WebGL
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-WebGL-
+
+      - name: Cai Unity Editor + WebGL Build Support
+        id: unity-setup
+        uses: RageAgainstThePixel/unity-setup@v3
+        with:
+          build-targets: WebGL
+          allow-security-alert: true
+          cache-installation: false
+
+      - name: Kich hoat Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Build Unity WebGL
+        run: |
+          "${UNITY_EDITOR_PATH}" \
+            -batchmode -nographics -quit \
+            -projectPath . \
+            -buildTarget WebGL \
+            -executeMethod ZeusAutoBuild.BuildWebGL \
+            -logFile -
+
+      - name: Dong goi WebGL thanh ZIP
+        run: |
+          cd build/WebGL
+          zip -r ../NroNats-WebGL.zip .
+          ls -lh ../NroNats-WebGL.zip
+
+      - name: Upload Artifact WebGL
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zeus-Unity-WebGL
+          path: build/WebGL/NroNats-WebGL.zip
+          if-no-files-found: error

@@ -5,6 +5,17 @@ using UnityEngine;
 namespace Game1
 {
     // ==================== LIVE VOICE ENGINE & DUAL-MODE HUD (119) ====================
+    #if UNITY_WEBGL
+    internal static class Microphone
+    {
+        public static string[] devices => new string[0];
+        public static bool IsRecording(string d) => false;
+        public static void GetDeviceCaps(string d, out int minF, out int maxF) { minF = 0; maxF = 0; }
+        public static UnityEngine.AudioClip Start(string d, bool loop, int sec, int freq) => null;
+        public static void End(string d) { }
+        public static int GetPosition(string d) => 0;
+    }
+#endif
     public static class ZeusVoiceHud
     {
         private static Image imgMicOff, imgMicLive, imgMicRec, imgSpkOn, imgSpkMute;

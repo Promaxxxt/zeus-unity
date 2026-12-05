@@ -276,6 +276,157 @@ namespace Game1
 
 		public static MyVector recieveMsg = new MyVector();
 
+#if UNITY_WEBGL
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ZeusWS_Connect(int id);
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern int ZeusWS_GetState(int id);
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ZeusWS_Send(int id, byte[] data, int len);
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern int ZeusWS_PopRecvLen(int id);
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ZeusWS_CopyRecv(int id, byte[] buf, int len);
+		[System.Runtime.InteropServices.DllImport("__Internal")] private static extern void ZeusWS_Close(int id);
+		private static List<byte> wsRx = new List<byte>();
+		private static int wsPos = 0;
+		private static bool wsCmdDecrypted = false;
+		private static sbyte wsPendingCmd = 0;
+		private const int WS_ID = 1;
+
+		private static void wsCompact()
+		{
+			if (wsPos > 0)
+			{
+				wsRx.RemoveRange(0, wsPos);
+				wsPos = 0;
+			}
+		}
+
+		private static void wsTryParsePackets()
+		{
+			while (connected)
+			{
+				int avail = wsRx.Count - wsPos;
+				if (avail < 1) break;
+				if (!wsCmdDecrypted)
+				{
+					sbyte rawCmd = (sbyte)wsRx[wsPos++];
+					wsPendingCmd = getKeyComplete ? readKey(rawCmd) : rawCmd;
+					wsCmdDecrypted = true;
+					avail = wsRx.Count - wsPos;
+				}
+				sbyte cmd = wsPendingCmd;
+				bool isExt = (cmd == -32 || cmd == -66 || cmd == 11 || cmd == -67 || cmd == -74 || cmd == -87 || cmd == 66 || cmd == -28);
+				int hdrLen = isExt ? 3 : 2;
+				if (avail < hdrLen) break;
+
+				int peekIdx = wsPos;
+				int payloadLen = 0;
+				if (isExt)
+				{
+					sbyte savedR = curR;
+					int n1 = readKey((sbyte)wsRx[peekIdx]) + 128;
+					int n2 = readKey((sbyte)wsRx[peekIdx + 1]) + 128;
+					int n3 = readKey((sbyte)wsRx[peekIdx + 2]) + 128;
+					payloadLen = (n3 * 256 + n2) * 256 + n1;
+					if (avail < hdrLen + payloadLen) { curR = savedR; break; }
+					wsPos += 3;
+				}
+				else if (getKeyComplete)
+				{
+					sbyte savedR = curR;
+					sbyte b2 = (sbyte)wsRx[peekIdx];
+					sbyte b3 = (sbyte)wsRx[peekIdx + 1];
+					payloadLen = ((readKey(b2) & 0xFF) << 8) | (readKey(b3) & 0xFF);
+					if (avail < hdrLen + payloadLen) { curR = savedR; break; }
+					wsPos += 2;
+				}
+				else
+				{
+					sbyte b4 = (sbyte)wsRx[peekIdx];
+					sbyte b5 = (sbyte)wsRx[peekIdx + 1];
+					payloadLen = (b4 & 0xFF00) | (b5 & 0xFF);
+					if (avail < hdrLen + payloadLen) break;
+					wsPos += 2;
+				}
+
+				sbyte[] arr = new sbyte[payloadLen];
+				for (int i = 0; i < payloadLen; i++)
+				{
+					sbyte b = (sbyte)wsRx[wsPos++];
+					arr[i] = getKeyComplete ? readKey(b) : b;
+				}
+				wsCmdDecrypted = false;
+				recvByteCount += 5 + payloadLen;
+				int tot = recvByteCount + sendByteCount;
+				strRecvByteCount = tot / 1024 + "." + tot % 1024 / 102 + "Kb";
+
+				Message msg = new Message(cmd, arr);
+				if (msg.command == -27)
+				{
+					try
+					{
+						sbyte klen = msg.reader().readSByte();
+						key = new sbyte[klen];
+						for (int i = 0; i < klen; i++) key[i] = msg.reader().readSByte();
+						for (int j = 0; j < key.Length - 1; j++) key[j + 1] = (sbyte)(key[j + 1] ^ key[j]);
+						getKeyComplete = true;
+						GameMidlet.IP2 = msg.reader().readUTF();
+						GameMidlet.PORT2 = msg.reader().readInt();
+						GameMidlet.isConnect2 = (msg.reader().readByte() != 0);
+					}
+					catch (Exception) {}
+				}
+				else
+				{
+					recieveMsg.addElement(msg);
+				}
+			}
+			if (wsPos > 4096) wsCompact();
+		}
+
+		private static void wsSendMessage(Message m)
+		{
+			try
+			{
+				using (MemoryStream ms = new MemoryStream())
+				using (BinaryWriter bw = new BinaryWriter(ms))
+				{
+					sbyte[] data = m.getData();
+					bw.Write(getKeyComplete ? writeKey(m.command) : m.command);
+					if (data != null)
+					{
+						int num = data.Length;
+						if (getKeyComplete)
+						{
+							bw.Write((sbyte)writeKey((sbyte)(num >> 8)));
+							bw.Write((sbyte)writeKey((sbyte)(num & 0xFF)));
+							for (int i = 0; i < data.Length; i++) bw.Write(writeKey(data[i]));
+						}
+						else
+						{
+							bw.Write((ushort)num);
+						}
+						sendByteCount += 5 + data.Length;
+					}
+					else
+					{
+						if (getKeyComplete)
+						{
+							bw.Write((sbyte)writeKey(0));
+							bw.Write((sbyte)writeKey(0));
+						}
+						else
+						{
+							bw.Write((ushort)0);
+						}
+						sendByteCount += 5;
+					}
+					byte[] raw = ms.ToArray();
+					ZeusWS_Send(WS_ID, raw, raw.Length);
+				}
+			}
+			catch (Exception ex) { Debug.Log(ex.ToString()); }
+		}
+#endif
+
+
 		public Session_ME2()
 		{
 			Debug.Log("init Session_ME");
@@ -316,8 +467,20 @@ namespace Game1
 				Debug.Log("connecting...!");
 				Debug.Log("host: " + host);
 				Debug.Log("port: " + port);
+				#if UNITY_WEBGL
+				isCancel = false;
+				connecting = true;
+				connected = false;
+				curR = 0;
+				curW = 0;
+				wsRx.Clear();
+				wsPos = 0;
+				wsCmdDecrypted = false;
+				ZeusWS_Connect(WS_ID);
+#else
 				initThread = new Thread(NetworkInit);
 				initThread.Start();
+#endif
 			}
 		}
 
@@ -467,6 +630,59 @@ namespace Game1
 
 		public static void update()
 		{
+#if UNITY_WEBGL
+			if (connecting)
+			{
+				int st = ZeusWS_GetState(WS_ID);
+				if (st == 1)
+				{
+					connecting = false;
+					connected = true;
+					timeConnected = currentTimeMillis();
+					if (messageHandler != null) messageHandler.onConnectOK(isMainSession);
+					wsSendMessage(new Message(-27));
+				}
+				else if (st == 3)
+				{
+					connecting = false;
+					connected = false;
+					if (messageHandler != null) messageHandler.onConnectionFail(isMainSession);
+					cleanNetwork();
+					return;
+				}
+			}
+			if (connected)
+			{
+				int st = ZeusWS_GetState(WS_ID);
+				if (getKeyComplete && sender.sendingMessage.Count > 0)
+				{
+					while (sender.sendingMessage.Count > 0)
+					{
+						Message m = sender.sendingMessage[0];
+						sender.sendingMessage.RemoveAt(0);
+						wsSendMessage(m);
+					}
+				}
+				int chunkLen;
+				while ((chunkLen = ZeusWS_PopRecvLen(WS_ID)) > 0)
+				{
+					byte[] tmp = new byte[chunkLen];
+					ZeusWS_CopyRecv(WS_ID, tmp, chunkLen);
+					wsRx.AddRange(tmp);
+				}
+				if (wsRx.Count > wsPos) wsTryParsePackets();
+				if (st == 3)
+				{
+					if (messageHandler != null)
+					{
+						if (currentTimeMillis() - timeConnected > 500) messageHandler.onDisconnected(isMainSession);
+						else messageHandler.onConnectionFail(isMainSession);
+					}
+					cleanNetwork();
+					return;
+				}
+			}
+#endif
 			while (recieveMsg.size() > 0)
 			{
 				Message message = (Message)recieveMsg.elementAt(0);
@@ -498,6 +714,12 @@ namespace Game1
 			{
 				connected = false;
 				connecting = false;
+#if UNITY_WEBGL
+				ZeusWS_Close(WS_ID);
+				wsRx.Clear();
+				wsPos = 0;
+				wsCmdDecrypted = false;
+#endif
 				if (sc != null)
 				{
 					sc.Close();

@@ -194,4 +194,40 @@ public static class ZeusAutoBuild
 
         Debug.Log($"[ZeusAutoBuild] Export Xcode iOS thanh cong: {outDir} ({report.summary.totalSize} bytes)");
     }
+
+    public static void BuildWebGL()
+    {
+        var scenes = EditorBuildSettings.scenes
+            .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
+            .Select(s => s.path)
+            .ToArray();
+        if (scenes.Length == 0)
+        {
+            scenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .ToArray();
+        }
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+        PlayerSettings.WebGL.decompressionFallback = false;
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+
+        string outDir = "build/WebGL";
+        Directory.CreateDirectory(outDir);
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = scenes,
+            locationPathName = outDir,
+            target = BuildTarget.WebGL,
+            options = BuildOptions.None
+        };
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"[ZeusAutoBuild] Build WebGL that bai: {report.summary.result}");
+            EditorApplication.Exit(1);
+            return;
+        }
+        Debug.Log($"[ZeusAutoBuild] Build WebGL thanh cong: {outDir} ({report.summary.totalSize} bytes)");
+    }
 }
