@@ -7,6 +7,12 @@ jobs:
   build-webgl:
     runs-on: ubuntu-latest
     steps:
+      - name: Don o cung trong (+35GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker system prune -af || true
+          df -h
+
       - name: Tai source Unity
         uses: actions/checkout@v4
 
