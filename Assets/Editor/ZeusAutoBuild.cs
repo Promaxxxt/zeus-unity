@@ -165,6 +165,12 @@ public static class ZeusAutoBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
         PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
         PlayerSettings.iOS.targetOSVersionString = "13.0";
+        if (string.IsNullOrEmpty(PlayerSettings.iOS.microphoneUsageDescription))
+            PlayerSettings.iOS.microphoneUsageDescription = "NroNats su dung micro cho tinh nang am thanh trong game.";
+        if (string.IsNullOrEmpty(PlayerSettings.iOS.cameraUsageDescription))
+            PlayerSettings.iOS.cameraUsageDescription = "NroNats su dung camera khi nguoi choi cho phep.";
+        if (string.IsNullOrEmpty(PlayerSettings.iOS.locationUsageDescription))
+            PlayerSettings.iOS.locationUsageDescription = "NroNats su dung vi tri khi nguoi choi cho phep.";
         PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, 1); // ARM64
 
         string outDir = "build/iOS";
