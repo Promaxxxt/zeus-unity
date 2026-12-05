@@ -1897,6 +1897,9 @@ namespace Game3
         public static int myBossPoints = 0;
         private int filterMode = 0; // 0 = Tất cả, 1 = Còn sống, 2 = Đã chết
         private int curPage = 0;
+        private BossRow dropPopupBoss = null;
+        private int dropScrollY = 0, dropMaxScroll = 0, dropLastDragY = 0;
+        private bool dropDragging = false;
 
         public static ZeusBossInfoScr gI() { if (_instance == null) _instance = new ZeusBossInfoScr(); return _instance; }
 
@@ -1912,6 +1915,8 @@ namespace Game3
         {
             ZeusUI.Load();
             gI().curPage = 0;
+            gI().dropPopupBoss = null;
+            gI().dropScrollY = 0;
             sendLoad();
             gI().switchToMe();
         }
@@ -1979,7 +1984,30 @@ namespace Game3
             mFont.tahoma_7b_yellow.drawString(g, "B", cx, cy - 5, mFont.CENTER);
         }
 
-        public override void update() { GameScr.gI().update(); }
+        public override void update()
+        {
+            GameScr.gI().update();
+            if (dropPopupBoss == null) { dropDragging = false; return; }
+            float wheel = UnityEngine.Input.mouseScrollDelta.y;
+            if (System.Math.Abs(wheel) > 0.01f && dropMaxScroll > 0)
+            {
+                dropScrollY = System.Math.Max(0, System.Math.Min(dropMaxScroll, dropScrollY + (wheel > 0f ? -32 : 32)));
+            }
+            if (GameCanvas.isPointerDown && dropMaxScroll > 0)
+            {
+                if (!dropDragging) { dropDragging = true; dropLastDragY = GameCanvas.py; }
+                else
+                {
+                    int dy = GameCanvas.py - dropLastDragY;
+                    if (dy != 0)
+                    {
+                        dropScrollY = System.Math.Max(0, System.Math.Min(dropMaxScroll, dropScrollY - dy));
+                        dropLastDragY = GameCanvas.py;
+                    }
+                }
+            }
+            else dropDragging = false;
+        }
 
         public override void paint(mGraphics g)
         {
@@ -2062,12 +2090,20 @@ namespace Game3
                     // Col 3: Drop Item Icons (up to 5 items) + Fast Travel "ĐẾN" button (or +pts)
                     if (b.drops != null)
                     {
-                        for (int k = 0; k < b.drops.Length && k < 5; k++)
+                        int maxInline = (b.drops.Length > 5) ? 4 : b.drops.Length;
+                        for (int k = 0; k < maxInline; k++)
                         {
                             short dIco = ZeusUI.ItemIcon(b.drops[k]);
                             int ix = rx + 198 + k * 19;
                             if (dIco > 0)
                                 SmallImage.drawSmallImage(g, dIco, ix, rowY + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                        }
+                        if (b.drops.Length > 5)
+                        {
+                            int more = b.drops.Length - 4;
+                            g.setColor(0x1E3A5F); g.fillRect(rx + 270, rowY + 6, 20, 14);
+                            g.setColor(0xFACC15); g.drawRect(rx + 270, rowY + 6, 19, 13);
+                            mFont.tahoma_7b_yellow.drawString(g, "+" + more, rx + 280, rowY + 8, mFont.CENTER);
                         }
                     }
                     if (b.alive && b.mapId >= 0)
@@ -2084,6 +2120,43 @@ namespace Game3
             mFont.tahoma_7b_white.drawString(g, "Trang " + (curPage + 1) + " / " + totalPages, rx + rw / 2, pyBot + 5, mFont.CENTER);
             ZeusUI.DrawDragonBtn(g, rx + rw - 64, pyBot, 64, 20, 0, "SAU >");
 
+            if (dropPopupBoss != null)
+            {
+                int ox = px + 42, oy = py + 36, ow = 356, oh = 186;
+                ZeusUI.DrawParchmentBox(g, ox, oy, ow, oh);
+                g.setColor(0x223B3F); g.fillRect(ox + 2, oy + 2, ow - 4, 20);
+                int totalItems = (dropPopupBoss.drops != null) ? dropPopupBoss.drops.Length : 0;
+                string pTitle = "ĐỒ RƠI: " + (dropPopupBoss.name ?? "Boss") + " (" + totalItems + " món)";
+                if (pTitle.Length > 34) pTitle = pTitle.Substring(0, 33) + "..";
+                mFont.tahoma_7b_yellow.drawString(g, pTitle, ox + 8, oy + 6, mFont.LEFT);
+                ZeusUI.DrawDragonBtn(g, ox + ow - 48, oy + 3, 44, 18, 3, "ĐÓNG");
+
+                int gx = ox + 6, gy = oy + 26, gw = ow - 12, gh = oh - 32;
+                int rows = (totalItems + 1) / 2;
+                int cellH = 24;
+                dropMaxScroll = System.Math.Max(0, rows * cellH - gh + 4);
+                if (dropScrollY > dropMaxScroll) dropScrollY = dropMaxScroll;
+                g.setClip(gx, gy, gw, gh);
+                for (int k = 0; k < totalItems; k++)
+                {
+                    int col = k % 2;
+                    int row = k / 2;
+                    int cx = gx + col * (gw / 2);
+                    int cy = gy + row * cellH - dropScrollY;
+                    if (cy < gy - cellH || cy > gy + gh) continue;
+                    short itemId = dropPopupBoss.drops[k];
+                    g.setColor(0xE8D8B5); g.fillRect(cx + 2, cy + 1, gw / 2 - 4, cellH - 3);
+                    g.setColor(0xC99945); g.drawRect(cx + 2, cy + 1, gw / 2 - 5, cellH - 4);
+                    short ico = ZeusUI.ItemIcon(itemId);
+                    if (ico > 0) SmallImage.drawSmallImage(g, ico, cx + 14, cy + 11, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                    string iname = "#" + itemId;
+                    try { ItemTemplate it = ItemTemplates.get(itemId); if (it != null && !string.IsNullOrEmpty(it.name)) iname = it.name; } catch { }
+                    if (iname.Length > 21) iname = iname.Substring(0, 20) + "..";
+                    mFont.tahoma_7b_dark.drawString(g, iname, cx + 26, cy + 6, mFont.LEFT);
+                }
+                g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
+            }
+
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
@@ -2096,6 +2169,15 @@ namespace Game3
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
+            if (dropPopupBoss != null)
+            {
+                int ox = px + 42, oy = py + 36, ow = 356, oh = 186;
+                if (GameCanvas.isPointerHoldIn(ox + ow - 52, oy, 54, 26) || !GameCanvas.isPointerHoldIn(ox, oy, ow, oh))
+                {
+                    dropPopupBoss = null; dropScrollY = 0; GameCanvas.clearAllPointerEvent();
+                }
+                return;
+            }
             if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
 
             int rx = px + 46, rw = 348;
@@ -2131,6 +2213,13 @@ namespace Game3
                     }
                     catch (Exception) { }
                     finally { if (mt != null) mt.cleanup(); }
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(rx, rowY, rw - 60, 27))
+                {
+                    dropPopupBoss = b;
+                    dropScrollY = 0;
+                    GameCanvas.clearAllPointerEvent();
                     return;
                 }
             }
