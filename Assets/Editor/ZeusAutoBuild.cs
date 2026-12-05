@@ -135,4 +135,57 @@ public static class ZeusAutoBuild
 
         Debug.Log($"[ZeusAutoBuild] Build PC thanh cong: {exePath} ({report.summary.totalSize} bytes)");
     }
+
+    public static void BuildIOS()
+    {
+        var scenes = EditorBuildSettings.scenes
+            .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
+            .Select(s => s.path)
+            .ToArray();
+
+        if (scenes.Length == 0)
+        {
+            scenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .ToArray();
+        }
+
+        if (scenes.Length == 0)
+        {
+            Debug.LogError("[ZeusAutoBuild] Khong tim thay scene nao de build iOS!");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        if (int.TryParse(Environment.GetEnvironmentVariable("ZEUS_VERSION_CODE"), out int vCode) && vCode > 0)
+        {
+            PlayerSettings.iOS.buildNumber = vCode.ToString();
+        }
+
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+        PlayerSettings.iOS.sdkVersion = iOSSdkVersion.DeviceSDK;
+        PlayerSettings.iOS.targetOSVersionString = "13.0";
+        PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, 1); // ARM64
+
+        string outDir = "build/iOS";
+        Directory.CreateDirectory(outDir);
+
+        var opts = new BuildPlayerOptions
+        {
+            scenes = scenes,
+            locationPathName = outDir,
+            target = BuildTarget.iOS,
+            options = BuildOptions.CompressWithLz4
+        };
+
+        BuildReport report = BuildPipeline.BuildPlayer(opts);
+        if (report.summary.result != BuildResult.Succeeded)
+        {
+            Debug.LogError($"[ZeusAutoBuild] Build iOS that bai: {report.summary.result}");
+            EditorApplication.Exit(1);
+            return;
+        }
+
+        Debug.Log($"[ZeusAutoBuild] Export Xcode iOS thanh cong: {outDir} ({report.summary.totalSize} bytes)");
+    }
 }

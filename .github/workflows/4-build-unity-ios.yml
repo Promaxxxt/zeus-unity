@@ -1,0 +1,111 @@
+name: "4. Build Unity iOS IPA (Unsigned)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_name:
+        description: "Ten Server hien thi"
+        required: true
+        default: "NroNats Public"
+      server_ip:
+        description: "IP Server"
+        required: true
+        default: "147.185.221.217"
+      server_port:
+        description: "Port TCP Server"
+        required: true
+        default: "4690"
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Tai source Unity
+        uses: actions/checkout@v4
+
+      - name: Khoi phuc cache Unity Library iOS
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-iOS-
+
+      - name: Patch IP/Port Server vao source C#
+        env:
+          S_NAME: ${{ github.event.inputs.server_name || 'NroNats Public' }}
+          S_IP: ${{ github.event.inputs.server_ip || '147.185.221.217' }}
+          S_PORT: ${{ github.event.inputs.server_port || '4690' }}
+        run: |
+          python3 - << 'PY'
+          import os, re, glob
+          name = os.environ["S_NAME"]
+          ip = os.environ["S_IP"]
+          port = os.environ["S_PORT"]
+          for path in glob.glob("Assets/Scripts/**/ServerListScreen.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(
+                  r'(smartPhoneVN\s*=\s*")[^"]*(")',
+                  rf'\g<1>{name}:{ip}:{port}:0,NroNats WiFi:192.168.1.63:{port}:0,0,0\g<2>',
+                  txt
+              )
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+                  print("Patched:", path)
+          for path in glob.glob("Assets/Scripts/**/GameMidlet.cs", recursive=True):
+              txt = open(path, encoding="utf-8", errors="ignore").read()
+              new_txt = re.sub(r'(public\s+static\s+string\s+IP\s*=\s*")[^"]*(")', rf'\g<1>{ip}\g<2>', txt)
+              new_txt = re.sub(r'(public\s+static\s+int\s+PORT\s*=\s*)\d+', rf'\g<1>{port}', new_txt)
+              if new_txt != txt:
+                  open(path, "w", encoding="utf-8").write(new_txt)
+                  print("Patched:", path)
+          PY
+
+      - name: Cai Unity Editor + iOS Build Support
+        id: unity-setup
+        uses: RageAgainstThePixel/unity-setup@v3
+        with:
+          build-targets: iOS
+          allow-security-alert: true
+          cache-installation: false
+
+      - name: Kich hoat Unity Personal License
+        uses: RageAgainstThePixel/activate-unity-license@v3
+        with:
+          license: 'personal'
+          username: ${{ secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Export Xcode Project tu Unity
+        run: |
+          export ZEUS_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          "${UNITY_EDITOR_PATH}" \
+            -batchmode -nographics -quit \
+            -projectPath . \
+            -buildTarget iOS \
+            -executeMethod ZeusAutoBuild.BuildIOS \
+            -logFile -
+
+      - name: Bien dich Xcode & Dong goi file IPA (Unsigned)
+        run: |
+          cd build/iOS
+          if [ -f "Podfile" ]; then pod install --repo-update || true; fi
+          if [ -d "Unity-iPhone.xcworkspace" ]; then
+            xcodebuild -workspace Unity-iPhone.xcworkspace -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          else
+            xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          fi
+          APP_PATH=$(find DerivedData/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          echo "Found app: $APP_PATH"
+          mkdir -p ipa_stage/Payload
+          cp -R "$APP_PATH" ipa_stage/Payload/
+          cd ipa_stage
+          zip -r -y ../NroNats-iOS-Unsigned.ipa Payload
+          ls -lh ../NroNats-iOS-Unsigned.ipa
+
+      - name: Dong goi file IPA de tai ve
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zeus-Unity-iOS-IPA
+          path: build/iOS/NroNats-iOS-Unsigned.ipa
+          if-no-files-found: error
