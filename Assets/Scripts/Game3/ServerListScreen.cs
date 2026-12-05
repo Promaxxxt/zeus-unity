@@ -1013,7 +1013,7 @@ namespace Game3
 		{
 			try
 			{
-				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://raw.githubusercontent.com/promaxxxxt/zeus-unity/main/server_list.txt?t=" + System.DateTime.UtcNow.Ticks);
+				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://raw.githubusercontent.com/Promaxxxt/nronats-server/main/server_list.txt?t=" + System.DateTime.UtcNow.Ticks);
 				req.Timeout = 3000;
 				req.ReadWriteTimeout = 3000;
 				using (System.Net.HttpWebResponse resp = (System.Net.HttpWebResponse)req.GetResponse())
