@@ -240,9 +240,18 @@ public static class ZeusHudTheme
             EnsureLoaded();
             if (Theme <= 0) return;
             Char me = Char.myCharz();
-            if (me != null)
+            if (me != null && me.head >= 0 && GameScr.parts != null && me.head < GameScr.parts.Length && GameScr.parts[me.head] != null)
             {
-                me.paintHeadWithXY(g, 17, 25, 0);
+                Part part = GameScr.parts[me.head];
+                int idx = Char.CharInfo[0][0][0];
+                if (part.pi != null && idx >= 0 && idx < part.pi.Length)
+                {
+                    int cx = 19;
+                    int cy = 19 + mGraphics.addYWhenOpenKeyBoard;
+                    g.setClip(3, 3 + mGraphics.addYWhenOpenKeyBoard, 32, 32);
+                    SmallImage.drawSmallImage(g, part.pi[idx].id, cx, cy, 0, mGraphics.HCENTER | mGraphics.VCENTER);
+                    g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
+                }
             }
         }
 
