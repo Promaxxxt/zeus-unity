@@ -385,6 +385,16 @@ namespace Game3
 					GameMidlet.gameCanvas.keyReleasedz(num2);
 				}
 			}
+            if (isPC && !isAndroid && Event.current.type == EventType.Repaint)
+            {
+                if (!ChatTextField.gI().isShow)
+                {
+                    if (Input.GetKey(KeyCode.UpArrow)) GameCanvas.keyHold[21] = true;
+                    if (Input.GetKey(KeyCode.DownArrow)) GameCanvas.keyHold[22] = true;
+                    if (Input.GetKey(KeyCode.LeftArrow)) GameCanvas.keyHold[23] = true;
+                    if (Input.GetKey(KeyCode.RightArrow)) GameCanvas.keyHold[24] = true;
+                }
+            }
 			if (isPC)
 			{
 				GameMidlet.gameCanvas.scrollMouse((int)(Input.GetAxis("Mouse ScrollWheel") * 10f));
