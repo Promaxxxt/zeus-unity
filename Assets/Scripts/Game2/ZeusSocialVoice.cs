@@ -64,13 +64,20 @@ namespace Game2
                 GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic rồi thử lại!", 0);
                 return false;
             }
+#elif UNITY_IOS && !UNITY_EDITOR
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+            {
+                Application.RequestUserAuthorization(UserAuthorization.Microphone);
+                GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic trên iOS rồi thử lại!", 0);
+                return false;
+            }
 #endif
             if (Microphone.devices == null || Microphone.devices.Length == 0)
             {
                 GameScr.info1.addInfo("Không tìm thấy Micro trên thiết bị!", 0);
                 return false;
             }
-            micDevice = null; // Dung mic mac dinh he thong Android de khong dinh mic phu
+            micDevice = Microphone.devices[0];
             return true;
         }
 
@@ -83,10 +90,25 @@ namespace Game2
                 int minF, maxF; Microphone.GetDeviceCaps(micDevice, out minF, out maxF);
                 int recRate = (minF == 0 && maxF == 0) ? 16000 : System.Math.Max(minF, System.Math.Min(16000, maxF > 0 ? maxF : 16000));
                 recClip = Microphone.Start(micDevice, loop, 6, recRate);
+                if (recClip == null && micDevice != null)
+                {
+                    micDevice = null;
+                    recClip = Microphone.Start(null, loop, 6, recRate);
+                }
+                if (recClip == null)
+                {
+                    liveMicOn = false; pttHolding = false;
+                    GameScr.info1.addInfo("Không thể mở Micro, hãy kiểm tra quyền ứng dụng!", 0);
+                    return;
+                }
                 lastSentPos = 0;
                 lastChunkMs = mSystem.currentTimeMillis();
             }
-            catch (Exception) { liveMicOn = false; pttHolding = false; }
+            catch (Exception)
+            {
+                liveMicOn = false; pttHolding = false;
+                GameScr.info1.addInfo("Lỗi khởi tạo Micro!", 0);
+            }
         }
 
         private static void StopRecAndSend(sbyte channel, string targetName)
@@ -95,37 +117,44 @@ namespace Game2
             try
             {
                 int pos = Microphone.GetPosition(micDevice);
+                int actualRate = recClip.frequency > 0 ? recClip.frequency : SAMPLE_RATE;
                 Microphone.End(micDevice);
-                if (pos > 800) // > 0.1s
+                if (pos > actualRate / 10)
                 {
                     int count = System.Math.Min(pos, recClip.samples);
                     float[] samples = new float[count];
                     recClip.GetData(samples, 0);
-                    SendVoiceBytes(channel, targetName, samples);
+                    SendVoiceBytes(channel, targetName, samples, actualRate);
                 }
             }
             catch (Exception) { }
             recClip = null;
         }
 
-        private static void SendVoiceBytes(sbyte channel, string targetName, float[] samples)
+        private static void SendVoiceBytes(sbyte channel, string targetName, float[] samples, int actualRate)
         {
             if (samples == null || samples.Length < 400) return;
-            // Check simple noise gate so silent live-mic chunks don't waste bandwidth
             float peak = 0f;
             for (int i = 0; i < samples.Length; i++)
             {
                 float a = System.Math.Abs(samples[i]);
                 if (a > peak) peak = a;
             }
-            if (peak < 0.004f) return;
+            if (peak < 0.002f) return;
 
-            int step = (samples.Length > 30000) ? 2 : 1;
+            if (actualRate < 4000) actualRate = SAMPLE_RATE;
+            int step = System.Math.Max(1, actualRate / 8000);
+            int sendRate = actualRate / step;
+            while (sendRate > 16000) { step++; sendRate = actualRate / step; }
             int outLen = samples.Length / step;
+            if (outLen > 40000) outLen = 40000;
+            if (outLen <= 0) return;
+
+            float gain = (peak < 0.35f) ? System.Math.Min(3.5f, 0.7f / peak) : 1.4f;
             byte[] pcm8 = new byte[outLen];
             for (int i = 0; i < outLen; i++)
             {
-                float v = samples[i * step] * 1.5f;
+                float v = samples[i * step] * gain;
                 if (v > 1f) v = 1f;
                 if (v < -1f) v = -1f;
                 pcm8[i] = (byte)((v * 0.5f + 0.5f) * 255f);
@@ -138,8 +167,6 @@ namespace Game2
                 m.writer().writeByte(10);
                 m.writer().writeByte(channel);
                 m.writer().writeUTF(targetName ?? "");
-                int outRate = (recClip != null && recClip.frequency >= 4000 && recClip.frequency <= 16000) ? recClip.frequency : SAMPLE_RATE;
-                int sendRate = (step > 1) ? (outRate / step) : outRate;
                 m.writer().writeShort((short)sendRate);
                 m.writer().writeShort((short)pcm8.Length);
                 for (int i = 0; i < pcm8.Length; i++) m.writer().writeByte((sbyte)pcm8[i]);
@@ -155,6 +182,7 @@ namespace Game2
             EnsureLoaded();
             try
             {
+                if (rate < 4000 || rate > 48000) rate = SAMPLE_RATE;
                 float[] samples = new float[pcm8.Length];
                 for (int i = 0; i < pcm8.Length; i++)
                 {
@@ -174,7 +202,6 @@ namespace Game2
             EnsureLoaded();
             long now = mSystem.currentTimeMillis();
 
-            // Stream chunks every 700ms when Live Open-Mic is ON
             if (liveMicOn && recClip != null && Microphone.IsRecording(micDevice))
             {
                 if (now - lastChunkMs >= 700)
@@ -182,8 +209,9 @@ namespace Game2
                     lastChunkMs = now;
                     int pos = Microphone.GetPosition(micDevice);
                     int total = recClip.samples;
+                    int actualRate = recClip.frequency > 0 ? recClip.frequency : SAMPLE_RATE;
                     int diff = (pos >= lastSentPos) ? (pos - lastSentPos) : (total - lastSentPos + pos);
-                    if (diff >= 1600 && diff <= total)
+                    if (diff >= actualRate / 5 && diff <= total)
                     {
                         float[] chunk = new float[diff];
                         if (pos >= lastSentPos)
@@ -201,18 +229,40 @@ namespace Game2
                             if (pos > 0) Array.Copy(b, 0, chunk, part1, pos);
                         }
                         lastSentPos = pos;
-                        SendVoiceBytes(voiceChannel, ZeusSocialScr.GetCurrentPmTarget(), chunk);
+                        SendVoiceBytes(voiceChannel, ZeusSocialScr.GetCurrentPmTarget(), chunk, actualRate);
                     }
                 }
             }
 
-            // Dual-mode Smart Mic button input (top-right next to Chat button)
-            int micX = GameCanvas.w - 110;
-            int micY = 8;
-            int spkX = GameCanvas.w - 72;
-            int spkY = 8;
+            if (GameCanvas.panel.isShow || ChatTextField.gI().isShow || ChatPopup.currChatPopup != null) return;
 
-            if (GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(micX, micY, 34, 18))
+            int chX = GameCanvas.w - 150;
+            int micX = GameCanvas.w - 110;
+            int spkX = GameCanvas.w - 72;
+            int topY = 8;
+
+            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(chX - 4, topY - 4, 42, 26))
+            {
+                GameCanvas.clearAllPointerEvent();
+                if (voiceChannel == 0) voiceChannel = 1;
+                else if (voiceChannel == 1) voiceChannel = 3;
+                else if (voiceChannel == 3) voiceChannel = 2;
+                else voiceChannel = 0;
+                string chName = (voiceChannel == 0) ? "KHU VỰC" : (voiceChannel == 1 ? "BANG HỘI" : (voiceChannel == 3 ? "THẾ GIỚI" : ("RIÊNG (" + (string.IsNullOrEmpty(ZeusSocialScr.GetCurrentPmTarget()) ? "chưa chọn bạn" : ZeusSocialScr.GetCurrentPmTarget()) + ")")));
+                GameScr.info1.addInfo("Kênh Voice: " + chName, 0);
+                return;
+            }
+
+            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(spkX - 4, topY - 4, 42, 26))
+            {
+                GameCanvas.clearAllPointerEvent();
+                speakerEnabled = !speakerEnabled;
+                if (!speakerEnabled && audioSrc != null) audioSrc.Stop();
+                GameScr.info1.addInfo(speakerEnabled ? "Đã bật Loa Voice!" : "Đã tắt Loa Voice!", 0);
+                return;
+            }
+
+            if (GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(micX - 4, topY - 4, 42, 26))
             {
                 if (!pointerOnMic)
                 {
@@ -221,47 +271,37 @@ namespace Game2
                 }
                 else if (!pttHolding && !liveMicOn && (now - micDownMs >= 350))
                 {
-                    // Held >= 0.35s -> Push-to-Talk (Bộ đàm)!
                     pttHolding = true;
                     StartRec(false);
+                    if (pttHolding) GameScr.info1.addInfo("Đang thu âm (thả ra để gửi)...", 0);
                 }
+                GameCanvas.isPointerClick = false;
             }
             else if (pointerOnMic && !GameCanvas.isPointerDown)
             {
                 pointerOnMic = false;
+                GameCanvas.clearAllPointerEvent();
                 if (pttHolding)
                 {
                     pttHolding = false;
                     StopRecAndSend(voiceChannel, ZeusSocialScr.GetCurrentPmTarget());
+                    GameScr.info1.addInfo("Đã gửi tin nhắn thoại!", 0);
                 }
                 else if (now - micDownMs < 350)
                 {
-                    // Quick Tap -> Toggle Live Open-Mic!
                     liveMicOn = !liveMicOn;
-                    if (liveMicOn) { StartRec(true); if (liveMicOn) GameScr.info1.addInfo("Đã bật Mic trực tiếp!", 0); }
-                    else if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
+                    if (liveMicOn)
+                    {
+                        StartRec(true);
+                        if (liveMicOn) GameScr.info1.addInfo("Đã bật Mic trực tiếp!", 0);
+                    }
+                    else
+                    {
+                        if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
+                        recClip = null;
+                        GameScr.info1.addInfo("Đã tắt Mic!", 0);
+                    }
                 }
-            }
-
-            // Chuyen kenh Voice (KHU -> BANG -> TG -> RIENG)
-            int chX = GameCanvas.w - 150;
-            int chY = 8;
-            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(chX, chY, 36, 18))
-            {
-                GameCanvas.isPointerJustRelease = false;
-                if (voiceChannel == 0) voiceChannel = 1;
-                else if (voiceChannel == 1) voiceChannel = 3;
-                else if (voiceChannel == 3) voiceChannel = 2;
-                else voiceChannel = 0;
-                string chName = (voiceChannel == 0) ? "KHU VỰC" : (voiceChannel == 1 ? "BANG HỘI" : (voiceChannel == 3 ? "THẾ GIỚI" : ("RIÊNG (" + (string.IsNullOrEmpty(ZeusSocialScr.GetCurrentPmTarget()) ? "chưa chọn bạn" : ZeusSocialScr.GetCurrentPmTarget()) + ")")));
-                GameScr.info1.addInfo("Kênh Voice: " + chName, 0);
-            }
-
-            // Speaker Mute toggle
-            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(spkX, spkY, 34, 18))
-            {
-                GameCanvas.isPointerJustRelease = false;
-                speakerEnabled = !speakerEnabled;
             }
         }
 
