@@ -499,8 +499,9 @@ namespace Game3
 
         public void onChatFromMe(string text, string to)
         {
-            ChatTextField.gI().isShow = false;
-            if (string.IsNullOrEmpty(text)) return;
+            ChatTextField.gI().close();
+            GameCanvas.clearAllPointerEvent();
+            if (string.IsNullOrEmpty(text)) { inputMode = 0; return; }
             string t = text.Trim();
             if (inputMode == 1 || inputMode == 2)
             {
@@ -523,8 +524,19 @@ namespace Game3
 
         public void onCancelChat()
         {
-            ChatTextField.gI().isShow = false;
+            ChatTextField.gI().close();
             inputMode = 0;
+            GameCanvas.clearAllPointerEvent();
+        }
+
+        public override void keyPress(int keyCode)
+        {
+            if (ChatTextField.gI().isShow)
+            {
+                ChatTextField.gI().keyPressed(keyCode);
+                return;
+            }
+            base.keyPress(keyCode);
         }
 
         public override void update()
@@ -712,14 +724,46 @@ namespace Game3
 
         public override void updateKey()
         {
-            if (ChatTextField.gI().isShow) { ChatTextField.gI().updateKey(); return; }
-            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
-            if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
-            if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            if (GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48)) { GameCanvas.isPointerJustRelease = false; GameScr.gI().switchToMe(); return; }
+            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerHoldIn(px + 382, py + 6, 48, 48))
+            {
+                ChatTextField.gI().close();
+                inputMode = 0;
+                GameCanvas.clearAllPointerEvent();
+                GameScr.gI().switchToMe();
+                return;
+            }
+            if (ChatTextField.gI().isShow)
+            {
+                ChatTextField ctf = ChatTextField.gI();
+                if (ctf.left != null && mScreen.getCmdPointerLast(ctf.left))
+                {
+                    GameCanvas.clearAllPointerEvent();
+                    ctf.left.performAction();
+                    return;
+                }
+                if (ctf.right != null && mScreen.getCmdPointerLast(ctf.right))
+                {
+                    GameCanvas.clearAllPointerEvent();
+                    ctf.close();
+                    inputMode = 0;
+                    return;
+                }
+                if (GameCanvas.isPointerJustRelease && !GameCanvas.isPointerHoldIn(ctf.tfChat.x - 16, ctf.tfChat.y - 30, ctf.tfChat.width + 32, ctf.tfChat.height + 64))
+                {
+                    GameCanvas.clearAllPointerEvent();
+                    ctf.close();
+                    inputMode = 0;
+                    return;
+                }
+                ctf.updateKey();
+                return;
+            }
+            if (ChatPopup.serverChatPopUp != null) { ChatPopup.serverChatPopUp.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.serverChatPopUp.cmdNextLine != null) ChatPopup.serverChatPopUp.cmdNextLine.performAction(); else ChatPopup.serverChatPopUp = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (ChatPopup.currChatPopup != null) { ChatPopup.currChatPopup.updateKey(); if (GameCanvas.isPointerJustRelease) { if (ChatPopup.currChatPopup.cmdNextLine != null) ChatPopup.currChatPopup.cmdNextLine.performAction(); else ChatPopup.currChatPopup = null; GameCanvas.isPointerJustRelease = false; } return; }
+            if (!GameCanvas.isPointerJustRelease || System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst) > 12 || System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst) > 12) return;
 
             if (showChatOverlay)
             {
