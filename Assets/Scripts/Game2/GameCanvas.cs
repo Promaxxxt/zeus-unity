@@ -790,7 +790,9 @@ namespace Game2
             {
                 if (VuDang.isAutoLogin)
                 {
-                    new Thread(VuDang.AutoLogin).Start();
+                    #if !UNITY_WEBGL
+				new Thread(VuDang.AutoLogin).Start();
+#endif
                 }
                 else
                 {

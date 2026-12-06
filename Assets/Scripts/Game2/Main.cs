@@ -107,14 +107,18 @@ namespace Game2
 			{
 				return;
 			}
-			if (Thread.CurrentThread.Name != "Main")
-			{
-				Thread.CurrentThread.Name = "Main";
-			}
-			mainThreadName = Thread.CurrentThread.Name;
+			#if UNITY_WEBGL
+            mainThreadName = "Main";
+#else
+            if (Thread.CurrentThread.Name != "Main")
+            {
+                Thread.CurrentThread.Name = "Main";
+            }
+            mainThreadName = Thread.CurrentThread.Name;
+#endif
 			isPC = true;
 			started = true;
-			if (Application.platform == RuntimePlatform.Android || Application.platform == RuntimePlatform.IPhonePlayer)
+			if (Application.platform == RuntimePlatform.Android || Application.platform == RuntimePlatform.IPhonePlayer || Application.platform == RuntimePlatform.WebGLPlayer)
 			{
 				isAndroid = true;
 			}

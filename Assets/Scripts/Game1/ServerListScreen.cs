@@ -1011,6 +1011,9 @@ namespace Game1
 
 		private static void FetchRemoteServerList()
 		{
+#if UNITY_WEBGL
+			return;
+#endif
 			try
 			{
 				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://raw.githubusercontent.com/Promaxxxt/nronats-server/main/server_list.txt?t=" + System.DateTime.UtcNow.Ticks);
@@ -1039,7 +1042,11 @@ namespace Game1
 
 		static ServerListScreen()
 		{
+			#if UNITY_WEBGL
+			smartPhoneVN = "NroNats Web:127.0.0.1:14445:0,0,0";
+#else
 			smartPhoneVN = "NroNats WiFi:192.168.1.63:14445:0,NroNats Local:127.0.0.1:14445:0,0,0";
+#endif
 			javaVN = smartPhoneVN;
 			smartPhoneIn = smartPhoneVN;
 			javaIn = smartPhoneVN;
