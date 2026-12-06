@@ -4096,9 +4096,12 @@ namespace Game3
                 Part part = GameScr.parts[partID[0]];
                 Part part2 = GameScr.parts[partID[1]];
                 Part part3 = GameScr.parts[partID[2]];
+                if (part != null && part.pi != null && part.pi.Length >= 3 && part.pi[2] != null && part.pi[2].dx == 123 && part.pi[2].dy == 123) { /* ZEUS_FF_PANEL */ if (part3 != null && part3.pi != null && part3.pi.Length > 0 && part3.pi[0].id > 0) SmallImage.drawSmallImage(g, part3.pi[0].id, num + part3.pi[0].dx, num2 + 12 + part3.pi[0].dy, 0, mGraphics.BOTTOM | mGraphics.HCENTER); }
+                else {
                 SmallImage.drawSmallImage(g, part.pi[Char.CharInfo[0][0][0]].id, num + Char.CharInfo[0][0][1] + part.pi[Char.CharInfo[0][0][0]].dx, num2 - Char.CharInfo[0][0][2] + part.pi[Char.CharInfo[0][0][0]].dy, 0, 0);
                 SmallImage.drawSmallImage(g, part2.pi[Char.CharInfo[0][1][0]].id, num + Char.CharInfo[0][1][1] + part2.pi[Char.CharInfo[0][1][0]].dx, num2 - Char.CharInfo[0][1][2] + part2.pi[Char.CharInfo[0][1][0]].dy, 0, 0);
                 SmallImage.drawSmallImage(g, part3.pi[Char.CharInfo[0][2][0]].id, num + Char.CharInfo[0][2][1] + part3.pi[Char.CharInfo[0][2][0]].dx, num2 - Char.CharInfo[0][2][2] + part3.pi[Char.CharInfo[0][2][0]].dy, 0, 0);
+                }
             }
             else if (charInfo != null)
             {

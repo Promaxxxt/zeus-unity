@@ -6178,6 +6178,7 @@ namespace Game1
         public void paintHeadWithXY(mGraphics g, int x, int y, int look)
         {
             Part part = GameScr.parts[head];
+            if (part != null && part.pi != null && part.pi.Length >= 3 && part.pi[2] != null && part.pi[2].dx == 123 && part.pi[2].dy == 123) { /* ZEUS_FF_HEADXY */ if (part.pi[0] != null && part.pi[0].id > 0) SmallImage.drawSmallImage(g, part.pi[0].id, x + part.pi[0].dx, y - 8 + part.pi[0].dy, look, mGraphics.VCENTER | mGraphics.HCENTER); return; }
             SmallImage.drawSmallImage(g, part.pi[CharInfo[0][0][0]].id, x + CharInfo[0][0][1] + part.pi[CharInfo[0][0][0]].dx - 3, y + 3, look, mGraphics.LEFT | mGraphics.BOTTOM);
         }
 
@@ -6202,33 +6203,40 @@ namespace Game1
                     }
                 }
             }
-        // === ZEUS FULL-FRAME CUSTOM DISGUISE (ph.pi[2].dx == 123 && dy == 123) ===
+        // === ZEUS FULL-FRAME V2 START ===
         if (ph != null && ph.pi != null && ph.pi.Length >= 3 && ph.pi[2] != null && ph.pi[2].dx == 123 && ph.pi[2].dy == 123)
         {
-            PartImage ff = null;
-            if (cf >= 0 && cf < 17 && pb != null && pb.pi != null && cf < pb.pi.Length)
-                ff = pb.pi[cf];
-            else if (cf >= 17 && cf <= 30 && pl != null && pl.pi != null && (cf - 17) < pl.pi.Length)
-                ff = pl.pi[cf - 17];
-            else if (cf == 31 && pl != null && pl.pi != null && pl.pi.Length > 13)
-                ff = pl.pi[13];
-            else if (cf == 32 && pb != null && pb.pi != null && pb.pi.Length > 11)
-                ff = pb.pi[11];
-            if (ff == null || ff.id <= 0 || ff.id == 2955)
-                ff = (pb != null && pb.pi != null && pb.pi.Length > 0) ? pb.pi[0] : null;
-            if (ff != null && ff.id > 0 && ff.id != 2955)
-            {
-                int ffTrans = (cdir == 1) ? 0 : 2;
-                int ffDir = (cdir == 1) ? 1 : -1;
-                SmallImage.drawSmallImage(g, ff.id, cx + ff.dx * ffDir, cy + ff.dy, ffTrans, mGraphics.BOTTOM | mGraphics.HCENTER);
-            }
             int customH = (ph.pi[1] != null && ph.pi[1].dy > 20) ? ph.pi[1].dy : 60;
             ch = customH;
             cH_new = cy - customH;
+            if (cf == 25) return;
+            int ffTrans = (cdir == 1) ? 0 : 2;
+            int ffDir = (cdir == 1) ? 1 : -1;
+            if (statusMe == 14)
+            {
+                if (GameCanvas.gameTick % 4 > 0) g.drawImage(ItemMap.imageFlare, cx, cy - ch - 11, mGraphics.HCENTER | mGraphics.VCENTER);
+                SmallImage.drawSmallImage(g, 834, cx, cy - 18, ffTrans, StaticObj.TOP_CENTER);
+                SmallImage.drawSmallImage(g, 79, cx, cy - ch - 8, 0, mGraphics.HCENTER | mGraphics.BOTTOM);
+                if (ph.pi[0] != null && ph.pi[0].id > 0 && ph.pi[0].id != 2955)
+                    SmallImage.drawSmallImage(g, ph.pi[0].id, cx + ph.pi[0].dx * ffDir, cy - 32 + ph.pi[0].dy, ffTrans, mGraphics.HCENTER | mGraphics.VCENTER);
+            }
+            else
+            {
+                PartImage ff = null;
+                if (cf >= 0 && cf < 17 && pb != null && pb.pi != null && cf < pb.pi.Length) ff = pb.pi[cf];
+                else if (cf >= 17 && cf <= 30 && pl != null && pl.pi != null && (cf - 17) < pl.pi.Length) ff = pl.pi[cf - 17];
+                else if (cf == 31 && pl != null && pl.pi != null && pl.pi.Length > 13) ff = pl.pi[13];
+                else if (cf == 32 && pb != null && pb.pi != null && pb.pi.Length > 11) ff = pb.pi[11];
+                if (ff == null || ff.id <= 0 || ff.id == 2955)
+                    ff = (pb != null && pb.pi != null && pb.pi.Length > 0) ? pb.pi[0] : null;
+                if (ff != null && ff.id > 0 && ff.id != 2955)
+                    SmallImage.drawSmallImage(g, ff.id, cx + ff.dx * ffDir, cy + ff.dy, ffTrans, mGraphics.BOTTOM | mGraphics.HCENTER);
+            }
             if (eProtect != null) eProtect.paint(g);
             paintPKFlag(g);
             return;
         }
+        // === ZEUS FULL-FRAME V2 END ===
             int num = 2;
             int anchor = 24;
             int anchor2 = StaticObj.TOP_RIGHT;
