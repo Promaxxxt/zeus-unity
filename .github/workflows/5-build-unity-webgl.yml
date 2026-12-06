@@ -11,17 +11,26 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           sudo docker system prune -af || true
-          df -h
 
       - name: Tai source Unity
         uses: actions/checkout@v4
+
+      - name: Giam dung luong WebGL cho Safari iOS (chi giu x2)
+        run: |
+          echo "=== Dung luong Resources truoc khi gon ==="
+          du -sh Assets/Resources/res/* 2>/dev/null || true
+          rm -rf Assets/Resources/res/x1 Assets/Resources/res/x3 Assets/Resources/res/x4
+          rm -rf Assets/Resources/FontSys/x1 Assets/Resources/FontSys/x3 Assets/Resources/FontSys/x4
+          echo "=== Dung luong Resources sau khi gon (chi giu x2) ==="
+          du -sh Assets/Resources/res/* 2>/dev/null || true
 
       - name: Khoi phuc cache Unity Library WebGL
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-WebGL-x2-${{ hashFiles('Assets/Scripts/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
+            Library-WebGL-x2-
             Library-WebGL-
 
       - name: Cai Unity Editor + WebGL Build Support
@@ -39,7 +48,7 @@ jobs:
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
-      - name: Build Unity WebGL
+      - name: Build Unity WebGL (iOS Safari Optimized)
         run: |
           "${UNITY_EDITOR_PATH}" \
             -batchmode -nographics -quit \
@@ -50,6 +59,7 @@ jobs:
 
       - name: Dong goi WebGL thanh ZIP
         run: |
+          ls -lh build/WebGL/Build/
           cd build/WebGL
           zip -r ../NroNats-WebGL.zip .
           ls -lh ../NroNats-WebGL.zip
