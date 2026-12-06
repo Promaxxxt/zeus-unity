@@ -5870,6 +5870,7 @@ namespace Game3
         {
             Part part = GameScr.parts[getFHead(head)];
             int num = CharInfo[cf][0][2] - part.pi[CharInfo[cf][0][0]].dy + 5;
+            if (part != null && part.pi != null && part.pi.Length >= 3 && part.pi[2] != null && part.pi[2].dx == 123 && part.pi[2].dy == 123) num = (part.pi[1] != null && part.pi[1].dy > 20) ? (part.pi[1].dy + 6) : 66;
             if ((isInvisiblez && !me) || (!me && TileMap.mapID == 113 && cy >= 360) || me)
             {
                 return;
@@ -6201,6 +6202,33 @@ namespace Game3
                     }
                 }
             }
+        // === ZEUS FULL-FRAME CUSTOM DISGUISE (ph.pi[2].dx == 123 && dy == 123) ===
+        if (ph != null && ph.pi != null && ph.pi.Length >= 3 && ph.pi[2] != null && ph.pi[2].dx == 123 && ph.pi[2].dy == 123)
+        {
+            PartImage ff = null;
+            if (cf >= 0 && cf < 17 && pb != null && pb.pi != null && cf < pb.pi.Length)
+                ff = pb.pi[cf];
+            else if (cf >= 17 && cf <= 30 && pl != null && pl.pi != null && (cf - 17) < pl.pi.Length)
+                ff = pl.pi[cf - 17];
+            else if (cf == 31 && pl != null && pl.pi != null && pl.pi.Length > 13)
+                ff = pl.pi[13];
+            else if (cf == 32 && pb != null && pb.pi != null && pb.pi.Length > 11)
+                ff = pb.pi[11];
+            if (ff == null || ff.id <= 0 || ff.id == 2955)
+                ff = (pb != null && pb.pi != null && pb.pi.Length > 0) ? pb.pi[0] : null;
+            if (ff != null && ff.id > 0 && ff.id != 2955)
+            {
+                int ffTrans = (cdir == 1) ? 0 : 2;
+                int ffDir = (cdir == 1) ? 1 : -1;
+                SmallImage.drawSmallImage(g, ff.id, cx + ff.dx * ffDir, cy + ff.dy, ffTrans, mGraphics.BOTTOM | mGraphics.HCENTER);
+            }
+            int customH = (ph.pi[1] != null && ph.pi[1].dy > 20) ? ph.pi[1].dy : 60;
+            ch = customH;
+            cH_new = cy - customH;
+            if (eProtect != null) eProtect.paint(g);
+            paintPKFlag(g);
+            return;
+        }
             int num = 2;
             int anchor = 24;
             int anchor2 = StaticObj.TOP_RIGHT;
