@@ -1166,6 +1166,7 @@ namespace Game3
                             if (b25 == 0)
                             {
                                 int num42 = msg.reader().readInt();
+                                ServerListScreen.pendingResVersion = num42;
                                 string text2 = Rms.loadRMSString("ResVersion");
                                 int num43 = ((text2 == null || !(text2 != string.Empty)) ? (-1) : int.Parse(text2));
                                 if (num43 == -1 || num43 != num42)

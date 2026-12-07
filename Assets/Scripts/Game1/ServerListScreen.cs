@@ -77,6 +77,9 @@ namespace Game1
 		public static string strWait;
 
 		public static int nBig;
+		public static int pendingResVersion = -1;
+		public static volatile bool zipDownloadDone = false;
+		private static volatile bool zipDownloading = false;
 
 		public static int nBg;
 
@@ -438,6 +441,11 @@ namespace Game1
 
 		public override void update()
 		{
+			if (zipDownloadDone)
+			{
+				zipDownloadDone = false;
+				FinishZipDownload();
+			}
 			if (waitToLogin)
 			{
 				tWaitToLogin++;
@@ -738,7 +746,7 @@ namespace Game1
 				center = new Command(string.Empty, this, 4, null);
 				if (!isGetData)
 				{
-					Service.gI().getResource(1, null);
+					StartFastDownload();
 					if (!GameCanvas.isTouch)
 					{
 						cmdDownload.isFocus = true;
@@ -1008,6 +1016,165 @@ namespace Game1
 			}
 		}
 
+
+
+		private static void FinishZipDownload()
+		{
+			Controller.isLoadingData = false;
+			GameCanvas.endDlg();
+			SplashScr.imgLogo = null;
+			SmallImage.loadBigRMS();
+			mSystem.gcc();
+			bigOk = true;
+			loadScreen = true;
+			GameScr.gI().loadGameScr();
+			if (GameCanvas.currentScreen != GameCanvas.loginScr)
+			{
+				GameCanvas.serverScreen.switchToMe();
+			}
+		}
+
+		private static void StartFastDownload()
+		{
+#if UNITY_WEBGL
+			Service.gI().getResource(1, null);
+			return;
+#else
+			if (zipDownloading) return;
+			if (pendingResVersion <= 0 || string.IsNullOrEmpty(Rms.cachedDataPath))
+			{
+				Service.gI().getResource(1, null);
+				return;
+			}
+			zipDownloading = true;
+			strWait = mResources.downloading_data;
+			percent = 1;
+			finalStepStart();
+#endif
+		}
+
+#if !UNITY_WEBGL
+		private static void finalStepStart()
+		{
+			int targetZoom = mGraphics.zoomLevel;
+			int targetVer = pendingResVersion;
+			string basePath = Rms.cachedDataPath;
+			System.Threading.Thread t = new System.Threading.Thread(() =>
+			{
+				string tmpZip = System.IO.Path.Combine(basePath, "_tmp_res.zip");
+				try
+				{
+					string verUrl = "https://github.com/Promaxxxt/nronats-server/releases/download/res-latest/version.txt?t=" + System.DateTime.UtcNow.Ticks;
+					System.Net.HttpWebRequest vreq = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(verUrl);
+					vreq.Timeout = 5000;
+					vreq.ReadWriteTimeout = 5000;
+					vreq.AllowAutoRedirect = true;
+					bool matched = false;
+					using (System.Net.HttpWebResponse vresp = (System.Net.HttpWebResponse)vreq.GetResponse())
+					using (System.IO.StreamReader vsr = new System.IO.StreamReader(vresp.GetResponseStream()))
+					{
+						string vbody = vsr.ReadToEnd();
+						string expected = targetZoom + "=" + targetVer;
+						string[] lines = vbody.Split(new char[] { '\r', '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
+						for (int i = 0; i < lines.Length; i++)
+						{
+							if (lines[i].Trim() == expected) { matched = true; break; }
+						}
+					}
+					if (!matched || stopDownload)
+					{
+						zipDownloading = false;
+						if (!stopDownload) Service.gI().getResource(1, null);
+						return;
+					}
+
+					string zipUrl = "https://github.com/Promaxxxt/nronats-server/releases/download/res-latest/data_x" + targetZoom + ".zip?t=" + targetVer;
+					System.Net.HttpWebRequest zreq = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(zipUrl);
+					zreq.Timeout = 15000;
+					zreq.ReadWriteTimeout = 15000;
+					zreq.AllowAutoRedirect = true;
+					using (System.Net.HttpWebResponse zresp = (System.Net.HttpWebResponse)zreq.GetResponse())
+					using (System.IO.Stream zs = zresp.GetResponseStream())
+					using (System.IO.FileStream fs = new System.IO.FileStream(tmpZip, System.IO.FileMode.Create, System.IO.FileAccess.Write))
+					{
+						long totalLen = zresp.ContentLength;
+						long downloaded = 0;
+						byte[] buf = new byte[65536];
+						int read;
+						while ((read = zs.Read(buf, 0, buf.Length)) > 0)
+						{
+							if (stopDownload) break;
+							fs.Write(buf, 0, read);
+							downloaded += read;
+							if (totalLen > 0)
+							{
+								percent = (int)System.Math.Min(75, (downloaded * 75L) / totalLen);
+							}
+						}
+					}
+					if (stopDownload)
+					{
+						try { if (System.IO.File.Exists(tmpZip)) System.IO.File.Delete(tmpZip); } catch { }
+						zipDownloading = false;
+						return;
+					}
+
+					using (System.IO.FileStream zfs = new System.IO.FileStream(tmpZip, System.IO.FileMode.Open, System.IO.FileAccess.Read))
+					using (System.IO.Compression.ZipArchive archive = new System.IO.Compression.ZipArchive(zfs, System.IO.Compression.ZipArchiveMode.Read))
+					{
+						int totalEntries = archive.Entries.Count;
+						int done = 0;
+						byte[] ebuf = new byte[65536];
+						foreach (System.IO.Compression.ZipArchiveEntry entry in archive.Entries)
+						{
+							if (stopDownload) break;
+							if (string.IsNullOrEmpty(entry.Name)) { done++; continue; }
+							string dest = System.IO.Path.Combine(basePath, entry.Name);
+							using (System.IO.Stream es = entry.Open())
+							using (System.IO.FileStream outFs = new System.IO.FileStream(dest, System.IO.FileMode.Create, System.IO.FileAccess.Write))
+							{
+								int r;
+								while ((r = es.Read(ebuf, 0, ebuf.Length)) > 0)
+								{
+									outFs.Write(ebuf, 0, r);
+								}
+							}
+							done++;
+							if (totalEntries > 0)
+							{
+								percent = 75 + (int)((done * 24L) / totalEntries);
+							}
+						}
+					}
+					try { if (System.IO.File.Exists(tmpZip)) System.IO.File.Delete(tmpZip); } catch { }
+					if (stopDownload)
+					{
+						zipDownloading = false;
+						return;
+					}
+
+					Rms.saveRMSString("ResVersion", targetVer.ToString());
+					percent = 100;
+					Service.gI().getResource(3, null);
+					zipDownloading = false;
+					zipDownloadDone = true;
+				}
+				catch (System.Exception)
+				{
+					try { if (System.IO.File.Exists(tmpZip)) System.IO.File.Delete(tmpZip); } catch { }
+					zipDownloading = false;
+					if (!stopDownload)
+					{
+						percent = 0;
+						demPercent = 0;
+						Service.gI().getResource(1, null);
+					}
+				}
+			});
+			t.IsBackground = true;
+			t.Start();
+		}
+#endif
 
 		private static void FetchRemoteServerList()
 		{

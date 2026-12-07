@@ -12,6 +12,7 @@ namespace Game1
 		public static sbyte[] data;
 
 		public static string filename;
+		public static string cachedDataPath;
 
 		private const int INTERVAL = 5;
 
@@ -23,9 +24,10 @@ namespace Game1
 			__saveRMS(filename, data);
 			return;
 #endif
-			if (Thread.CurrentThread.Name == Main.mainThreadName)
+			if (!string.IsNullOrEmpty(cachedDataPath) || Thread.CurrentThread.Name == Main.mainThreadName)
 			{
 				__saveRMS(filename, data);
+				return;
 			}
 			else
 			{
@@ -151,6 +153,7 @@ namespace Game1
 
 		public static void update()
 		{
+			if (string.IsNullOrEmpty(cachedDataPath)) { cachedDataPath = Application.persistentDataPath; }
 			if (status == 2)
 			{
 				status = 1;
@@ -184,7 +187,11 @@ namespace Game1
 
 		public static string GetiPhoneDocumentsPath()
 		{
-			return Application.persistentDataPath;
+			if (string.IsNullOrEmpty(cachedDataPath) || Thread.CurrentThread.Name == Main.mainThreadName)
+			{
+				cachedDataPath = Application.persistentDataPath;
+			}
+			return cachedDataPath;
 		}
 
 		private static void __saveRMS(string filename, sbyte[] data)
@@ -194,7 +201,7 @@ namespace Game1
 			fileStream.Write(ArrayCast.cast(data), 0, data.Length);
 			fileStream.Flush();
 			fileStream.Close();
-			Main.setBackupIcloud(text);
+			try { Main.setBackupIcloud(text); } catch { }
 		}
 
 		private static sbyte[] __loadRMS(string filename)
