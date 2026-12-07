@@ -2905,7 +2905,8 @@ namespace Game1
                     {
                         pointerDownFirstX = -1000;
                         if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                        if (selected >= currentListLength)
+                        int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                        if (selected >= _maxSel)
                         {
                             selected = -1;
                         }
@@ -2963,7 +2964,8 @@ namespace Game1
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
                 if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                if (selected >= currentListLength)
+                int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                if (selected >= _maxSel)
                 {
                     selected = -1;
                 }
@@ -3187,7 +3189,8 @@ namespace Game1
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
                 if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                if (selected >= currentListLength)
+                int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                if (selected >= _maxSel)
                 {
                     selected = -1;
                 }

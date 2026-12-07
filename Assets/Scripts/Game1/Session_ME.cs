@@ -41,7 +41,10 @@ namespace Game1
 						}
 						try
 						{
-							Thread.Sleep(5);
+							if (message.command != -74)
+							{
+								Thread.Sleep(5);
+							}
 						}
 						catch (Exception ex)
 						{
@@ -158,6 +161,10 @@ namespace Game1
 				sbyte[] array = new sbyte[num4];
 				int num5 = 0;
 				byte[] src = dis.ReadBytes(num4);
+				if (src.Length < num4)
+				{
+					throw new System.IO.IOException("Truncated packet");
+				}
 				Buffer.BlockCopy(src, 0, array, 0, num4);
 				recvByteCount += 5 + num4;
 				int num6 = recvByteCount + sendByteCount;
