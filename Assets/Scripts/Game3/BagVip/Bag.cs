@@ -162,7 +162,7 @@ namespace Game3.BagVip
                     itemDetails = item;
                     isItemInfo = true;
                     typePaint = TypePaint.typeBody;
-                    selected = (sbyte)bodyIdx;
+                    selected = bodyIdx;
                     InitScrollInfo();
                     ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                 }
@@ -358,7 +358,7 @@ namespace Game3.BagVip
                             itemDetails = items[index];
                             isItemInfo = true;
                             typePaint = (currIndex == 0) ? TypePaint.typeBag : TypePaint.typeBox;
-                            selected = (sbyte)index;
+                            selected = index;
                             InitScrollInfo();
                             ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                         }
