@@ -203,14 +203,15 @@ namespace Game1
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
+            long now = mSystem.currentTimeMillis();
 
             string stTxt = myEnabled ? "BẬT" : "TẮT";
-            string sub = CountUnlocked() + "/10 (" + stTxt + ") • Chung:" + myManh + " Tr:" + myManhTrang + " Và:" + myManhVang + " Tí:" + myManhTim;
+            string sub = CountUnlocked() + "/10 (" + stTxt + ") • M.Thú:" + myManh + " Tr:" + myManhTrang + " Và:" + myManhVang + " Tí:" + myManhTim;
             ZeusUI.DrawDragonFrame(g, false, px, py, "THẬP HOÀN THẦN CẤP", sub);
 
-            // Cot trai: Luoi 3x3 (Vong 1..9) + O Vong 10 Than Cap ben duoi
-            int gx = px + 42, gy = py + 46;
-            int cw = 42, ch = 40, gapX = 4, gapY = 3;
+            // Cot trai: Luoi 3x3 LON HON (48x42) + O Vong 10 Than Cap (150x26) — tat ca vong deu XOAY 3D truc tiep!
+            int gx = px + 36, gy = py + 45;
+            int cw = 48, ch = 42, gapX = 3, gapY = 3;
             for (int i = 0; i < 9; i++)
             {
                 int col = i % 3;
@@ -225,62 +226,73 @@ namespace Game1
 
                 if (tier > 0)
                 {
-                    Image rImg = ZeusHonHoanVfx.GetTex(ZeusHonHoanVfx.GetRingUiIconName(i, tier));
-                    if (rImg != null) g.drawImageScale(rImg, cx + 4, cy + 12, 34, 13, 0);
+                    ZeusHonHoanVfx.DrawUiSpinRing(g, i, tier, cx + cw / 2, cy + 20, 44, 17, now);
                 }
                 else
                 {
                     g.setColor(0x4B5563, 0.7f);
-                    g.drawRect(cx + 8, cy + 14, 26, 8);
+                    g.drawRect(cx + 8, cy + 15, 32, 9);
                 }
 
                 mFont.tahoma_7b_white.drawString(g, ROMAN[i], cx + cw / 2, cy + 1, mFont.CENTER);
                 string tag = isAct ? "CĐ" : "BĐ";
                 mFont tagF = isAct ? mFont.tahoma_7b_yellow : mFont.tahoma_7_green;
-                tagF.drawString(g, tag + (tier > 0 ? (" " + TIER_SHORT[tier]) : ""), cx + cw / 2, cy + 27, mFont.CENTER);
+                tagF.drawString(g, tag + (tier > 0 ? (" " + TIER_SHORT[tier]) : ""), cx + cw / 2, cy + 29, mFont.CENTER);
             }
 
             // O Vong 10 (Than Cap) rong bang ca 3 cot
             int tbw = 3 * cw + 2 * gapX;
             int y10 = gy + 3 * (ch + gapY);
             int t10 = myRings[9];
-            ZeusUI.DrawDragonBtn(g, gx, y10, tbw, 24, (sel == 9) ? 1 : (t10 > 0 ? 2 : 0), "");
+            ZeusUI.DrawDragonBtn(g, gx, y10, tbw, 25, (sel == 9) ? 1 : (t10 > 0 ? 2 : 0), "");
             if (t10 > 0)
             {
-                Image r10 = ZeusHonHoanVfx.GetTex("ring_sp10");
-                if (r10 != null) g.drawImageScale(r10, gx + 4, y10 + 4, 38, 15, 0);
+                ZeusHonHoanVfx.DrawUiSpinRing(g, 9, t10, gx + 28, y10 + 13, 48, 19, now);
             }
-            mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" " + TIER_SHORT[t10]) : ""), gx + tbw / 2 + 12, y10 + 6, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" " + TIER_SHORT[t10]) : ""), gx + tbw / 2 + 16, y10 + 6, mFont.CENTER);
 
             // Nut Bat / Tat Hon Hoan
             int tby = y10 + 27;
             ZeusUI.DrawDragonBtn(g, gx, tby, tbw, 22, myEnabled ? 1 : 2, myEnabled ? "TẮT HỒN HOÀN" : "BẬT HỒN HOÀN");
 
-            // Cot phai: Thong tin chi tiet vong dang chon
-            int rx = px + 182, ry = py + 46, rw = 216, rh = 150;
+            // Cot phai: Khung trung bay vong XOAY 3D LON + Thong tin chi tiet
+            int rx = px + 190, ry = py + 45, rw = 212, rh = 152;
             ZeusUI.DrawParchmentBox(g, rx, ry, rw, rh);
 
+            // San khau trung bay nen toi cao cap o nua tren panel phai (rw-10 x 56)
+            int stX = rx + 5, stY = ry + 5, stW = rw - 10, stH = 56;
+            g.setColor(0x0F172A, 0.92f);
+            g.fillRect(stX, stY, stW, stH);
+            g.setColor(0xD97706, 0.90f);
+            g.drawRect(stX, stY, stW, stH);
+
             int selTier = myRings[sel];
+            mFont.tahoma_7b_yellow.drawString(g, ringNames[sel].ToUpper(), stX + stW / 2, stY + 2, mFont.CENTER);
+            string kind = (sel == 9) ? "Thần Cấp (Bị Động + Chủ Động)" : (IsActiveSlot(sel) ? "Hồn Kỹ Chủ Động (HUD)" : "Kỹ Năng Bị Động");
+            mFont.tahoma_7_white.drawString(g, kind, stX + stW / 2, stY + 12, mFont.CENTER);
+
             if (selTier > 0)
             {
-                Image rSel = ZeusHonHoanVfx.GetTex(ZeusHonHoanVfx.GetRingUiIconName(sel, selTier));
-                if (rSel != null) g.drawImageScale(rSel, rx + 5, ry + 7, 36, 14, 0);
+                int floatY = (int)(System.Math.Sin(now * 0.0042) * 2.2);
+                ZeusHonHoanVfx.DrawUiSpinRing(g, sel, selTier, stX + stW / 2, stY + 38 + floatY, 108, 42, now);
             }
-            mFont.tahoma_7b_red.drawString(g, ringNames[sel].ToUpper(), rx + 44, ry + 6, mFont.LEFT);
-            string kind = (sel == 9) ? "Thần Cấp (Bị Động + Chủ Động)" : (IsActiveSlot(sel) ? "Hồn Kỹ Chủ Động (HUD)" : "Kỹ Năng Bị Động");
-            mFont.tahoma_7b_dark.drawString(g, kind, rx + 44, ry + 17, mFont.LEFT);
-            g.setColor(0xC99945);
-            g.fillRect(rx + 6, ry + 30, rw - 12, 1);
+            else
+            {
+                mFont.tahoma_7_grey.drawString(g, "(Chưa gắn Hồn Hoàn)", stX + stW / 2, stY + 32, mFont.CENTER);
+            }
 
-            List<string> lines = WrapLines(ringDetails[sel], rw - 18, mFont.tahoma_7b_dark);
-            int maxScroll = System.Math.Max(0, lines.Count * 11 - (rh - 38));
+            // Phan chu chi tiet cuon ben duoi san khau
+            int textTop = stY + stH + 4;
+            int textH = (ry + rh - 4) - textTop;
+            List<string> lines = WrapLines(ringDetails[sel], rw - 20, mFont.tahoma_7b_dark);
+            int maxScroll = System.Math.Max(0, lines.Count * 11 - textH);
             if (scrollY > maxScroll) scrollY = maxScroll;
             if (scrollY < 0) scrollY = 0;
 
-            g.setClip(rx + 6, ry + 33, rw - 12, rh - 37);
+            g.setClip(rx + 6, textTop, rw - 12, textH);
             for (int k = 0; k < lines.Count; k++)
             {
-                int yy = ry + 34 + k * 11 - scrollY;
+                int yy = textTop + 1 + k * 11 - scrollY;
                 mFont lf = (lines[k].StartsWith("[") || lines[k].StartsWith("ĐỘT PHÁ") || lines[k].StartsWith("ĐÃ ĐẠT"))
                     ? mFont.tahoma_7b_red : mFont.tahoma_7b_dark;
                 lf.drawString(g, lines[k], rx + 8, yy, mFont.LEFT);
@@ -289,19 +301,19 @@ namespace Game1
 
             if (maxScroll > 0)
             {
-                ZeusUI.DrawDragonBtn(g, rx + rw - 20, ry + 34, 15, 14, 0, "^");
+                ZeusUI.DrawDragonBtn(g, rx + rw - 20, textTop + 1, 15, 14, 0, "^");
                 ZeusUI.DrawDragonBtn(g, rx + rw - 20, ry + rh - 18, 15, 14, 0, "v");
             }
 
             // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
-            int by = py + 200;
+            int by = py + 201;
             int bagTier = FindHighestBagRingTier();
             string upLbl = (selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < 6) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA");
             int upStyle = (selTier < 6) ? 1 : 0;
             if (bagTier > 0)
             {
                 ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
-                ZeusUI.DrawDragonBtn(g, rx + 108, by, 108, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
+                ZeusUI.DrawDragonBtn(g, rx + 108, by, 104, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
             }
             else
             {
@@ -346,8 +358,8 @@ namespace Game1
                 return;
             }
 
-            int gx = px + 42, gy = py + 46;
-            int cw = 42, ch = 40, gapX = 4, gapY = 3;
+            int gx = px + 36, gy = py + 45;
+            int cw = 48, ch = 42, gapX = 3, gapY = 3;
             for (int i = 0; i < 9; i++)
             {
                 int col = i % 3;
@@ -365,7 +377,7 @@ namespace Game1
 
             int tbw = 3 * cw + 2 * gapX;
             int y10 = gy + 3 * (ch + gapY);
-            if (GameCanvas.isPointerHoldIn(gx, y10, tbw, 24))
+            if (GameCanvas.isPointerHoldIn(gx, y10, tbw, 25))
             {
                 sel = 9;
                 scrollY = 0;
@@ -381,8 +393,8 @@ namespace Game1
                 return;
             }
 
-            int rx = px + 182, ry = py + 46, rw = 216, rh = 150;
-            if (GameCanvas.isPointerHoldIn(rx + rw - 24, ry + 30, 22, 22))
+            int rx = px + 190, ry = py + 45, rw = 212, rh = 152;
+            if (GameCanvas.isPointerHoldIn(rx + rw - 24, ry + 62, 22, 22))
             {
                 scrollY = System.Math.Max(0, scrollY - 33);
                 GameCanvas.clearAllPointerEvent();
@@ -395,7 +407,7 @@ namespace Game1
                 return;
             }
 
-            int by = py + 200;
+            int by = py + 201;
             int bagTier = FindHighestBagRingTier();
             if (bagTier > 0)
             {
@@ -405,7 +417,7 @@ namespace Game1
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(rx + 108, by, 108, 22))
+                if (GameCanvas.isPointerHoldIn(rx + 108, by, 104, 22))
                 {
                     sendAbsorb((sbyte)sel, (sbyte)bagTier);
                     GameCanvas.clearAllPointerEvent();

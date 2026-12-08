@@ -6714,6 +6714,7 @@ namespace Game2
                     }
                 }
                 ZeusHonHoanVfx.PaintWorldVfx(g);
+                ZeusThanKhiVfx.PaintWorldEffectsTop(g);
                 ZeusHudTheme.PaintExtraSkillButtons(g);
                 paintGamePad(g);
             }

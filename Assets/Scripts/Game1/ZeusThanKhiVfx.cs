@@ -29,6 +29,61 @@ namespace Game1
         private static readonly Dictionary<int, long> planetAuraUntil = new Dictionary<int, long>();
         private static readonly Dictionary<int, int> planetAuraGender = new Dictionary<int, int>();
 
+        private class TitleBanner
+        {
+            public int ownerId;
+            public int tkId;
+            public int ringSlot;
+            public int tx, ty;
+            public long startMs;
+            public long durationMs;
+        }
+        private static readonly List<TitleBanner> titleBanners = new List<TitleBanner>();
+
+        public static void SpawnSkillTitle(int ownerId, int tkId, int ringSlot, int tx, int ty)
+        {
+            long now = mSystem.currentTimeMillis();
+            int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
+            int normTk = (tkId >= 2103 && tkId <= 2107) ? tkId : 0;
+            // Tranh trung 2 banner cung luc (uu tien banner co He Hon Ky 2103..2107)
+            for (int i = titleBanners.Count - 1; i >= 0; i--)
+            {
+                if (titleBanners[i].ownerId == ownerId && now - titleBanners[i].startMs < 350L)
+                {
+                    if (normTk == 0 && titleBanners[i].tkId >= 2103) return;
+                    titleBanners.RemoveAt(i);
+                }
+            }
+            titleBanners.Add(new TitleBanner
+            {
+                ownerId = ownerId,
+                tkId = normTk,
+                ringSlot = rSlot,
+                tx = tx,
+                ty = ty,
+                startMs = now,
+                durationMs = (rSlot >= 9) ? 1650L : 1400L
+            });
+            if (titleBanners.Count > 12) titleBanners.RemoveAt(0);
+        }
+
+        private static Image GetTitleTex(int tkId, int ringSlot)
+        {
+            string key = "t_" + tkId + "_s" + ringSlot;
+            Image img;
+            if (frameCache.TryGetValue(key, out img)) return img;
+            img = GameCanvas.loadImage("/HonKyTitle/title_" + tkId + "_s" + ringSlot + ".png");
+            if (img == null && tkId != 0)
+                img = GameCanvas.loadImage("/HonKyTitle/title_0_s" + ringSlot + ".png");
+            frameCache[key] = img;
+            return img;
+        }
+
+        public static void PaintWorldEffectsTop(mGraphics g)
+        {
+            PaintWorldEffects(g, mSystem.currentTimeMillis());
+        }
+
         private static Image GetHonKyTex(string key)
         {
             Image img;
@@ -126,8 +181,11 @@ namespace Game1
             int rTier = (ringTier < 1 || ringTier > 6) ? 6 : ringTier;
             int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
             bool isGodGold10 = (rSlot == 10 && rTier == 6);
-            long dur = (rSlot == 3) ? 850L : ((rSlot == 6) ? 1050L : ((rSlot == 9) ? 1300L : (isGodGold10 ? 1650L : 1400L)));
-            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, ringSlot = rSlot, ringTier = rTier, startMs = now, durationMs = dur });
+            long dur = (rSlot == 3) ? 900L : ((rSlot == 6) ? 1100L : ((rSlot == 9) ? 1350L : (isGodGold10 ? 1700L : 1450L)));
+            // Phase 1 (0..380ms): Hien anh ten skill + bung Vong Hon Hoan truoc; Phase 2 (tu 380ms): VFX Hon Ky bung no tren lop tren cung!
+            SpawnSkillTitle(ownerId, tkId, rSlot, tx, ty);
+            ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId, rSlot, rTier, tx, ty);
+            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, ringSlot = rSlot, ringTier = rTier, startMs = now + 380L, durationMs = dur });
             castStartMs[ownerId] = now;
             if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3500L);
             Char meHk = Char.myCharz();
@@ -246,7 +304,7 @@ namespace Game1
                 if (pAura != null) g.drawImage(pAura, c.cx, c.cy - 26, mGraphics.VCENTER | mGraphics.HCENTER);
             }
 
-            if (c == Char.myCharz()) PaintWorldEffects(g, now);
+            // V16: PaintWorldEffectsTop duoc goi trong GameScr.cs sau HonHoanVfx de nam tren lop tren cung
         }
 
         private static void PaintWorldEffects(mGraphics g, long now)
@@ -255,6 +313,7 @@ namespace Game1
             {
                 ActiveVfx e = effects[i];
                 long dt = now - e.startMs;
+                if (dt < 0L) continue;
                 if (dt >= e.durationMs) { effects.RemoveAt(i); continue; }
                 int f = (int)(dt * 8L / e.durationMs);
                 if (f < 0) f = 0;
@@ -345,6 +404,67 @@ namespace Game1
                 // ===== END V15.1 CINEMA AAA VFX HON KY =====
 
             }
+            // ===== V16 ANH TEN SKILL NOI BAT (CUT-IN TREN LOP TREN CUNG) =====
+            for (int i = titleBanners.Count - 1; i >= 0; i--)
+            {
+                TitleBanner tb = titleBanners[i];
+                long dt = now - tb.startMs;
+                if (dt < 0L) continue;
+                if (dt >= tb.durationMs) { titleBanners.RemoveAt(i); continue; }
+                Image tImg = GetTitleTex(tb.tkId, tb.ringSlot);
+                if (tImg == null) continue;
+
+                double prog = (double)dt / (double)tb.durationMs;
+                int baseW = (tb.ringSlot == 10) ? 264 : ((tb.ringSlot == 9) ? 238 : 206);
+                int baseH = (int)(baseW * 184.0 / 560.0);
+
+                double scale = 1.0;
+                int slideX = 0;
+                int driftY = 0;
+                if (dt < 180L)
+                {
+                    double p = dt / 180.0;
+                    double ease = 1.0 - (1.0 - p) * (1.0 - p);
+                    scale = 1.36 - 0.36 * ease;
+                    slideX = (int)((1.0 - ease) * -85.0);
+                }
+                else if (prog < 0.76)
+                {
+                    scale = 1.0 + 0.035 * System.Math.Sin(dt * 0.018);
+                }
+                else
+                {
+                    double outP = (prog - 0.76) / 0.24;
+                    scale = System.Math.Max(0.25, 1.0 - outP * 0.45);
+                    driftY = -(int)(outP * 24.0);
+                }
+
+                int dw = (int)(baseW * scale);
+                int dh = (int)(baseH * scale);
+                int cx = tb.tx + slideX;
+                int cy = tb.ty - 96 + driftY;
+
+                // Giu banner nam gon trong man hinh nhin thay cua nguoi choi
+                int minX = GameScr.cmx + dw / 2 + 6;
+                int maxX = GameScr.cmx + GameCanvas.w - dw / 2 - 6;
+                if (maxX > minX)
+                {
+                    if (cx < minX) cx = minX;
+                    if (cx > maxX) cx = maxX;
+                }
+                int minY = GameScr.cmy + dh / 2 + 26;
+                int maxY = GameScr.cmy + GameCanvas.h - dh / 2 - 58;
+                if (maxY > minY)
+                {
+                    if (cy < minY) cy = minY;
+                    if (cy > maxY) cy = maxY;
+                }
+
+                // V16 Anime HD: giu nguyen net ve tay khong de vach chu nhat tho
+                g.drawImageScale(tImg, cx - dw / 2, cy - dh / 2, dw, dh, 0);
+            }
+            // ===== END V16 ANH TEN SKILL =====
+
             // 1. Giai doan 1 (Tu luc / Trieu hoi) & Giai doan 2 (No trung tam HOANH TRANG 2.3x CA 3 HANH TINH)
             for (int i = planetEffects.Count - 1; i >= 0; i--)
             {
