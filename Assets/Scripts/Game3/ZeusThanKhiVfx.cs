@@ -13,6 +13,8 @@ namespace Game3
             public int tx, ty;
             public long startMs;
             public long durationMs;
+            public int ringSlot;
+            public int ringTier;
         }
 
         private static readonly List<ActiveVfx> effects = new List<ActiveVfx>();
@@ -26,6 +28,26 @@ namespace Game3
         private static readonly List<PlanetTornado> namekTornadoes = new List<PlanetTornado>();
         private static readonly Dictionary<int, long> planetAuraUntil = new Dictionary<int, long>();
         private static readonly Dictionary<int, int> planetAuraGender = new Dictionary<int, int>();
+
+        private static Image GetHonKyTex(string key)
+        {
+            Image img;
+            string ck = "hk_" + key;
+            if (frameCache.TryGetValue(ck, out img)) return img;
+            img = GameCanvas.loadImage("/HonKyVfx/" + key + ".png");
+            frameCache[ck] = img;
+            return img;
+        }
+
+        private static int GetTierColor(int tier)
+        {
+            if (tier == 1) return 0xE2EEFF;
+            if (tier == 2) return 0xFFD93D;
+            if (tier == 3) return 0xC060FF;
+            if (tier == 4) return 0x7C3AED;
+            if (tier == 5) return 0xEF233C;
+            return 0xFFCC00;
+        }
 
         private static Image GetFrame(string key)
         {
@@ -95,11 +117,21 @@ namespace Game3
 
         public static void SpawnSkillVfx(int ownerId, int tkId, int tx, int ty)
         {
+            SpawnSkillVfx(ownerId, tkId, tx, ty, 10, 6);
+        }
+
+        public static void SpawnSkillVfx(int ownerId, int tkId, int tx, int ty, int ringSlot, int ringTier)
+        {
             long now = mSystem.currentTimeMillis();
-            long dur = (tkId == 2106) ? 1450L : (tkId == 2103 ? 1250L : 1150L);
-            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, startMs = now, durationMs = dur });
+            int rTier = (ringTier < 1 || ringTier > 6) ? 6 : ringTier;
+            int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
+            bool isGodGold10 = (rSlot == 10 && rTier == 6);
+            long dur = (rSlot == 3) ? 850L : ((rSlot == 6) ? 1050L : ((rSlot == 9) ? 1300L : (isGodGold10 ? 1650L : 1400L)));
+            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, ringSlot = rSlot, ringTier = rTier, startMs = now, durationMs = dur });
             castStartMs[ownerId] = now;
-            if (tkId == 2107) shieldUntil[ownerId] = now + 4000L;
+            if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3500L);
+            Char meHk = Char.myCharz();
+            if (meHk != null && meHk.charID == ownerId) ZeusSfx.PlayHonHoanSkill(rSlot);
             if (effects.Count > 24) effects.RemoveAt(0);
         }
 
@@ -228,32 +260,90 @@ namespace Game3
                 if (f < 0) f = 0;
                 if (f > 7) f = 7;
 
-                // Chop sang man hinh rieng cho tung Than Khi (2103..2107)
-                if (f >= 2 && f <= 5)
+                // ===== V15.1 CINEMA AAA VFX HON KY (5 He x 4 Tang Vong x 6 Mau) =====
+                int rSlot = (e.ringSlot == 3 || e.ringSlot == 6 || e.ringSlot == 9 || e.ringSlot == 10) ? e.ringSlot : 10;
+                int rTier = (e.ringTier < 1 || e.ringTier > 6) ? 6 : e.ringTier;
+                bool isGodGold10 = (rSlot == 10 && rTier == 6);
+                int tierCol = GetTierColor(rTier);
+                double prog = (double)dt / (double)e.durationMs;
+                if (prog < 0.0) prog = 0.0;
+                if (prog > 1.0) prog = 1.0;
+
+                // 1. Chop sang man hinh nhe nhang theo tang vong (Vong 3 khong chop man hinh)
+                if (rSlot >= 6 && f >= 1 && f <= 4)
                 {
-                    int flCol = (e.tkId == 2103) ? 0x38BDF8 : ((e.tkId == 2105) ? 0xA855F7 : ((e.tkId == 2106) ? 0xDC2626 : 0xFACC15));
-                    float alpha = System.Math.Max(0.04f, ((e.tkId == 2106 || e.tkId == 2107) ? 0.30f : 0.22f) * (1.0f - (float)dt / (float)e.durationMs));
-                    g.setColor(flCol, alpha);
+                    float baseAlpha = (rSlot == 6) ? 0.08f : ((rSlot == 9) ? 0.16f : (isGodGold10 ? 0.28f : 0.20f));
+                    float alpha = System.Math.Max(0.02f, baseAlpha * (1.0f - (float)prog));
+                    g.setColor(tierCol, alpha);
                     g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
                 }
-                // Cot set vang tu troi giang xuong cho Pha Thien Kich (#2104) & De Vuong (#2107)
-                if ((e.tkId == 2104 || e.tkId == 2107) && f >= 2 && f <= 4)
+
+                // 2. Cot sang giang thien AAA (pillar_t1..t6) cho Vong 9 & Vong 10
+                if (rSlot >= 9 && prog >= 0.05 && prog <= 0.78)
                 {
-                    int topY = GameScr.cmy - 20;
-                    int beamH = System.Math.Max(60, e.ty - topY);
-                    g.setColor(0xFACC15, 0.55f);
-                    g.fillRect(e.tx - 16, topY, 32, beamH);
-                    g.setColor(0xFFFFFF, 0.90f);
-                    g.fillRect(e.tx - 5, topY, 10, beamH);
+                    Image pil = GetHonKyTex("pillar_t" + rTier);
+                    int topY = GameScr.cmy - 24;
+                    int beamH = System.Math.Max(110, e.ty - topY + 18);
+                    double pScale = (prog < 0.20) ? (0.45 + (prog / 0.20) * 0.65) : ((prog > 0.60) ? System.Math.Max(0.20, 1.10 - (prog - 0.60) * 4.5) : 1.10);
+                    int basePw = (rSlot == 9) ? 74 : (isGodGold10 ? 148 : 106);
+                    int pw = (int)(basePw * pScale);
+                    if (pil != null && pw > 8)
+                    {
+                        g.drawImageScale(pil, e.tx - pw / 2, topY, pw, beamH, 0);
+                    }
                 }
 
-                Image skImg = GetFrame("skill_" + e.tkId + "_" + f);
-                if (skImg != null)
+                // 3. Vong song chan dong duoi chan (ring_1..6 / ring_sp10) mo rong muot
+                Image ringTex = ZeusHonHoanVfx.GetTex(isGodGold10 ? "ring_sp10" : ("ring_" + rTier));
+                if (ringTex != null)
                 {
-                    int sz = (e.tkId == 2106 || e.tkId == 2107) ? 275 : 240;
-                    int drawY = (e.tkId == 2104 || e.tkId == 2107) ? (e.ty - 52) : (e.ty - 38);
-                    g.drawImageScale(skImg, e.tx - sz / 2, drawY - sz / 2, sz, sz, 0);
+                    int ringCount = (rSlot <= 6) ? 1 : (isGodGold10 ? 3 : 2);
+                    int maxW = (rSlot == 3) ? 175 : ((rSlot == 6) ? 265 : ((rSlot == 9) ? 375 : (isGodGold10 ? 580 : 450)));
+                    for (int ri = 0; ri < ringCount; ri++)
+                    {
+                        double rp = prog - ri * 0.11;
+                        if (rp <= 0.0) continue;
+                        if (rp > 1.0) rp = 1.0;
+                        double ease = 1.0 - (1.0 - rp) * (1.0 - rp);
+                        int rw = (int)(60 + ease * maxW);
+                        int rh = (int)(rw * 0.36);
+                        g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - ri * 12 - rh / 2, rw, rh, 0);
+                    }
                 }
+
+                // 4. Artwork AAA Hon Ky HD (hk_2103..2107_t1..t6) phong to muot + nhip dap nang luong
+                Image hkImg = GetHonKyTex("hk_" + e.tkId + "_t" + rTier);
+                if (hkImg != null)
+                {
+                    int baseSz = (rSlot == 3) ? 148 : ((rSlot == 6) ? 204 : ((rSlot == 9) ? 268 : (isGodGold10 ? 388 : 316)));
+                    double pop;
+                    if (prog < 0.18) pop = 0.42 + (prog / 0.18) * 0.72;
+                    else if (prog < 0.76) pop = 1.14 + 0.05 * System.Math.Sin(prog * 22.0);
+                    else pop = System.Math.Max(0.15, 1.14 - ((prog - 0.76) / 0.24) * 0.95);
+                    int sz = (int)(baseSz * pop);
+                    int yLift = (e.tkId == 2107) ? 68 : ((e.tkId == 2104) ? 56 : ((e.tkId == 2105) ? 48 : 42));
+                    int drawY = e.ty - yLift;
+                    g.drawImageScale(hkImg, e.tx - sz / 2, drawY - sz / 2, sz, sz, 0);
+                }
+
+                // 5. Hat nang luong (spark_1..6) xoay bay len quanh vung tung chieu
+                Image spImg = ZeusHonHoanVfx.GetTex("spark_" + rTier);
+                if (spImg != null && prog < 0.92)
+                {
+                    int spCnt = (rSlot == 3) ? 4 : ((rSlot == 6) ? 7 : ((rSlot == 9) ? 11 : (isGodGold10 ? 16 : 12)));
+                    int spRad = (rSlot == 3) ? 55 : ((rSlot == 6) ? 88 : ((rSlot == 9) ? 128 : (isGodGold10 ? 185 : 148)));
+                    for (int k = 0; k < spCnt; k++)
+                    {
+                        double ang = k * (6.283 / spCnt) + prog * 4.2;
+                        double rad = spRad * (0.35 + prog * 0.75);
+                        int sx = e.tx + (int)(System.Math.Cos(ang) * rad);
+                        int sy = e.ty - 20 - (int)(prog * (75 + (k % 4) * 24)) + (int)(System.Math.Sin(ang) * (rad * 0.32));
+                        int ssz = (rSlot >= 9) ? 20 : 14;
+                        g.drawImageScale(spImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                    }
+                }
+                // ===== END V15.1 CINEMA AAA VFX HON KY =====
+
             }
             // 1. Giai doan 1 (Tu luc / Trieu hoi) & Giai doan 2 (No trung tam HOANH TRANG 2.3x CA 3 HANH TINH)
             for (int i = planetEffects.Count - 1; i >= 0; i--)

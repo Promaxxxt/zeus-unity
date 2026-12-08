@@ -18,7 +18,7 @@ namespace Game2
         public static int bossPts = 0;
         public static string[] details = new string[5] { "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải..." };
 
-        private static readonly string[] NAMES = { "Thời Không Chung", "Phá Thiên Kích", "Vạn Quái Ma Thương", "Huyết Sát Ma Khí", "Đế Vương Thần Khí" };
+        private static readonly string[] NAMES = { "Thời Không Ngưng Đọng", "Lôi Long Phá Thiên", "Vạn Thương Trảm Diệt", "Huyết Hải Tu La", "Đế Vương Phán Quyết" };
         private static readonly int[] IDS = { 2103, 2104, 2105, 2106, 2107 };
         private static readonly short[] ICONS = { 32760, 32761, 32762, 32763, 32764 };
 
@@ -57,7 +57,10 @@ namespace Game2
                     int tid = msg.reader().readShort();
                     int tx = msg.reader().readShort();
                     int ty = msg.reader().readShort();
-                    ZeusThanKhiVfx.SpawnSkillVfx(oid, tid, tx, ty);
+                    int rSlot = 10;
+                    int rTier = 6;
+                    try { if (msg.reader().available() >= 2) { rSlot = msg.reader().readByte(); rTier = msg.reader().readByte(); } } catch (Exception) { }
+                    ZeusThanKhiVfx.SpawnSkillVfx(oid, tid, tx, ty, rSlot, rTier);
                     return;
                 }
                 if (sub == 5) { ZeusHudTheme.SetThanKhiCooldownSec(msg.reader().readInt()); return; }
@@ -145,7 +148,7 @@ namespace Game2
             int py = (GameCanvas.h - ph) / 2;
 
             string sub = "Học Viện: Bậc " + bacHv + "/10 • Phí: " + NinjaUtil.getMoneys(feeXu) + " Xu ZEUS + Xu Vàng";
-            ZeusUI.DrawDragonFrame(g, false, px, py, "THẦN KHÍ NRONATS", sub);
+            ZeusUI.DrawDragonFrame(g, false, px, py, "HỒN KỸ TỐI THƯỢNG", sub);
 
             // Cot trai: 5 mon Than Khi
             int lx = px + 44, ly = py + 47, lw = 114;
