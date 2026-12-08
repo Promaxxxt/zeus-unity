@@ -287,7 +287,7 @@ v15_spawn_method = """        public static void SpawnSkillVfx(int ownerId, int 
             if (effects.Count > 24) effects.RemoveAt(0);
         }"""
 
-v15_paint_block = """                // ===== V15.1 CINEMA AAA VFX HON KY (5 He x 4 Tang Vong x 6 Mau) =====
+v15_paint_block = """                // ===== V17 SIGNATURE CINEMA VFX (5 He Hon Ky Dac Trung x 4 Tang Vong x 6 Mau) =====
                 int rSlot = (e.ringSlot == 3 || e.ringSlot == 6 || e.ringSlot == 9 || e.ringSlot == 10) ? e.ringSlot : 10;
                 int rTier = (e.ringTier < 1 || e.ringTier > 6) ? 6 : e.ringTier;
                 bool isGodGold10 = (rSlot == 10 && rTier == 6);
@@ -296,80 +296,258 @@ v15_paint_block = """                // ===== V15.1 CINEMA AAA VFX HON KY (5 He 
                 if (prog < 0.0) prog = 0.0;
                 if (prog > 1.0) prog = 1.0;
 
-                // 1. Chop sang man hinh nhe nhang theo tang vong (Vong 3 khong chop man hinh)
-                if (rSlot >= 6 && f >= 1 && f <= 4)
-                {
-                    float baseAlpha = (rSlot == 6) ? 0.08f : ((rSlot == 9) ? 0.16f : (isGodGold10 ? 0.28f : 0.20f));
-                    float alpha = System.Math.Max(0.02f, baseAlpha * (1.0f - (float)prog));
-                    g.setColor(tierCol, alpha);
-                    g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
-                }
-
-                // 2. Cot sang giang thien AAA (pillar_t1..t6) cho Vong 9 & Vong 10
-                if (rSlot >= 9 && prog >= 0.05 && prog <= 0.78)
-                {
-                    Image pil = GetHonKyTex("pillar_t" + rTier);
-                    int topY = GameScr.cmy - 24;
-                    int beamH = System.Math.Max(110, e.ty - topY + 18);
-                    double pScale = (prog < 0.20) ? (0.45 + (prog / 0.20) * 0.65) : ((prog > 0.60) ? System.Math.Max(0.20, 1.10 - (prog - 0.60) * 4.5) : 1.10);
-                    int basePw = (rSlot == 9) ? 74 : (isGodGold10 ? 148 : 106);
-                    int pw = (int)(basePw * pScale);
-                    if (pil != null && pw > 8)
-                    {
-                        g.drawImageScale(pil, e.tx - pw / 2, topY, pw, beamH, 0);
-                    }
-                }
-
-                // 3. Vong song chan dong duoi chan (ring_1..6 / ring_sp10) mo rong muot
-                Image ringTex = ZeusHonHoanVfx.GetTex(isGodGold10 ? "ring_sp10" : ("ring_" + rTier));
-                if (ringTex != null)
-                {
-                    int ringCount = (rSlot <= 6) ? 1 : (isGodGold10 ? 3 : 2);
-                    int maxW = (rSlot == 3) ? 175 : ((rSlot == 6) ? 265 : ((rSlot == 9) ? 375 : (isGodGold10 ? 580 : 450)));
-                    for (int ri = 0; ri < ringCount; ri++)
-                    {
-                        double rp = prog - ri * 0.11;
-                        if (rp <= 0.0) continue;
-                        if (rp > 1.0) rp = 1.0;
-                        double ease = 1.0 - (1.0 - rp) * (1.0 - rp);
-                        int rw = (int)(60 + ease * maxW);
-                        int rh = (int)(rw * 0.36);
-                        g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - ri * 12 - rh / 2, rw, rh, 0);
-                    }
-                }
-
-                // 4. Artwork AAA Hon Ky HD (hk_2103..2107_t1..t6) phong to muot + nhip dap nang luong
                 Image hkImg = GetHonKyTex("hk_" + e.tkId + "_t" + rTier);
-                if (hkImg != null)
-                {
-                    int baseSz = (rSlot == 3) ? 148 : ((rSlot == 6) ? 204 : ((rSlot == 9) ? 268 : (isGodGold10 ? 388 : 316)));
-                    double pop;
-                    if (prog < 0.18) pop = 0.42 + (prog / 0.18) * 0.72;
-                    else if (prog < 0.76) pop = 1.14 + 0.05 * System.Math.Sin(prog * 22.0);
-                    else pop = System.Math.Max(0.15, 1.14 - ((prog - 0.76) / 0.24) * 0.95);
-                    int sz = (int)(baseSz * pop);
-                    int yLift = (e.tkId == 2107) ? 68 : ((e.tkId == 2104) ? 56 : ((e.tkId == 2105) ? 48 : 42));
-                    int drawY = e.ty - yLift;
-                    g.drawImageScale(hkImg, e.tx - sz / 2, drawY - sz / 2, sz, sz, 0);
-                }
-
-                // 5. Hat nang luong (spark_1..6) xoay bay len quanh vung tung chieu
+                Image fxImg = GetHonKyTex("fx_" + e.tkId + "_t" + rTier);
+                Image pilImg = GetHonKyTex("pillar_t" + rTier);
+                Image ringTex = ZeusHonHoanVfx.GetTex(isGodGold10 ? "ring_sp10" : ("ring_" + rTier));
                 Image spImg = ZeusHonHoanVfx.GetTex("spark_" + rTier);
-                if (spImg != null && prog < 0.92)
+                int topY = GameScr.cmy - 24;
+
+                if (e.tkId == 2103)
                 {
-                    int spCnt = (rSlot == 3) ? 4 : ((rSlot == 6) ? 7 : ((rSlot == 9) ? 11 : (isGodGold10 ? 16 : 12)));
-                    int spRad = (rSlot == 3) ? 55 : ((rSlot == 6) ? 88 : ((rSlot == 9) ? 128 : (isGodGold10 ? 185 : 148)));
-                    for (int k = 0; k < spCnt; k++)
+                    // ===== #2103 THOI KHONG NGUNG DONG: PHU KHONG GIAN DONG BANG + DONG HO KHONG LO + PHA LE TREO LO LUNG =====
+                    float veilMax = (rSlot == 3) ? 0.14f : ((rSlot == 6) ? 0.19f : ((rSlot == 9) ? 0.25f : 0.30f));
+                    float veilEnv = (prog < 0.10) ? (float)(prog / 0.10) : ((prog > 0.88) ? (float)((1.0 - prog) / 0.12) : 1.0f);
+                    g.setColor((rTier == 1 || rTier == 4) ? 0x0EA5E9 : tierCol, System.Math.Max(0.02f, veilMax * veilEnv));
+                    g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+
+                    // Vong song dong bang mo rong toan khu
+                    if (ringTex != null)
                     {
-                        double ang = k * (6.283 / spCnt) + prog * 4.2;
-                        double rad = spRad * (0.35 + prog * 0.75);
-                        int sx = e.tx + (int)(System.Math.Cos(ang) * rad);
-                        int sy = e.ty - 20 - (int)(prog * (75 + (k % 4) * 24)) + (int)(System.Math.Sin(ang) * (rad * 0.32));
-                        int ssz = (rSlot >= 9) ? 20 : 14;
-                        g.drawImageScale(spImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                        int rCnt = (rSlot >= 9) ? 2 : 1;
+                        int maxW = (rSlot == 3) ? 210 : ((rSlot == 6) ? 310 : ((rSlot == 9) ? 440 : (isGodGold10 ? 640 : 500)));
+                        for (int ri = 0; ri < rCnt; ri++)
+                        {
+                            double rp = System.Math.Min(1.0, System.Math.Max(0.0, prog * 2.2 - ri * 0.22));
+                            double ease = 1.0 - (1.0 - rp) * (1.0 - rp);
+                            int rw = (int)(70 + ease * maxW);
+                            int rh = (int)(rw * 0.36);
+                            g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - rh / 2, rw, rh, 0);
+                        }
+                    }
+
+                    // Vong dong ho thien van khong lo treo giua tran (dung im ngung dong, rung nhe luc vo tan cuoi)
+                    if (hkImg != null)
+                    {
+                        int baseSz = (rSlot == 3) ? 165 : ((rSlot == 6) ? 225 : ((rSlot == 9) ? 295 : (isGodGold10 ? 410 : 340)));
+                        double sc = (prog < 0.12) ? (0.35 + (prog / 0.12) * 0.72) : ((prog > 0.86) ? (1.07 + ((prog - 0.86) / 0.14) * 0.45) : (1.05 + 0.02 * System.Math.Sin(prog * 14.0)));
+                        int sz = (int)(baseSz * sc);
+                        g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 52 - sz / 2, sz, sz, 0);
+                    }
+
+                    // 6 -> 14 Manh pha le thoi gian (fx_2103) treo lo lung bat dong khap man hinh, vo tan o 12% cuoi!
+                    if (fxImg != null)
+                    {
+                        int shCnt = (rSlot == 3) ? 5 : ((rSlot == 6) ? 8 : ((rSlot == 9) ? 11 : (isGodGold10 ? 15 : 12)));
+                        double shatter = (prog > 0.86) ? ((prog - 0.86) / 0.14) : 0.0;
+                        for (int k = 0; k < shCnt; k++)
+                        {
+                            double ang = k * (6.283 / shCnt) + 0.35;
+                            double radX = (75 + (k % 3) * 58) * (1.0 + shatter * 1.15);
+                            double radY = (32 + (k % 4) * 28) * (1.0 + shatter * 0.9);
+                            int vib = (prog > 0.82) ? (int)(System.Math.Sin(dt * 0.09 + k) * 4.0) : 0;
+                            int sx = e.tx + (int)(System.Math.Cos(ang) * radX) + vib;
+                            int sy = e.ty - 62 + (int)(System.Math.Sin(ang) * radY) - (int)(shatter * 26.0);
+                            int ssz = (int)(((k % 2 == 0) ? 54 : 38) * (1.0 - shatter * 0.65));
+                            if (ssz > 8) g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                        }
                     }
                 }
-                // ===== END V15.1 CINEMA AAA VFX HON KY =====
+                else if (e.tkId == 2104)
+                {
+                    // ===== #2104 LOI LONG PHA THIEN: MUA THIEN LOI XE TROI + RONG SAM SET LAO XUONG =====
+                    if (rSlot >= 6 && (f == 1 || f == 3 || f == 5))
+                    {
+                        g.setColor(tierCol, (rSlot >= 9) ? 0.22f : 0.11f);
+                        g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+                    }
+                    // Nhieu tia Thien Loi (fx_2104) giang lien tiep tu troi xuong khap khu vuc
+                    if (fxImg != null)
+                    {
+                        int bCnt = (rSlot == 3) ? 3 : ((rSlot == 6) ? 5 : ((rSlot == 9) ? 7 : (isGodGold10 ? 11 : 8)));
+                        int beamH = System.Math.Max(140, e.ty - topY + 26);
+                        for (int k = 0; k < bCnt; k++)
+                        {
+                            double bp = prog * 1.65 - (k * 0.07);
+                            if (bp < 0.0 || bp > 0.65) continue;
+                            int ox = (k == 0) ? 0 : (((k % 2 == 1 ? 1 : -1) * (38 + ((k + 1) / 2) * 38)));
+                            int bw = (k == 0) ? (isGodGold10 ? 135 : 96) : (isGodGold10 ? 86 : 64);
+                            int drawH = (int)(beamH * System.Math.Min(1.0, bp / 0.16));
+                            g.drawImageScale(fxImg, e.tx + ox - bw / 2, topY, bw, drawH, 0);
+                        }
+                    }
+                    // Rong Sam Set (hk_2104) lao tu tren troi xuong trung tam + vong no sam set
+                    if (ringTex != null)
+                    {
+                        int maxW = (rSlot == 3) ? 185 : ((rSlot == 6) ? 275 : ((rSlot == 9) ? 390 : (isGodGold10 ? 580 : 450)));
+                        int rw = (int)(65 + prog * maxW);
+                        g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - (int)(rw * 0.18), rw, (int)(rw * 0.36), 0);
+                    }
+                    if (hkImg != null)
+                    {
+                        int baseSz = (rSlot == 3) ? 155 : ((rSlot == 6) ? 215 : ((rSlot == 9) ? 285 : (isGodGold10 ? 405 : 330)));
+                        double dive = System.Math.Min(1.0, prog / 0.28);
+                        int yOff = (int)((1.0 - dive) * 140.0);
+                        double sc = (prog > 0.78) ? System.Math.Max(0.2, 1.0 - (prog - 0.78) / 0.22) : (0.75 + 0.35 * dive);
+                        int sz = (int)(baseSz * sc);
+                        g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 58 - yOff - sz / 2, sz, sz, 0);
+                    }
+                }
+                else if (e.tkId == 2105)
+                {
+                    // ===== #2105 VAN THUONG TRAM DIET: MUA 6 -> 24 NGON THUONG LAO XIEN TU TROI CAM XUONG =====
+                    if (ringTex != null)
+                    {
+                        int rCnt = (rSlot >= 9) ? 2 : 1;
+                        int maxW = (rSlot == 3) ? 195 : ((rSlot == 6) ? 290 : ((rSlot == 9) ? 420 : (isGodGold10 ? 600 : 470)));
+                        for (int ri = 0; ri < rCnt; ri++)
+                        {
+                            double rp = System.Math.Min(1.0, System.Math.Max(0.0, prog - ri * 0.14));
+                            int rw = (int)(70 + rp * maxW);
+                            g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - (int)(rw * 0.18), rw, (int)(rw * 0.36), 0);
+                        }
+                    }
+                    // Vu no trung tam (hk_2105) bung len khi mua thuong cham dat
+                    if (hkImg != null && prog >= 0.18)
+                    {
+                        double hp = (prog - 0.18) / 0.82;
+                        int baseSz = (rSlot == 3) ? 150 : ((rSlot == 6) ? 210 : ((rSlot == 9) ? 280 : (isGodGold10 ? 395 : 325)));
+                        double sc = (hp < 0.22) ? (0.45 + (hp / 0.22) * 0.65) : ((hp > 0.75) ? System.Math.Max(0.2, 1.10 - (hp - 0.75) * 3.6) : 1.10);
+                        int sz = (int)(baseSz * sc);
+                        g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 46 - sz / 2, sz, sz, 0);
+                    }
+                    // Mua 6 -> 24 ngon Co Thuong (fx_2105) lao xien 45 do tu troi phai cam xuong khap san!
+                    if (fxImg != null)
+                    {
+                        int spCnt = (rSlot == 3) ? 6 : ((rSlot == 6) ? 10 : ((rSlot == 9) ? 16 : (isGodGold10 ? 24 : 18)));
+                        int spread = (rSlot == 3) ? 110 : ((rSlot == 6) ? 160 : ((rSlot == 9) ? 210 : 260));
+                        for (int k = 0; k < spCnt; k++)
+                        {
+                            double sp = prog * 1.95 - (k * 0.042);
+                            if (sp < 0.0 || sp > 0.75) continue;
+                            double fly = System.Math.Min(1.0, sp / 0.36);
+                            int txK = e.tx + (((k * 73) % (spread * 2)) - spread);
+                            int tyK = e.ty - 6 + ((k % 3) * 8 - 8);
+                            int sx = txK + (int)((1.0 - fly) * 210.0);
+                            int sy = tyK - (int)((1.0 - fly) * 210.0);
+                            int ssz = (k % 3 == 0) ? 118 : 88;
+                            g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                        }
+                    }
+                }
+                else if (e.tkId == 2106)
+                {
+                    // ===== #2106 HUYET HAI TU LA: BIEN HUYET VUC + 3 -> 12 NHAT CHEM TRANG KHUYET TU LA + HUT HON =====
+                    float veilMax = (rSlot == 3) ? 0.12f : ((rSlot == 6) ? 0.17f : ((rSlot == 9) ? 0.22f : 0.28f));
+                    float veilEnv = (prog < 0.15) ? (float)(prog / 0.15) : (float)(1.0 - prog);
+                    g.setColor(tierCol, System.Math.Max(0.02f, veilMax * veilEnv));
+                    g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+
+                    if (ringTex != null)
+                    {
+                        int maxW = (rSlot == 3) ? 190 : ((rSlot == 6) ? 285 : ((rSlot == 9) ? 410 : (isGodGold10 ? 590 : 460)));
+                        int rw = (int)(65 + prog * maxW);
+                        g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - (int)(rw * 0.18), rw, (int)(rw * 0.36), 0);
+                    }
+                    // Xoay Huyet Hai (hk_2106) cuon manh o trung tam
+                    if (hkImg != null)
+                    {
+                        int baseSz = (rSlot == 3) ? 158 : ((rSlot == 6) ? 220 : ((rSlot == 9) ? 290 : (isGodGold10 ? 410 : 335)));
+                        double sc = (prog < 0.20) ? (0.40 + (prog / 0.20) * 0.75) : ((prog > 0.78) ? System.Math.Max(0.2, 1.15 - (prog - 0.78) * 4.2) : (1.12 + 0.06 * System.Math.Sin(prog * 24.0)));
+                        int sz = (int)(baseSz * sc);
+                        g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 42 - sz / 2, sz, sz, 0);
+                    }
+                    // 3 -> 12 Nhat chem trang khuyet (fx_2106) quet lien hoan quanh khu vuc!
+                    if (fxImg != null)
+                    {
+                        int slCnt = (rSlot == 3) ? 3 : ((rSlot == 6) ? 5 : ((rSlot == 9) ? 8 : (isGodGold10 ? 12 : 9)));
+                        for (int k = 0; k < slCnt; k++)
+                        {
+                            double sp = prog * 1.8 - k * 0.08;
+                            if (sp < 0.0 || sp > 0.55) continue;
+                            double ang = k * (6.283 / slCnt) + prog * 3.0;
+                            double dist = (45 + (k % 3) * 44) * (0.6 + sp * 1.1);
+                            int sx = e.tx + (int)(System.Math.Cos(ang) * dist);
+                            int sy = e.ty - 38 + (int)(System.Math.Sin(ang) * (dist * 0.48));
+                            int ssz = (int)((isGodGold10 ? 148 : 112) * (0.7 + sp * 0.7));
+                            g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                        }
+                    }
+                    // Hat linh hon bay CUON VAO TRONG nguoi thi trien (hieu ung hut mau)
+                    if (spImg != null && prog < 0.90)
+                    {
+                        int orbCnt = (rSlot >= 9) ? 14 : 8;
+                        for (int k = 0; k < orbCnt; k++)
+                        {
+                            double a = k * (6.283 / orbCnt) - prog * 5.5;
+                            double rad = (175.0 * (1.0 - prog)) + 10.0;
+                            int ox = e.tx + (int)(System.Math.Cos(a) * rad);
+                            int oy = e.ty - 28 + (int)(System.Math.Sin(a) * (rad * 0.42));
+                            g.drawImageScale(spImg, ox - 9, oy - 9, 18, 18, 0);
+                        }
+                    }
+                }
+                else
+                {
+                    // ===== #2107 DE VUONG PHAN QUYET: COT SANG + THAN KIEM KHONG LO GIANG THE + LOAT KIEM PHAN QUYET =====
+                    if (rSlot >= 6 && f >= 1 && f <= 4)
+                    {
+                        float bA = (rSlot == 6) ? 0.10f : ((rSlot == 9) ? 0.18f : (isGodGold10 ? 0.30f : 0.22f));
+                        g.setColor(tierCol, System.Math.Max(0.02f, bA * (1.0f - (float)prog)));
+                        g.fillRect(GameScr.cmx, GameScr.cmy, GameCanvas.w, GameCanvas.h);
+                    }
+                    // Cot sang giang thien (pillar_t1..t6)
+                    if (pilImg != null && rSlot >= 9 && prog <= 0.80)
+                    {
+                        int beamH = System.Math.Max(130, e.ty - topY + 20);
+                        int pw = (rSlot == 9) ? 86 : (isGodGold10 ? 156 : 114);
+                        g.drawImageScale(pilImg, e.tx - pw / 2, topY, pw, beamH, 0);
+                    }
+                    // 3 tang vong song chan dong Hoang Kim
+                    if (ringTex != null)
+                    {
+                        int ringCount = (rSlot <= 6) ? 1 : (isGodGold10 ? 3 : 2);
+                        int maxW = (rSlot == 3) ? 185 : ((rSlot == 6) ? 280 : ((rSlot == 9) ? 400 : (isGodGold10 ? 620 : 470)));
+                        for (int ri = 0; ri < ringCount; ri++)
+                        {
+                            double rp = prog - ri * 0.11;
+                            if (rp <= 0.0) continue;
+                            if (rp > 1.0) rp = 1.0;
+                            double ease = 1.0 - (1.0 - rp) * (1.0 - rp);
+                            int rw = (int)(65 + ease * maxW);
+                            g.drawImageScale(ringTex, e.tx - rw / 2, e.ty - 10 - ri * 12 - (int)(rw * 0.18), rw, (int)(rw * 0.36), 0);
+                        }
+                    }
+                    // Bieu tuong Canh Thien Than + Vuong Mien (hk_2107) bung no phia sau kiem
+                    if (hkImg != null && prog >= 0.14)
+                    {
+                        double hp = (prog - 0.14) / 0.86;
+                        int baseSz = (rSlot == 3) ? 155 : ((rSlot == 6) ? 215 : ((rSlot == 9) ? 290 : (isGodGold10 ? 415 : 335)));
+                        double sc = (hp < 0.20) ? (0.45 + (hp / 0.20) * 0.68) : ((hp > 0.78) ? System.Math.Max(0.2, 1.13 - (hp - 0.78) * 4.0) : 1.13);
+                        int sz = (int)(baseSz * sc);
+                        g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 70 - sz / 2, sz, sz, 0);
+                    }
+                    // Than Kiem Khong Lo (fx_2107) giang thang tu tren troi cam xuong + cac Kiem Phan Quyet phu 2 ben!
+                    if (fxImg != null)
+                    {
+                        int swCnt = (rSlot == 3) ? 1 : ((rSlot == 6) ? 3 : ((rSlot == 9) ? 5 : (isGodGold10 ? 7 : 5)));
+                        for (int k = 0; k < swCnt; k++)
+                        {
+                            double delay = (k == 0) ? 0.0 : (0.10 + ((k + 1) / 2) * 0.06);
+                            double sp = prog - delay;
+                            if (sp < 0.0 || prog > 0.88) continue;
+                            double drop = System.Math.Min(1.0, sp / 0.18);
+                            double ease = drop * drop;
+                            int ox = (k == 0) ? 0 : ((k % 2 == 1 ? 1 : -1) * (((k + 1) / 2) * (rSlot >= 9 ? 54 : 42)));
+                            int swH = (k == 0) ? (isGodGold10 ? 275 : (rSlot >= 9 ? 225 : 175)) : (isGodGold10 ? 175 : 135);
+                            int swW = (int)(swH * 200.0 / 360.0);
+                            int targetBotY = e.ty + 4;
+                            int curBotY = topY + (int)((targetBotY - topY) * ease);
+                            g.drawImageScale(fxImg, e.tx + ox - swW / 2, curBotY - swH, swW, swH, 0);
+                        }
+                    }
+                }
+                // ===== END V17 SIGNATURE CINEMA VFX =====
 """
 
 old_paint_anchor = """                // Chop sang man hinh rieng cho tung Than Khi (2103..2107)
@@ -462,8 +640,21 @@ for g in GAMES:
     )
     if os.path.isfile(vfx_p):
         _vtxt = open(vfx_p, "r", encoding="utf-8", errors="ignore").read()
-        if "V15.1 CINEMA AAA VFX HON KY" in _vtxt:
-            print(f"[OK-DA-VA] {vfx_p} (V15.1 CINEMA AAA VFX HON KY)")
+        if "V17 SIGNATURE CINEMA VFX" in _vtxt:
+            print(f"[OK-DA-VA] {vfx_p} (V17 SIGNATURE CINEMA VFX)")
+        elif "V15.1 CINEMA AAA VFX HON KY" in _vtxt:
+            _vtxt_new, _n = re.subn(
+                r"                // ===== V15\.1 CINEMA AAA VFX HON KY.*?// ===== END V15\.1 CINEMA AAA VFX HON KY =====\n?",
+                v15_paint_block,
+                _vtxt,
+                count=1,
+                flags=re.S
+            )
+            if _n == 1:
+                open(vfx_p, "w", encoding="utf-8").write(_vtxt_new)
+                print(f"[DA-NANG-CAP-V17] {vfx_p} (Signature Cinema VFX)")
+            else:
+                print(f"[CANH-BAO] Khong the nang cap V15.1 -> V17 trong {vfx_p}")
         elif "V15 VFX HON KY x CAP BAC HON HOAN" in _vtxt:
             _vtxt_new, _n = re.subn(
                 r"                // ===== V15 VFX HON KY x CAP BAC HON HOAN.*?// ===== END V15 VFX HON KY =====\n?",
@@ -478,7 +669,7 @@ for g in GAMES:
             else:
                 print(f"[CANH-BAO] Khong the nang cap V15 -> V15.1 trong {vfx_p}")
         else:
-            patch_file(vfx_p, old_paint_anchor, v15_paint_block, "V15.1 CINEMA AAA VFX HON KY")
+            patch_file(vfx_p, old_paint_anchor, v15_paint_block, "V17 SIGNATURE CINEMA VFX")
 
 print("Hoan tat cap nhat Client V15 (Full V13 Hon Hoan + 5 He Hon Ky + 144 VFX HD khop Cap Bac Hon Hoan) cho Game1, Game2, Game3!")
 
@@ -549,7 +740,9 @@ v16_spawn_vfx = """        public static void SpawnSkillVfx(int ownerId, int tkI
             int rTier = (ringTier < 1 || ringTier > 6) ? 6 : ringTier;
             int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
             bool isGodGold10 = (rSlot == 10 && rTier == 6);
-            long dur = (rSlot == 3) ? 900L : ((rSlot == 6) ? 1100L : ((rSlot == 9) ? 1350L : (isGodGold10 ? 1700L : 1450L)));
+            long dur;
+            if (tkId == 2103) dur = (rSlot == 3) ? 1400L : ((rSlot == 6) ? 1900L : ((rSlot == 9) ? 2650L : 3500L));
+            else dur = (rSlot == 3) ? 1050L : ((rSlot == 6) ? 1300L : ((rSlot == 9) ? 1650L : (isGodGold10 ? 2150L : 1800L)));
             // Phase 1 (0..380ms): Hien anh ten skill + bung Vong Hon Hoan truoc; Phase 2 (tu 380ms): VFX Hon Ky bung no tren lop tren cung!
             SpawnSkillTitle(ownerId, tkId, rSlot, tx, ty);
             ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId, rSlot, rTier, tx, ty);
@@ -683,7 +876,7 @@ for g in GAMES:
     )
     if os.path.isfile(tk_vfx_p):
         t = open(tk_vfx_p, "r", encoding="utf-8", errors="ignore").read()
-        if "startMs = now + 380L" not in t:
+        if "if (tkId == 2103) dur =" not in t:
             t_new, n = re.subn(
                 r"        public static void SpawnSkillVfx\(int ownerId, int tkId, int tx, int ty, int ringSlot, int ringTier\).*?        \}",
                 v16_spawn_vfx,
