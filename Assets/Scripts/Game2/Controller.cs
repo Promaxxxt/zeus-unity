@@ -1920,6 +1920,9 @@ namespace Game2
                     case 121:
                     ZeusThanKhiScr.onMessage(msg);
                     break;
+                    case 126:
+                    ZeusHonHoanScr.onMessage(msg);
+                    break;
                 case 111: ZeusTaiXiuScr.onMessage(msg); break; case 108: ZeusKhamNgocScr.onMessage(msg); break; case 109: ZeusRuongSuuTamScr.onMessage(msg); break; case 110: ZeusPhongThiNghiemScr.onMessage(msg); break; case 106:
                         {
                             int status = msg.reader().readByte();

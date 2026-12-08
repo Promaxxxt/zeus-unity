@@ -11,11 +11,11 @@ namespace Game1.BagVip
         private Image bgSize;
         private Image imgX;
 
-        public static Image[] imgIcon = new Image[15];
+        public static Image[] imgIcon = new Image[16];
 
-        public static string[] namePNG = new string[15] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial", "iconthankhi" };
+        public static string[] namePNG = new string[16] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial", "iconthankhi", "iconhonhoan" };
 
-        public static string[] nameChucNang = new string[15] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Sưu Tầm", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng", "Thần Khí" };
+        public static string[] nameChucNang = new string[16] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Sưu Tầm", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng", "Thần Khí", "Hồn Hoàn" };
 
         private Scroll scrollIcon;
         private int X, Y, W, H;
@@ -235,6 +235,7 @@ namespace Game1.BagVip
                             if (i == 12) { isShow = false; ZeusBxhScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
                             if (i == 13) { isShow = false; ZeusSocialScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
                             if (i == 14) { isShow = false; ZeusThanKhiScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
+                            if (i == 15) { isShow = false; ZeusHonHoanScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
                         }
                     }
                     cot++;
