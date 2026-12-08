@@ -81,7 +81,9 @@ namespace Game3
 
         public static void PaintWorldEffectsTop(mGraphics g)
         {
-            PaintWorldEffects(g, mSystem.currentTimeMillis());
+            g.translate(-GameScr.cmx, -GameScr.cmy);
+            try { PaintWorldEffects(g, mSystem.currentTimeMillis()); }
+            finally { g.translate(GameScr.cmx, GameScr.cmy); }
         }
 
         private static Image GetHonKyTex(string key)
