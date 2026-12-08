@@ -12,6 +12,16 @@ namespace Game2
             public long animStartMs;
             public bool animExpanding;
             public long buff6EndMs;
+
+            // Theo doi di chuyen de phong to & xoay nhanh 0.5s
+            public int lastCx, lastCy;
+            public bool posInit;
+            public long moveBurstStartMs = -999999L;
+
+            // Hieu ung tung Hon Ky rieng cho vong (slotIdx 2=HK3, 5=HK6, 8=HK9, 9=HK10)
+            public int activeSkillSlotIdx = -1;
+            public long activeSkillStartMs = -999999L;
+            public int lockedSoundMask = 0;
         }
 
         private class SkillBurst
@@ -79,6 +89,9 @@ namespace Game2
             {
                 st.animStartMs = now;
                 st.animExpanding = true;
+                st.lockedSoundMask = 0;
+                Char meSfx = Char.myCharz();
+                if (meSfx != null && meSfx.charID == charId) ZeusSfx.PlayHonHoanBurst();
             }
             else if (!enabled && prevEnabled)
             {
@@ -104,13 +117,18 @@ namespace Game2
             b.tx = tx;
             b.ty = ty;
             b.startMs = now;
-            b.durationMs = (skillSlot == 10) ? 2300L : ((skillSlot == 9) ? 1850L : ((skillSlot == 6) ? 1250L : 950L));
+            b.durationMs = (skillSlot == 10) ? 1400L : 1150L;
             activeBursts.Add(b);
 
-            if (skillSlot == 6)
+            RingState st;
+            if (playerRings.TryGetValue(ownerId, out st))
             {
-                RingState st;
-                if (playerRings.TryGetValue(ownerId, out st))
+                st.activeSkillSlotIdx = (skillSlot == 3) ? 2 : ((skillSlot == 6) ? 5 : ((skillSlot == 9) ? 8 : 9));
+                st.activeSkillStartMs = now;
+                Char meSfx = Char.myCharz();
+                if (meSfx != null && meSfx.charID == ownerId) ZeusSfx.PlayHonHoanSkill(skillSlot);
+
+                if (skillSlot == 6)
                 {
                     long durMs = (8 + b.tier) * 1000L;
                     st.buff6EndMs = now + durMs;
@@ -118,16 +136,14 @@ namespace Game2
             }
         }
 
-        // 0.0f = trang thai binh thuong (xep phang dong tam duoi chan); 1.0f = trang thai bat chien dau (bay nang 3D quanh than)
         private static float ComputeLiftProgress(RingState st, long now)
         {
             long el = now - st.animStartMs;
             if (st.enabled)
             {
-                if (st.animExpanding && el >= 0L && el < 460L)
+                if (st.animExpanding && el >= 0L && el < 360L)
                 {
-                    double u = el / 460.0;
-                    return (float)(1.0 - (1.0 - u) * (1.0 - u));
+                    return (float)(el / 360.0);
                 }
                 return 1.0f;
             }
@@ -142,18 +158,78 @@ namespace Game2
             }
         }
 
-        private static float ComputePopScale(RingState st, int orderIdx, long now)
+        // Hieu ung roi tu tren troi xuong tung vong 1..10 va khop lai voi nhau khi bat / dang nhap
+        // dropYOffset <= 0 (tren cao), snapScale (>1 luc khop), justLocked (bat tia sang khop)
+        private static bool ComputeSkyDropAndLock(RingState st, int orderIdx, long now, out double dropYOffset, out double snapScale, out bool justLocked)
         {
-            if (st.enabled && st.animExpanding)
+            dropYOffset = 0.0;
+            snapScale = 1.0;
+            justLocked = false;
+            if (!st.enabled || !st.animExpanding) return true;
+
+            long delayMs = (long)orderIdx * 105L;
+            long el = now - st.animStartMs - delayMs;
+            if (el < 0L)
             {
-                long el = now - st.animStartMs - (long)orderIdx * 35L;
-                if (el >= 0L && el < 380L)
-                {
-                    double u = el / 380.0;
-                    return (float)(1.0 + 0.14 * System.Math.Sin(u * 3.14159));
-                }
+                // Chua den luot vong nay roi xuong
+                return false;
             }
-            return 1.0f;
+            long fallDur = 240L;
+            long lockDur = 160L;
+            if (el < fallDur)
+            {
+                // Dang lao tu tren troi xuong (-145px -> 0)
+                double u = (double)el / (double)fallDur;
+                double ease = u * u; // Gia toc trong truong
+                dropYOffset = -145.0 * (1.0 - ease);
+                snapScale = 1.24 - 0.14 * ease;
+                return true;
+            }
+            long lockEl = el - fallDur;
+            if (lockEl < lockDur)
+            {
+                // Khoanh khac khop vao vi tri: nảy nhe + loe sang khop noi!
+                double u = (double)lockEl / (double)lockDur;
+                snapScale = 1.0 + 0.24 * System.Math.Sin(u * 3.14159);
+                justLocked = true;
+                return true;
+            }
+            return true;
+        }
+
+        private static void CheckMoveBurst(RingState st, Char c, long now)
+        {
+            if (!st.posInit)
+            {
+                st.lastCx = c.cx;
+                st.lastCy = c.cy;
+                st.posInit = true;
+                return;
+            }
+            bool moved = (System.Math.Abs(c.cx - st.lastCx) >= 2 || System.Math.Abs(c.cy - st.lastCy) >= 2
+                          || c.statusMe == 2 || c.statusMe == 3 || c.statusMe == 4 || c.statusMe == 10);
+            st.lastCx = c.cx;
+            st.lastCy = c.cy;
+
+            if (moved && (now - st.moveBurstStartMs > 650L))
+            {
+                st.moveBurstStartMs = now;
+                Char meSfx = Char.myCharz();
+                if (meSfx != null && meSfx.charID == c.charID && st.enabled) ZeusSfx.PlayHonHoanBurst();
+            }
+        }
+
+        private static double ComputeMoveBurstFactor(RingState st, long now, out bool fastSpin)
+        {
+            long el = now - st.moveBurstStartMs;
+            if (el >= 0L && el < 500L)
+            {
+                fastSpin = true;
+                double u = el / 500.0;
+                return 1.0 + 0.30 * System.Math.Sin(u * 3.14159);
+            }
+            fastSpin = false;
+            return 1.0;
         }
 
         private static void PaintCharRingsLayer(mGraphics g, Char c, bool isFront)
@@ -162,41 +238,47 @@ namespace Game2
             RingState st;
             if (!playerRings.TryGetValue(c.charID, out st)) return;
 
-            // Dem xem da mo it nhat 1 vong chua
             int totalUnlocked = 0;
             for (int i = 0; i < 10; i++) if (st.tiers[i] >= 1 && st.tiers[i] <= 6) totalUnlocked++;
             if (totalUnlocked == 0) return;
 
             long now = mSystem.currentTimeMillis();
-            float lift = ComputeLiftProgress(st, now);
+            if (!isFront)
+            {
+                CheckMoveBurst(st, c, now);
+            }
 
-            // Trang thai binh thuong (lift == 0): ve tron bo xep phang dong tam duoi chan o lop BACK (truoc khi ve nhan vat)
+            float lift = ComputeLiftProgress(st, now);
             if (lift <= 0.01f && isFront) return;
 
+            bool fastSpin;
+            double moveScale = ComputeMoveBurstFactor(st, now, out fastSpin);
             double tSec = now * 0.0030;
-            int order = 0;
 
-            // Khi o mat dat (lift ~ 0), ve tu vong lon nhat (ngoai cung) vao vong nho nhat (trong cung) de chong lop dep nhu Tran Phap!
+            long skEl = now - st.activeSkillStartMs;
+            bool skillActive = (st.activeSkillSlotIdx >= 0 && skEl >= 0L && skEl < 1150L);
+
+            // Trang thai binh thuong (chua bat chien dau): xep phang dong tam duoi chan
             if (lift <= 0.01f)
             {
-                // Thu thap danh sach slot da mo
                 int[] slots = new int[10];
                 int cnt = 0;
                 for (int i = 0; i < 10; i++) if (st.tiers[i] >= 1 && st.tiers[i] <= 6) slots[cnt++] = i;
 
+                long baseDiv = fastSpin ? 44L : 86L;
                 for (int idx = cnt - 1; idx >= 0; idx--)
                 {
                     int slotIdx = slots[idx];
                     int tier = st.tiers[slotIdx];
                     double pulse = 1.0 + System.Math.Sin(tSec * 1.8 + idx * 0.6) * 0.018;
-                    double flatW = (slotIdx == 9 ? 148.0 : (46.0 + idx * 11.0)) * pulse;
+                    double flatW = (slotIdx == 9 ? 148.0 : (46.0 + idx * 11.0)) * pulse * moveScale;
                     double flatH = flatW * 0.34;
                     int drawW = (int)flatW;
                     int drawH = (int)flatH;
                     int ringCenterY = c.cy + 2;
 
                     int ringNum = slotIdx + 1;
-                    long periodMs = 88L + (long)slotIdx * 6L;
+                    long periodMs = baseDiv + (long)slotIdx * 16L;
                     int step = (int)((now / periodMs) % 8L);
                     int frame = (ringNum % 2 == 1) ? ((8 - step) % 8) : step;
 
@@ -209,32 +291,73 @@ namespace Game2
                 return;
             }
 
-            // Trang thai bat chien dau / chuyen tiep: bay nang 3D tach lop Back / Front quanh than
+            // Trang thai bat chien dau: ha thap do cao gon gang quanh chan & hong (order * 2.7), roi tu tren troi xuong khop tung vong 1..10
+            int order = 0;
             for (int slotIdx = 0; slotIdx < 10; slotIdx++)
             {
                 int tier = st.tiers[slotIdx];
                 if (tier < 1 || tier > 6) continue;
 
-                float pop = ComputePopScale(st, order, now);
-                double pulse = 1.0 + System.Math.Sin(tSec * 2.0 + order * 0.8) * 0.028;
+                double dropY, snapScale;
+                bool justLocked;
+                if (!ComputeSkyDropAndLock(st, order, now, out dropY, out snapScale, out justLocked))
+                {
+                    order++;
+                    continue;
+                }
+
+                bool isThisSkillRing = (skillActive && slotIdx == st.activeSkillSlotIdx);
+                double pulse = 1.0 + System.Math.Sin(tSec * 2.0 + order * 0.8) * 0.022;
 
                 double flatW = (slotIdx == 9) ? 148.0 : (46.0 + order * 11.0);
-                double combatW = (slotIdx == 9) ? 122.0 : (52.0 + order * 6.8);
-                double curW = (flatW + (combatW - flatW) * lift) * pulse * pop;
-                double curH = curW * (0.34 + 0.035 * lift);
+                double combatW = (slotIdx == 9) ? 120.0 : (52.0 + order * 6.5);
+                double curW = (flatW + (combatW - flatW) * lift) * pulse * moveScale * snapScale;
 
+                bool isMovingNow = (c.statusMe == 2 || c.statusMe == 3 || c.statusMe == 4 || c.statusMe == 10);
+                double wave = System.Math.Sin(tSec * 1.45 + order * 0.65);
+                double flatY = c.cy + 2.0;
+                double stepY = isMovingNow ? 1.65 : 2.30;
+                double combatY = c.cy + (isMovingNow ? 4.0 : 3.0) - order * stepY + wave * 0.7;
+                double curY = flatY + (combatY - flatY) * lift + dropY;
+
+                long periodMs = (fastSpin || dropY < -1.0 ? 44L : 74L) + (long)slotIdx * 16L;
+
+                if (isThisSkillRing)
+                {
+                    double u = skEl / 1150.0;
+                    double liftBoost;
+                    double expandW;
+                    if (u < 0.30)
+                    {
+                        double p = u / 0.30;
+                        liftBoost = 34.0 * p;
+                        expandW = 80.0 * p;
+                    }
+                    else if (u < 0.60)
+                    {
+                        double p = (u - 0.30) / 0.30;
+                        double e = System.Math.Sin(p * 1.5708);
+                        liftBoost = 34.0 + 10.0 * e;
+                        expandW = 80.0 + 880.0 * e;
+                    }
+                    else
+                    {
+                        double p = (u - 0.60) / 0.40;
+                        double rev = 1.0 - p * p;
+                        liftBoost = 44.0 * rev;
+                        expandW = 960.0 * rev;
+                    }
+                    curY -= liftBoost;
+                    curW += expandW;
+                    periodMs = 24L;
+                }
+
+                double curH = curW * (0.34 + 0.03 * lift);
                 int drawW = (int)curW;
                 int drawH = (int)curH;
                 if (drawW >= 4 && drawH >= 2)
                 {
-                    double wave = System.Math.Sin(tSec * 1.45 + order * 0.65);
-                    double flatY = c.cy + 2.0;
-                    double combatY = c.cy + 4.0 - order * 3.5 + wave * 1.2;
-                    int ringCenterY = (int)(flatY + (combatY - flatY) * lift);
-
-                    // Vong so le (1,3,5,7,9) quay sang TRAI; Vong so chan (2,4,6,8,10) quay sang PHAI
                     int ringNum = slotIdx + 1;
-                    long periodMs = 76L + (long)slotIdx * 5L;
                     int step = (int)((now / periodMs) % 8L);
                     int frame = (ringNum % 2 == 1) ? ((8 - step) % 8) : step;
 
@@ -243,7 +366,21 @@ namespace Game2
                     Image rImg = GetTex(prefix + halfTag + frame);
                     if (rImg != null)
                     {
-                        g.drawImageScale(rImg, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
+                        g.drawImageScale(rImg, c.cx - drawW / 2, (int)curY - drawH / 2, drawW, drawH, 0);
+                        if (justLocked && (st.lockedSoundMask & (1 << order)) == 0)
+                        {
+                            st.lockedSoundMask |= (1 << order);
+                            Char meSfx = Char.myCharz();
+                            if (meSfx != null && meSfx.charID == c.charID) ZeusSfx.PlayHonHoanLock(order);
+                        }
+                        if (isThisSkillRing || justLocked)
+                        {
+                            Image glowImg = GetTex("sp10" + halfTag + frame);
+                            if (glowImg != null)
+                            {
+                                g.drawImageScale(glowImg, c.cx - (drawW + 14) / 2, (int)curY - (drawH + 6) / 2, drawW + 14, drawH + 6, 0);
+                            }
+                        }
                     }
                 }
                 order++;
@@ -258,7 +395,7 @@ namespace Game2
                 Image r6 = GetTex("sp8_f_" + f6);
                 if (r6 != null)
                 {
-                    g.drawImageScale(r6, c.cx - auraW / 2, c.cy - 18 - auraH / 2, auraW, auraH, 0);
+                    g.drawImageScale(r6, c.cx - auraW / 2, c.cy - 14 - auraH / 2, auraW, auraH, 0);
                 }
             }
         }
@@ -297,45 +434,23 @@ namespace Game2
 
                 if (b.skillSlot == 3)
                 {
-                    int w1 = (int)(60 + p * 300);
-                    int h1 = (int)(22 + p * 112);
-                    Image rImg = GetTex("ring_" + b.tier);
-                    if (rImg != null) g.drawImageScale(rImg, sx - w1 / 2, sy - 6 - h1 / 2, w1, h1, 0);
                     g.setColor(0xFDE047, (float)(1.0 - p));
+                    int rad = (int)(40 + p * 460);
                     for (int k = 0; k < 8; k++)
                     {
-                        double a = k * 0.785 + p * 2.8;
-                        int ex = sx + (int)(System.Math.Cos(a) * (w1 * 0.48));
-                        int ey = sy - 10 + (int)(System.Math.Sin(a) * (h1 * 0.55));
-                        g.drawLine(sx, sy - 16, ex, ey);
+                        double a = k * 0.785 + p * 3.0;
+                        int ex = sx + (int)(System.Math.Cos(a) * rad);
+                        int ey = sy - 14 + (int)(System.Math.Sin(a) * (rad * 0.38));
+                        g.drawLine(sx, sy - 20, ex, ey);
                     }
-                }
-                else if (b.skillSlot == 6)
-                {
-                    int w6 = (int)(54 + System.Math.Sin(p * 3.14159) * 155);
-                    int h6 = (int)(20 + System.Math.Sin(p * 3.14159) * 58);
-                    Image r8 = GetTex("ring_sp8");
-                    if (r8 != null) g.drawImageScale(r8, sx - w6 / 2, sy - 16 - h6 / 2, w6, h6, 0);
                 }
                 else if (b.skillSlot == 9 || b.skillSlot == 10)
                 {
-                    int cnt = (b.skillSlot == 10) ? 10 : 9;
-                    double dropP = System.Math.Min(1.0, p * 2.0);
-                    double boomP = System.Math.Max(0.0, (p - 0.35) / 0.65);
-                    int dropY = (int)(-160 * (1.0 - dropP));
-                    for (int k = 0; k < cnt; k++)
-                    {
-                        string nm = (k == 9) ? "ring_sp10" : ((k == 8) ? "ring_sp9" : ((k == 7) ? "ring_sp8" : ((k == 6) ? "ring_sp7" : ("ring_" + ((k % 6) + 1)))));
-                        Image rk = GetTex(nm);
-                        int wk = (int)(66 + k * 14 + boomP * ((b.skillSlot == 10) ? 340 : 270));
-                        int hk = (int)(25 + k * 5 + boomP * ((b.skillSlot == 10) ? 126 : 100));
-                        int yk = sy + dropY - k * 8;
-                        if (rk != null) g.drawImageScale(rk, sx - wk / 2, yk - hk / 2, wk, hk, 0);
-                    }
+                    double boomP = System.Math.Max(0.0, (p - 0.30) / 0.70);
                     if (boomP > 0.0)
                     {
                         g.setColor((b.skillSlot == 10) ? 0xFFFBEB : 0xFDE047, (float)(0.82 * (1.0 - boomP)));
-                        g.fillRect(sx - ((b.skillSlot == 10) ? 20 : 14), sy - 200, (b.skillSlot == 10) ? 40 : 28, 205);
+                        g.fillRect(sx - 18, sy - 210, 36, 215);
                     }
                 }
             }

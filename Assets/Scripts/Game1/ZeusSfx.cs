@@ -113,5 +113,23 @@ namespace Game1
         {
             Play("upgrade_ok", 0.85f, 1.0f);
         }
+
+        public static void PlayHonHoanLock(int orderIdx)
+        {
+            float p = 0.92f + orderIdx * 0.03f;
+            Play("hh_lock", 0.78f, p);
+        }
+
+        public static void PlayHonHoanBurst()
+        {
+            Play("hh_burst", 0.75f, 1.0f);
+        }
+
+        public static void PlayHonHoanSkill(int slot)
+        {
+            if (slot == 3) Play("hh_hk3", 0.90f, 1.0f);
+            else if (slot == 6) Play("hh_hk6", 0.90f, 1.0f);
+            else Play("hh_hk9", 0.95f, slot == 10 ? 0.92f : 1.0f);
+        }
     }
 }
