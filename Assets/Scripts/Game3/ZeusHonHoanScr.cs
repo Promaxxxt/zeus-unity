@@ -63,6 +63,24 @@ namespace Game3
                 {
                     m.writer().writeByte(val);
                 }
+                if (sub == 3)
+                {
+                    Char meF = Char.myCharz();
+                    sbyte tType = 0;
+                    int tId = -1;
+                    if (meF != null && meF.mobFocus != null && meF.mobFocus.hp > 0 && meF.mobFocus.status != 0 && meF.mobFocus.status != 1)
+                    {
+                        tType = 1;
+                        tId = meF.mobFocus.mobId;
+                    }
+                    else if (meF != null && meF.charFocus != null && meF.charFocus.cHP > 0)
+                    {
+                        tType = 2;
+                        tId = meF.charFocus.charID;
+                    }
+                    m.writer().writeByte(tType);
+                    m.writer().writeInt(tId);
+                }
                 Session_ME.gI().sendMessage(m);
                 m.cleanup();
             }
