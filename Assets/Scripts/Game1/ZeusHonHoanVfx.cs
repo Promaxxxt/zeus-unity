@@ -28,16 +28,6 @@ namespace Game1
         private static readonly List<SkillBurst> activeBursts = new List<SkillBurst>();
         private static readonly Dictionary<string, Image> texCache = new Dictionary<string, Image>();
 
-        private static readonly int[] TIER_RGB = {
-            0x9CA3AF, // 0 locked
-            0xE5F2FF, // 1 Trang 10 nam
-            0xFACC15, // 2 Vang 100 nam
-            0xC084FC, // 3 Tim 1.000 nam
-            0x7E22CE, // 4 Den huyen 10.000 nam
-            0xEF4444, // 5 Do 100.000 nam
-            0xFDE047  // 6 Than Kim 1.000.000 nam
-        };
-
         public static Image GetTex(string name)
         {
             Image img;
@@ -47,10 +37,22 @@ namespace Game1
             return img;
         }
 
-        public static int GetTierColor(int tier)
+        public static string GetRingPrefix(int slotIdx, int tier)
         {
-            if (tier < 0 || tier >= TIER_RGB.Length) return 0xFFFFFF;
-            return TIER_RGB[tier];
+            if (slotIdx == 6) return "sp7";
+            if (slotIdx == 7) return "sp8";
+            if (slotIdx == 8) return "sp9";
+            int t = (tier < 1 || tier > 6) ? 1 : tier;
+            return "r" + t;
+        }
+
+        public static string GetRingUiIconName(int slotIdx, int tier)
+        {
+            if (slotIdx == 6) return "ring_sp7";
+            if (slotIdx == 7) return "ring_sp8";
+            if (slotIdx == 8) return "ring_sp9";
+            int t = (tier < 1 || tier > 6) ? 1 : tier;
+            return "ring_" + t;
         }
 
         public static void SetPlayerRings(int charId, bool enabled, int[] tiers, bool popAnim)
@@ -100,7 +102,7 @@ namespace Game1
             b.tx = tx;
             b.ty = ty;
             b.startMs = now;
-            b.durationMs = (skillSlot == 9) ? 1800L : ((skillSlot == 6) ? 1200L : 950L);
+            b.durationMs = (skillSlot == 9) ? 1900L : ((skillSlot == 6) ? 1250L : 950L);
             activeBursts.Add(b);
 
             if (skillSlot == 6)
@@ -114,121 +116,123 @@ namespace Game1
             }
         }
 
-        // Ve cac vong Hon Hoan xep tang duoi chan nhan vat (kieu Chan Menh) co thu phong khi bat / vao game
-        public static void PaintCharRings(mGraphics g, Char c)
+        private static float ComputeRingScale(RingState st, int orderIdx, long now)
         {
-            if (c == null || c.isHide) return;
-            RingState st;
-            if (!playerRings.TryGetValue(c.charID, out st)) return;
-
-            long now = mSystem.currentTimeMillis();
-            float scale = 1.0f;
             if (st.enabled)
             {
-                long el = now - st.animStartMs;
-                if (st.animExpanding && el >= 0L && el < 480L)
+                long el = now - st.animStartMs - (long)orderIdx * 45L;
+                if (st.animExpanding)
                 {
-                    // Ease-out back pop: 0.05 -> 1.15 -> 1.0
-                    double u = el / 480.0;
-                    if (u < 0.7)
+                    if (el < 0L) return 0f;
+                    if (el < 460L)
                     {
-                        double p = u / 0.7;
-                        double e = 1.0 - (1.0 - p) * (1.0 - p);
-                        scale = (float)(0.05 + 1.10 * e);
-                    }
-                    else
-                    {
-                        double p = (u - 0.7) / 0.3;
-                        scale = (float)(1.15 - 0.15 * p);
+                        double u = el / 460.0;
+                        if (u < 0.7)
+                        {
+                            double p = u / 0.7;
+                            double e = 1.0 - (1.0 - p) * (1.0 - p);
+                            return (float)(0.05 + 1.11 * e);
+                        }
+                        double p2 = (u - 0.7) / 0.3;
+                        return (float)(1.16 - 0.16 * p2);
                     }
                 }
+                return 1.0f;
             }
             else
             {
                 long el = now - st.animStartMs;
                 if (!st.animExpanding && el >= 0L && el < 240L)
                 {
-                    scale = (float)(1.0 - el / 240.0);
+                    return (float)(1.0 - el / 240.0);
                 }
-                else
-                {
-                    return;
-                }
+                return 0f;
             }
+        }
 
-            if (scale <= 0.02f) return;
+        // Ve lop NUA SAU (truoc khi ve nhan vat) hoac NUA TRUOC (sau khi ve nhan vat)
+        private static void PaintCharRingsLayer(mGraphics g, Char c, bool isFront)
+        {
+            if (c == null || c.isHide) return;
+            RingState st;
+            if (!playerRings.TryGetValue(c.charID, out st)) return;
 
-            // Gom danh sach cac vong da mo (1..9)
-            int[] unlockedTiers = new int[9];
-            int count = 0;
-            for (int i = 0; i < 9; i++)
+            long now = mSystem.currentTimeMillis();
+            if (!st.enabled && (st.animExpanding || now - st.animStartMs >= 240L)) return;
+
+            double tSec = now * 0.0030;
+            int order = 0;
+
+            for (int slotIdx = 0; slotIdx < 9; slotIdx++)
             {
-                if (st.tiers[i] >= 1 && st.tiers[i] <= 6)
+                int tier = st.tiers[slotIdx];
+                if (tier < 1 || tier > 6) continue;
+
+                float scale = ComputeRingScale(st, order, now);
+                if (scale > 0.02f)
                 {
-                    unlockedTiers[count++] = st.tiers[i];
+                    // Mo rong dan tu vong 1 (duoi chan) -> vong 9 (lon nhat, chup tron tren cao)
+                    double pulse = 1.0 + System.Math.Sin(tSec * 2.0 + order * 0.8) * 0.028;
+                    double baseW = (54.0 + order * 7.5) * pulse;
+                    double baseH = baseW * 0.375;
+                    int drawW = (int)(baseW * scale);
+                    int drawH = (int)(baseH * scale);
+
+                    if (drawW >= 4 && drawH >= 2)
+                    {
+                        double wave = System.Math.Sin(tSec * 1.45 + order * 0.65);
+                        int ringCenterY = c.cy + 4 - (int)(order * 3.6) + (int)(wave * 1.2);
+
+                        // Vong so le (1,3,5,7,9) quay sang TRAI; Vong so chan (2,4,6,8) quay sang PHAI
+                        int ringNum = slotIdx + 1;
+                        long periodMs = 78L + (long)slotIdx * 5L;
+                        int step = (int)((now / periodMs) % 8L);
+                        int frame = (ringNum % 2 == 1) ? ((8 - step) % 8) : step;
+
+                        string prefix = GetRingPrefix(slotIdx, tier);
+                        string halfTag = isFront ? "_f_" : "_b_";
+                        Image rImg = GetTex(prefix + halfTag + frame);
+                        if (rImg != null)
+                        {
+                            g.drawImageScale(rImg, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
+                        }
+                    }
                 }
-            }
-            if (count == 0) return;
-
-            double tSec = now * 0.0032;
-
-            // Ve tu vong ngoai/duoi len vong trong/tren duoi chan nhan vat (c.cy)
-            for (int k = count - 1; k >= 0; k--)
-            {
-                int tier = unlockedTiers[k];
-                Image rImg = GetTex("ring_" + tier);
-
-                // Xep tang nhe duoi chan nhan vat nhu Chan Menh, dao dong nhip sin muot ma
-                double wave = System.Math.Sin(tSec * 1.4 + k * 0.75);
-                float pulse = 1.0f + (float)(System.Math.Sin(tSec * 2.1 + k * 0.9) * 0.04);
-                int baseW = 46 + k * 5;
-                int baseH = 16 + (int)(k * 1.6);
-                int drawW = (int)(baseW * scale * pulse);
-                int drawH = (int)(baseH * scale * pulse);
-                if (drawW < 4 || drawH < 2) continue;
-
-                int stackOffsetY = (k - count / 2) * 3 + (int)(wave * 2.0);
-                int ringCenterY = c.cy + 1 + stackOffsetY;
-
-                if (rImg != null)
-                {
-                    g.drawImageScale(rImg, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
-                }
-                else
-                {
-                    g.setColor(GetTierColor(tier), 0.75f);
-                    g.drawRect(c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH);
-                }
-
-                // Hat linh khi xoay quanh vien vong Hon Hoan
-                double dir = (k % 2 == 0) ? 1.0 : -1.0;
-                double ang = tSec * (1.8 + k * 0.15) * dir + k * 1.1;
-                int rx = drawW / 2 - 2;
-                int ry = drawH / 2 - 1;
-                int px1 = c.cx + (int)(System.Math.Cos(ang) * rx);
-                int py1 = ringCenterY + (int)(System.Math.Sin(ang) * ry);
-                int px2 = c.cx + (int)(System.Math.Cos(ang + 3.14159) * rx);
-                int py2 = ringCenterY + (int)(System.Math.Sin(ang + 3.14159) * ry);
-                g.setColor(GetTierColor(tier), 0.95f);
-                g.fillRect(px1 - 1, py1 - 1, 3, 3);
-                g.fillRect(px2 - 1, py2 - 1, 2, 2);
+                order++;
             }
 
             // Hao quang Hon Vuc Bat Diet (Hon Ky 6) dang bat
-            if (now < st.buff6EndMs)
+            if (isFront && now < st.buff6EndMs)
             {
                 double p6 = 0.5 + 0.5 * System.Math.Sin(now * 0.008);
-                int auraW = (int)(66 + p6 * 12);
-                int auraH = (int)(26 + p6 * 6);
-                Image r6 = GetTex("ring_5");
+                int auraW = (int)(78 + p6 * 14);
+                int auraH = (int)(30 + p6 * 6);
+                int f6 = (int)((now / 70L) % 8L);
+                Image r6 = GetTex("sp8_f_" + f6);
                 if (r6 != null)
                 {
-                    g.drawImageScale(r6, c.cx - auraW / 2, c.cy - 22 - auraH / 2, auraW, auraH, 0);
+                    g.drawImageScale(r6, c.cx - auraW / 2, c.cy - 18 - auraH / 2, auraW, auraH, 0);
                 }
             }
         }
 
-        // Ve VFX no sat thuong cho 3 Hon Ky Chu Dong (goi trong GameScr.paint o toa do man hinh)
+        public static void PaintCharRingsBack(mGraphics g, Char c)
+        {
+            PaintCharRingsLayer(g, c, false);
+        }
+
+        public static void PaintCharRingsFront(mGraphics g, Char c)
+        {
+            PaintCharRingsLayer(g, c, true);
+        }
+
+        // Tuong thich nguoc neu code cu con goi
+        public static void PaintCharRings(mGraphics g, Char c)
+        {
+            PaintCharRingsBack(g, c);
+        }
+
+        // Ve VFX no sat thuong cho 3 Hon Ky Chu Dong (toa do man hinh)
         public static void PaintWorldVfx(mGraphics g)
         {
             if (activeBursts.Count == 0) return;
@@ -245,18 +249,17 @@ namespace Game1
                 double p = (double)el / (double)b.durationMs;
                 int sx = b.tx - GameScr.cmx;
                 int sy = b.ty - GameScr.cmy;
-                Image rImg = GetTex("ring_" + b.tier);
 
                 if (b.skillSlot == 3)
                 {
-                    // Loi Dinh Hon Tram: 2 song xung kich mo rong nhanh + tia set
-                    int w1 = (int)(50 + p * 280);
-                    int h1 = (int)(18 + p * 95);
+                    int w1 = (int)(60 + p * 300);
+                    int h1 = (int)(22 + p * 112);
+                    Image rImg = GetTex("ring_" + b.tier);
                     if (rImg != null) g.drawImageScale(rImg, sx - w1 / 2, sy - 6 - h1 / 2, w1, h1, 0);
                     g.setColor(0xFDE047, (float)(1.0 - p));
-                    for (int k = 0; k < 6; k++)
+                    for (int k = 0; k < 8; k++)
                     {
-                        double a = k * 1.047 + p * 2.5;
+                        double a = k * 0.785 + p * 2.8;
                         int ex = sx + (int)(System.Math.Cos(a) * (w1 * 0.48));
                         int ey = sy - 10 + (int)(System.Math.Sin(a) * (h1 * 0.55));
                         g.drawLine(sx, sy - 16, ex, ey);
@@ -264,32 +267,29 @@ namespace Game1
                 }
                 else if (b.skillSlot == 6)
                 {
-                    // Hon Vuc Bat Diet: vong bao ho bung sang quanh nhan vat
-                    int w6 = (int)(40 + System.Math.Sin(p * 3.14159) * 140);
-                    int h6 = (int)(16 + System.Math.Sin(p * 3.14159) * 52);
-                    Image r5 = GetTex("ring_5");
-                    if (r5 != null) g.drawImageScale(r5, sx - w6 / 2, sy - 18 - h6 / 2, w6, h6, 0);
-                    if (rImg != null) g.drawImageScale(rImg, sx - w6 / 2, sy - 2 - h6 / 2, w6, h6, 0);
+                    int w6 = (int)(54 + System.Math.Sin(p * 3.14159) * 155);
+                    int h6 = (int)(20 + System.Math.Sin(p * 3.14159) * 58);
+                    Image r8 = GetTex("ring_sp8");
+                    if (r8 != null) g.drawImageScale(r8, sx - w6 / 2, sy - 16 - h6 / 2, w6, h6, 0);
                 }
                 else if (b.skillSlot == 9)
                 {
-                    // Than Phat Cuu Hoan: 9 vong lon giang tu tren cao xuong & no tung
                     double dropP = System.Math.Min(1.0, p * 2.0);
-                    double boomP = System.Math.Max(0.0, (p - 0.4) / 0.6);
-                    int dropY = (int)(-140 * (1.0 - dropP));
+                    double boomP = System.Math.Max(0.0, (p - 0.38) / 0.62);
+                    int dropY = (int)(-150 * (1.0 - dropP));
                     for (int k = 0; k < 9; k++)
                     {
-                        int t = (k % 6) + 1;
-                        Image rk = GetTex("ring_" + t);
-                        int wk = (int)(60 + k * 12 + boomP * 260);
-                        int hk = (int)(20 + k * 4 + boomP * 85);
+                        string nm = (k == 8) ? "ring_sp9" : ((k == 7) ? "ring_sp8" : ((k == 6) ? "ring_sp7" : ("ring_" + ((k % 6) + 1))));
+                        Image rk = GetTex(nm);
+                        int wk = (int)(64 + k * 14 + boomP * 280);
+                        int hk = (int)(24 + k * 5 + boomP * 102);
                         int yk = sy + dropY - k * 8;
                         if (rk != null) g.drawImageScale(rk, sx - wk / 2, yk - hk / 2, wk, hk, 0);
                     }
                     if (boomP > 0.0)
                     {
-                        g.setColor(0xFDE047, (float)(0.75 * (1.0 - boomP)));
-                        g.fillRect(sx - 12, sy - 180, 24, 185);
+                        g.setColor(0xFDE047, (float)(0.78 * (1.0 - boomP)));
+                        g.fillRect(sx - 14, sy - 190, 28, 195);
                     }
                 }
             }

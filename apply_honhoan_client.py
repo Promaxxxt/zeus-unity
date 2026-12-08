@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Auto-patcher dong bo he thong Hon Hoan cho ca 3 tab Game1, Game2, Game3."""
+"""Auto-patcher dong bo Hon Hoan V4 (tach lop 3D Back/Front) cho Game1, Game2, Game3."""
 import os
 
 GAMES = ("Game1", "Game2", "Game3")
@@ -20,7 +20,7 @@ def patch_file(path, anchor, replacement, marker):
     print(f"[DA-VA] {path}")
     return True
 
-# 1. Dong bo 2 file moi ZeusHonHoanVfx.cs va ZeusHonHoanScr.cs sang Game2, Game3
+# 1. Dong bo ZeusHonHoanVfx.cs va ZeusHonHoanScr.cs sang Game2, Game3
 for fname in ("ZeusHonHoanVfx.cs", "ZeusHonHoanScr.cs"):
     src_p = os.path.join("Assets", "Scripts", "Game1", fname)
     if not os.path.isfile(src_p):
@@ -32,8 +32,7 @@ for fname in ("ZeusHonHoanVfx.cs", "ZeusHonHoanScr.cs"):
         if not os.path.isdir(dst_dir):
             continue
         dst_p = os.path.join(dst_dir, fname)
-        out_txt = src_txt.replace("namespace Game1", f"namespace {g}")
-        open(dst_p, "w", encoding="utf-8").write(out_txt)
+        open(dst_p, "w", encoding="utf-8").write(src_txt.replace("namespace Game1", f"namespace {g}"))
         print(f"[DONG-BO] {dst_p}")
 
 # 2. Va cac file core tren ca Game1, Game2, Game3
@@ -50,12 +49,26 @@ for g in GAMES:
         "ZeusHonHoanScr.onMessage"
     )
 
-    # 2b. Char.cs: ve vong Hon Hoan duoi chan nhan vat truoc than
+    # 2b. Char.cs: go bo hook V1 cu (neu co) va gan tach lop 3D Back/Front chuan
+    char_p = os.path.join(root, "Char.cs")
+    if os.path.isfile(char_p):
+        ctxt = open(char_p, "r", encoding="utf-8", errors="ignore").read()
+        old_v1 = "ZeusHonHoanVfx.PaintCharRings(g, this);\n            "
+        if old_v1 in ctxt:
+            ctxt = ctxt.replace(old_v1, "")
+            open(char_p, "w", encoding="utf-8").write(ctxt)
+            print(f"[NANG-CAP-V1->V4] Da go hook cu trong {char_p}")
     patch_file(
-        os.path.join(root, "Char.cs"),
-        "ZeusThanKhiVfx.PaintCharAura(g, this);",
-        "ZeusHonHoanVfx.PaintCharRings(g, this);\n            ZeusThanKhiVfx.PaintCharAura(g, this);",
-        "ZeusHonHoanVfx.PaintCharRings"
+        char_p,
+        "paintAuraBehind(g);",
+        "paintAuraBehind(g);\n                ZeusHonHoanVfx.PaintCharRingsBack(g, this);",
+        "ZeusHonHoanVfx.PaintCharRingsBack"
+    )
+    patch_file(
+        char_p,
+        "paintAuraFront(g);",
+        "paintAuraFront(g);\n                    ZeusHonHoanVfx.PaintCharRingsFront(g, this);",
+        "ZeusHonHoanVfx.PaintCharRingsFront"
     )
 
     # 2c. GameScr.cs: ve VFX 3 Hon Ky chu dong
@@ -68,12 +81,7 @@ for g in GAMES:
 
     # 2d. IconChucNang.cs: them nut Hon Hoan (index 15)
     icn_p = os.path.join(root, "BagVip", "IconChucNang.cs")
-    patch_file(
-        icn_p,
-        "public static Image[] imgIcon = new Image[15];",
-        "public static Image[] imgIcon = new Image[16];",
-        "new Image[16]"
-    )
+    patch_file(icn_p, "public static Image[] imgIcon = new Image[15];", "public static Image[] imgIcon = new Image[16];", "new Image[16]")
     patch_file(
         icn_p,
         'public static string[] namePNG = new string[15] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial", "iconthankhi" };',
@@ -93,8 +101,8 @@ for g in GAMES:
         "ZeusHonHoanScr.open()"
     )
 
-    # 2e. ZeusHudTheme.cs: Nut Bat/Tat Hon Hoan + 3 nut Hon Ky chu dong (3, 6, 9) khi dang bat
-    hud_paint_add = """            // 3. Nut Bat/Tat Hon Hoan (ben trai cum Than Khi/Hanh Tinh) + 3 nut Hon Ky chu dong (3,6,9) khi dang bat
+    # 2e. ZeusHudTheme.cs: Nut Bat/Tat Hon Hoan + 3 nut Hon Ky chu dong (3, 6, 9)
+    hud_paint_add = """            // 3. Nut Bat/Tat Hon Hoan + 3 nut Hon Ky chu dong (3,6,9) khi dang bat
             int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
             if (hhX >= 4)
             {
@@ -191,4 +199,4 @@ for g in GAMES:
         "ZeusHonHoanScr.sendAction(1, 0)"
     )
 
-print("Hoan tat dong bo Client Unity (Game1, Game2, Game3) cho Hon Hoan!")
+print("Hoan tat dong bo Client Unity V4 (Game1, Game2, Game3) cho Hon Hoan!")

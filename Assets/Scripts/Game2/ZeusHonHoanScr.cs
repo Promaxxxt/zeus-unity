@@ -183,12 +183,11 @@ namespace Game2
 
                 ZeusUI.DrawDragonBtn(g, cx, cy, cw, ch, isSel ? 1 : (tier > 0 ? 2 : 0), "");
 
-                // Ve vong mau tuong ung bac nien han
                 if (tier > 0)
                 {
-                    Image rImg = ZeusHonHoanVfx.GetTex("ring_" + tier);
+                    Image rImg = ZeusHonHoanVfx.GetTex(ZeusHonHoanVfx.GetRingUiIconName(i, tier));
                     if (rImg != null)
-                        g.drawImageScale(rImg, cx + 5, cy + 14, 32, 12, 0);
+                        g.drawImageScale(rImg, cx + 3, cy + 14, 36, 14, 0);
                 }
                 else
                 {
@@ -196,14 +195,13 @@ namespace Game2
                     g.drawRect(cx + 8, cy + 16, 26, 8);
                 }
 
-                // So vong La Ma + nhan BD / CD
                 mFont.tahoma_7b_white.drawString(g, ROMAN[i], cx + cw / 2, cy + 2, mFont.CENTER);
                 string tag = isAct ? "CĐ" : "BĐ";
                 mFont tagF = isAct ? mFont.tahoma_7b_yellow : mFont.tahoma_7_green;
                 tagF.drawString(g, tag + (tier > 0 ? (" B" + tier) : ""), cx + cw / 2, cy + 32, mFont.CENTER);
             }
 
-            // Nut Bat / Tat Hon Hoan ngay duoi luoi 3x3
+            // Nut Bat / Tat Hon Hoan
             int tby = gy + 3 * (ch + gapY) + 2;
             int tbw = 3 * cw + 2 * gapX;
             ZeusUI.DrawDragonBtn(g, gx, tby, tbw, 22, myEnabled ? 1 : 2, myEnabled ? "TẮT HỒN HOÀN" : "BẬT HỒN HOÀN");
@@ -215,8 +213,8 @@ namespace Game2
             int selTier = myRings[sel];
             if (selTier > 0)
             {
-                Image rSel = ZeusHonHoanVfx.GetTex("ring_" + selTier);
-                if (rSel != null) g.drawImageScale(rSel, rx + 6, ry + 7, 34, 13, 0);
+                Image rSel = ZeusHonHoanVfx.GetTex(ZeusHonHoanVfx.GetRingUiIconName(sel, selTier));
+                if (rSel != null) g.drawImageScale(rSel, rx + 5, ry + 7, 36, 14, 0);
             }
             mFont.tahoma_7b_red.drawString(g, ringNames[sel].ToUpper(), rx + 44, ry + 6, mFont.LEFT);
             string kind = IsActiveSlot(sel) ? "Hồn Kỹ Chủ Động (Bấm trên HUD)" : "Kỹ Năng Bị Động (Tự kích hoạt)";
@@ -283,7 +281,6 @@ namespace Game2
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
-            // Nut X dong
             if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50))
             {
                 GameCanvas.clearAllPointerEvent();
@@ -291,7 +288,6 @@ namespace Game2
                 return;
             }
 
-            // Chon 1 trong 9 vong (luoi 3x3)
             int gx = px + 42, gy = py + 48;
             int cw = 42, ch = 48, gapX = 4, gapY = 4;
             for (int i = 0; i < 9; i++)
@@ -309,7 +305,6 @@ namespace Game2
                 }
             }
 
-            // Nut Bat / Tat Hon Hoan
             int tby = gy + 3 * (ch + gapY) + 2;
             int tbw = 3 * cw + 2 * gapX;
             if (GameCanvas.isPointerHoldIn(gx, tby, tbw, 22))
@@ -319,7 +314,6 @@ namespace Game2
                 return;
             }
 
-            // Cuon chi tiet
             int rx = px + 182, ry = py + 48, rw = 216, rh = 148;
             if (GameCanvas.isPointerHoldIn(rx + rw - 24, ry + 30, 22, 22))
             {
@@ -334,7 +328,6 @@ namespace Game2
                 return;
             }
 
-            // Nut Mo khoa / Dot pha
             int by = py + 200;
             if (GameCanvas.isPointerHoldIn(rx, by, rw, 22))
             {

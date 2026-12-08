@@ -5420,7 +5420,6 @@ namespace Game3
             {
                 return;
             }
-            ZeusHonHoanVfx.PaintCharRings(g, this);
             ZeusThanKhiVfx.PaintCharAura(g, this);
             if (isMafuba)
             {
@@ -5467,6 +5466,7 @@ namespace Game3
                 }
                 paintSuperEffBehind(g);
                 paintAuraBehind(g);
+                ZeusHonHoanVfx.PaintCharRingsBack(g, this);
                 paintEffBehind(g);
                 paintEff_Lvup_behind(g);
                 paintEff_Pet(g);
@@ -5517,6 +5517,7 @@ namespace Game3
                     paintEff_Lvup_front(g);
                     paintSuperEffFront(g);
                     paintAuraFront(g);
+                    ZeusHonHoanVfx.PaintCharRingsFront(g, this);
                     paintEffFront(g);
                     paint_map_line(g);
                 }
