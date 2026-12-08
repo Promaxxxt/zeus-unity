@@ -1,3 +1,12 @@
+import os
+import shutil
+for _s in (1, 2, 3, 4):
+    _old_hh = os.path.join("Assets", "Resources", f"x{_s}", "HonHoanVfx")
+    if os.path.isdir(_old_hh):
+        shutil.rmtree(_old_hh)
+    _old_ic = os.path.join("Assets", "Resources", f"x{_s}", "IconChucNang", "iconhonhoan.png")
+    if os.path.isfile(_old_ic):
+        os.remove(_old_ic)
 #!/usr/bin/env python3
 """Auto-patcher dong bo Hon Hoan V5 (10 vong + HK10 + tach lop 3D Back/Front) cho Game1, Game2, Game3."""
 import os

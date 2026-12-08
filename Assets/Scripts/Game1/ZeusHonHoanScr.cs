@@ -40,6 +40,8 @@ namespace Game1
         };
 
         private static readonly string[] ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
+        private static readonly string[] TIER_SHORT = { "", "Tr", "Và", "Tí", "Đe", "Đỏ", "VK" };
+        private static readonly string[] TIER_LABEL = { "", "TRẮNG", "VÀNG", "TÍM", "ĐEN", "ĐỎ", "VÀNG KIM" };
         private int sel = 0;
         private int scrollY = 0;
 
@@ -103,6 +105,8 @@ namespace Game1
                         ringNames[i] = msg.reader().readUTF();
                         ringDetails[i] = msg.reader().readUTF();
                     }
+                    Char me0 = Char.myCharz();
+                    if (me0 != null) ZeusHonHoanVfx.SetPlayerRings(me0.charID, myEnabled, myRings, false);
                     return;
                 }
                 if (sub == 1)
@@ -233,7 +237,7 @@ namespace Game1
                 mFont.tahoma_7b_white.drawString(g, ROMAN[i], cx + cw / 2, cy + 1, mFont.CENTER);
                 string tag = isAct ? "CĐ" : "BĐ";
                 mFont tagF = isAct ? mFont.tahoma_7b_yellow : mFont.tahoma_7_green;
-                tagF.drawString(g, tag + (tier > 0 ? (" B" + tier) : ""), cx + cw / 2, cy + 27, mFont.CENTER);
+                tagF.drawString(g, tag + (tier > 0 ? (" " + TIER_SHORT[tier]) : ""), cx + cw / 2, cy + 27, mFont.CENTER);
             }
 
             // O Vong 10 (Than Cap) rong bang ca 3 cot
@@ -246,7 +250,7 @@ namespace Game1
                 Image r10 = ZeusHonHoanVfx.GetTex("ring_sp10");
                 if (r10 != null) g.drawImageScale(r10, gx + 4, y10 + 4, 38, 15, 0);
             }
-            mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" B" + t10) : ""), gx + tbw / 2 + 12, y10 + 6, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" " + TIER_SHORT[t10]) : ""), gx + tbw / 2 + 12, y10 + 6, mFont.CENTER);
 
             // Nut Bat / Tat Hon Hoan
             int tby = y10 + 27;
@@ -292,12 +296,12 @@ namespace Game1
             // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
             int by = py + 200;
             int bagTier = FindHighestBagRingTier();
-            string upLbl = (selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < 6) ? "ĐỘT PHÁ B" + (selTier + 1) : "MAX");
+            string upLbl = (selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < 6) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA");
             int upStyle = (selTier < 6) ? 1 : 0;
             if (bagTier > 0)
             {
                 ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
-                ZeusUI.DrawDragonBtn(g, rx + 108, by, 108, 22, 2, "GẮN VÒNG B" + bagTier);
+                ZeusUI.DrawDragonBtn(g, rx + 108, by, 108, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
             }
             else
             {
