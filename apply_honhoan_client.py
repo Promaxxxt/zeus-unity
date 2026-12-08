@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Auto-patcher dong bo Hon Hoan V4 (tach lop 3D Back/Front) cho Game1, Game2, Game3."""
+"""Auto-patcher dong bo Hon Hoan V5 (10 vong + HK10 + tach lop 3D Back/Front) cho Game1, Game2, Game3."""
 import os
 
 GAMES = ("Game1", "Game2", "Game3")
@@ -49,7 +49,7 @@ for g in GAMES:
         "ZeusHonHoanScr.onMessage"
     )
 
-    # 2b. Char.cs: go bo hook V1 cu (neu co) va gan tach lop 3D Back/Front chuan
+    # 2b. Char.cs: tach lop 3D Back/Front
     char_p = os.path.join(root, "Char.cs")
     if os.path.isfile(char_p):
         ctxt = open(char_p, "r", encoding="utf-8", errors="ignore").read()
@@ -57,7 +57,6 @@ for g in GAMES:
         if old_v1 in ctxt:
             ctxt = ctxt.replace(old_v1, "")
             open(char_p, "w", encoding="utf-8").write(ctxt)
-            print(f"[NANG-CAP-V1->V4] Da go hook cu trong {char_p}")
     patch_file(
         char_p,
         "paintAuraBehind(g);",
@@ -71,7 +70,7 @@ for g in GAMES:
         "ZeusHonHoanVfx.PaintCharRingsFront"
     )
 
-    # 2c. GameScr.cs: ve VFX 3 Hon Ky chu dong
+    # 2c. GameScr.cs: ve VFX 4 Hon Ky chu dong
     patch_file(
         os.path.join(root, "GameScr.cs"),
         "ZeusHudTheme.PaintExtraSkillButtons(g);",
@@ -101,8 +100,8 @@ for g in GAMES:
         "ZeusHonHoanScr.open()"
     )
 
-    # 2e. ZeusHudTheme.cs: Nut Bat/Tat Hon Hoan + 3 nut Hon Ky chu dong (3, 6, 9)
-    hud_paint_add = """            // 3. Nut Bat/Tat Hon Hoan + 3 nut Hon Ky chu dong (3,6,9) khi dang bat
+    # 2e. ZeusHudTheme.cs: Nut Bat/Tat Hon Hoan + 4 nut Hon Ky chu dong (3, 6, 9, 10)
+    hud_paint_add = """            // 3. Nut Bat/Tat Hon Hoan + 4 nut Hon Ky chu dong (3,6,9,10) khi dang bat
             int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
             if (hhX >= 4)
             {
@@ -117,12 +116,12 @@ for g in GAMES:
 
                 if (ZeusHonHoanScr.myEnabled)
                 {
-                    int[] hkSlots = { 3, 6, 9 };
-                    int[] hkIdx = { 2, 5, 8 };
-                    long[] hkCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs };
+                    int[] hkSlots = { 3, 6, 9, 10 };
+                    int[] hkIdx = { 2, 5, 8, 9 };
+                    long[] hkCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs, ZeusHonHoanScr.cd10EndMs };
                     long nowMs = mSystem.currentTimeMillis();
                     int drawn = 0;
-                    for (int k = 0; k < 3; k++)
+                    for (int k = 0; k < 4; k++)
                     {
                         if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
                         int kx = hhX;
@@ -166,10 +165,10 @@ for g in GAMES:
                     }
                     if (ZeusHonHoanScr.myEnabled)
                     {
-                        int[] hkSlots = { 3, 6, 9 };
-                        int[] hkIdx = { 2, 5, 8 };
+                        int[] hkSlots = { 3, 6, 9, 10 };
+                        int[] hkIdx = { 2, 5, 8, 9 };
                         int drawn = 0;
-                        for (int k = 0; k < 3; k++)
+                        for (int k = 0; k < 4; k++)
                         {
                             if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
                             int ky = byTop - drawn * 28;
@@ -199,4 +198,4 @@ for g in GAMES:
         "ZeusHonHoanScr.sendAction(1, 0)"
     )
 
-print("Hoan tat dong bo Client Unity V4 (Game1, Game2, Game3) cho Hon Hoan!")
+print("Hoan tat dong bo Client Unity V5 (10 vong, Game1-Game3)!")
