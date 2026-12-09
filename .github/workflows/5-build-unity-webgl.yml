@@ -28,10 +28,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-WebGL-v2-x2-${{ hashFiles('Assets/Scripts/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-WebGL-v3-x2-${{ hashFiles('Assets/Scripts/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-WebGL-v2-x2-
-            Library-WebGL-v2-
+            Library-WebGL-v3-x2-
+            Library-WebGL-v3-
 
       - name: Cai Unity Editor + WebGL Build Support
         id: unity-setup

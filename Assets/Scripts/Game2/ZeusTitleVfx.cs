@@ -103,13 +103,13 @@ namespace Game2
             int curY = c.cy - 72;
 
             if ((st.mask1_4 & (1 << 0)) != 0)
-                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 17, 0.68f);
+                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 20, 0.95f);
 
             if ((st.mask1_4 & (1 << 1)) != 0)
-                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 18, 0.74f);
+                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 22, 1.04f);
 
             if ((st.mask1_4 & (1 << 2)) != 0)
-                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 20, 0.80f);
+                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 24, 1.12f);
 
             int bestT4 = -1;
             for (int bit = 7; bit >= 3; bit--)
@@ -117,16 +117,16 @@ namespace Game2
                 if ((st.mask1_4 & (1 << bit)) != 0) { bestT4 = bit; break; }
             }
             if (bestT4 >= 3)
-                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 22, 0.86f);
+                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 26, 1.20f);
 
             if (st.vipTier5 >= 1 && st.vipTier5 <= 20)
-                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 24, 1.02f);
+                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 28, 1.36f);
 
             if (st.hvTier6 > 0)
-                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 27, 1.00f);
+                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 31, 1.34f);
 
             if (st.hhTier7 >= 1 && st.hhTier7 <= 3)
-                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 30, 1.08f);
+                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 34, 1.45f);
         }
     }
 }
