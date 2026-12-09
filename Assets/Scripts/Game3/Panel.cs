@@ -10139,7 +10139,7 @@ namespace Game3
         private void addSkillDetail2(int type)
         {
             string empty = string.Empty;
-            double num = 0;
+            BigDouble num = 0;
             if (selected == 0)
             {
                 num = Char.myCharz().cHPGoc + 1000;
@@ -10184,7 +10184,7 @@ namespace Game3
         private void addSkillDetailPet(int type)
         {
             string empty = string.Empty;
-            double num = 0;
+            BigDouble num = 0;
             if (selected == 0)
             {
                 num = Char.myPetz().cHPGoc + 1000;

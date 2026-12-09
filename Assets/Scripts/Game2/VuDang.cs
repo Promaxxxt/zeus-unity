@@ -1624,7 +1624,7 @@ namespace Game2
 					num += @char.cHPFull;
 				}
 			}
-			return num;
+			return (double)num;
 		}
 
 		public static void UseSkill(Skill sk)

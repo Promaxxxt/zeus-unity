@@ -102,7 +102,7 @@ namespace Game1
 
                 BigDouble hp = target.cHP < 0 ? BigDouble.Zero : target.cHP;
                 BigDouble hpMax = target.cHPFull;
-                double ratio = hpMax > 0 ? (hp / hpMax) : 0;
+                double ratio = hpMax > 0 ? (double)(hp / hpMax) : 0;
                 if (ratio < 0) ratio = 0;
                 if (ratio > 1) ratio = 1;
                 int pct = (int)System.Math.Round(ratio * 100.0);

@@ -398,7 +398,7 @@ namespace Game1.AssemblyCSharp.Mod.PickMob
 			}
 			if (skill.template.manaUseType == 1)
 			{
-				return skill.manaUse * Char.myCharz().cMPFull / 100;
+				return (double)(skill.manaUse * Char.myCharz().cMPFull / 100);
 			}
 			return skill.manaUse;
 		}

@@ -4359,7 +4359,7 @@ namespace Game1
                                 Char.myCharz().isDie = false;
                                 Char.isLockKey = false;
                                 BigDouble num176 = msg.readGioiHan();
-                                double num177;
+                                BigDouble num177;
                                 try
                                 {
                                     num177 = msg.readGioiHan();

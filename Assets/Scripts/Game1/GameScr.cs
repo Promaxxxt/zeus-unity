@@ -4377,7 +4377,7 @@ namespace Game1
                     {
                         continue;
                     }
-                    double num = 0;
+                    BigDouble num = 0;
                     num = ((onScreenSkill[l].template.manaUseType == 2) ? 1 : ((onScreenSkill[l].template.manaUseType == 1) ? (onScreenSkill[l].manaUse * Char.myCharz().cMPFull / 100) : onScreenSkill[l].manaUse));
                     if (Char.myCharz().cMP >= num)
                     {
@@ -4404,7 +4404,7 @@ namespace Game1
                 {
                     continue;
                 }
-                double num2 = 0;
+                BigDouble num2 = 0;
                 num2 = ((keySkill[m].template.manaUseType == 2) ? 1 : ((keySkill[m].template.manaUseType == 1) ? (keySkill[m].manaUse * Char.myCharz().cMPFull / 100) : keySkill[m].manaUse));
                 if (Char.myCharz().cMP >= num2)
                 {
