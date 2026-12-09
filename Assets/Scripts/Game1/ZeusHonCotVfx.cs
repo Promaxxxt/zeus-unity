@@ -74,14 +74,17 @@ namespace Game1
             if (fr == null) return;
 
             double bob = System.Math.Sin(GameCanvas.gameTick * 0.14) * 3.0;
-            int drawSz = 138;
+            int iw = mGraphics.getImageWidth(fr);
+            int ih = mGraphics.getImageHeight(fr);
+            int drawH = (iw > ih) ? 128 : 138;
+            int drawW = (iw > 0 && ih > 0) ? (drawH * iw / ih) : 138;
             int dirOffset = (c.cdir >= 0) ? -4 : 4;
             int cx = c.cx + dirOffset;
-            int cy = c.cy - 66 + (int)bob;
+            int cy = c.cy - 64 + (int)bob;
             int flip = (c.cdir < 0) ? 2 : 0;
-            int drawX = (flip != 0) ? (cx + drawSz / 2) : (cx - drawSz / 2);
+            int drawX = (flip != 0) ? (cx + drawW / 2) : (cx - drawW / 2);
 
-            g.drawImageScale(fr, drawX, cy - drawSz / 2, drawSz, drawSz, flip);
+            g.drawImageScale(fr, drawX, cy - drawH / 2, drawW, drawH, flip);
         }
     }
 }

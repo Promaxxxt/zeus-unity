@@ -241,7 +241,7 @@ namespace Game3.BagVip
                 }
 
                 int tkX = lx + 106;
-                int tkY = ly + 49;
+                int tkY = ly + 36;
                 DrawBodySlot(g, tkX, tkY, 24, 24, 15, true);
                 if (Char.myCharz().arrItemBody != null && Char.myCharz().arrItemBody.Length > 15 && Char.myCharz().arrItemBody[15] != null && Char.myCharz().arrItemBody[15].template != null && Char.myCharz().arrItemBody[15].template.id >= 2103 && Char.myCharz().arrItemBody[15].template.id <= 2107)
                 {
@@ -249,6 +249,9 @@ namespace Game3.BagVip
                     ZeusThanKhiVfx.DrawUiWeaponSpin(g, Char.myCharz().arrItemBody[15].template.id, tkX + 12, tkY + 12);
                 }
                 mFont.tahoma_7_yellow.drawString(g, "Thần Khí", tkX + 12, tkY + 25, mFont.CENTER);
+                int hcY = ly + 79;
+                DrawBodySlot(g, tkX, hcY, 24, 24, 16, true);
+                mFont.tahoma_7_yellow.drawString(g, "Hồn Cốt", tkX + 12, hcY + 25, mFont.CENTER);
 
                 for (int k = 0; k < 5; k++)
                 {

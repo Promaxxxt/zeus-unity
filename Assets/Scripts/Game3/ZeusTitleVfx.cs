@@ -100,16 +100,16 @@ namespace Game3
 
             int f = (GameCanvas.gameTick / 3) % 12;
             if (f < 0) f += 12;
-            int curY = c.cy - 72;
+            int curY = c.cy - 64;
 
             if ((st.mask1_4 & (1 << 0)) != 0)
-                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 20, 0.95f);
+                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 14, 0.62f);
 
             if ((st.mask1_4 & (1 << 1)) != 0)
-                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 22, 1.04f);
+                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 16, 0.72f);
 
             if ((st.mask1_4 & (1 << 2)) != 0)
-                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 24, 1.12f);
+                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 18, 0.84f);
 
             int bestT4 = -1;
             for (int bit = 7; bit >= 3; bit--)
@@ -117,16 +117,16 @@ namespace Game3
                 if ((st.mask1_4 & (1 << bit)) != 0) { bestT4 = bit; break; }
             }
             if (bestT4 >= 3)
-                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 26, 1.20f);
+                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 20, 0.96f);
 
             if (st.vipTier5 >= 1 && st.vipTier5 <= 20)
-                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 28, 1.36f);
+                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 23, 1.18f);
 
             if (st.hvTier6 > 0)
-                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 31, 1.34f);
+                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 26, 1.24f);
 
             if (st.hhTier7 >= 1 && st.hhTier7 <= 3)
-                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 34, 1.45f);
+                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 29, 1.42f);
         }
     }
 }

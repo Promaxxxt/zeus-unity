@@ -46,10 +46,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-v3-${{ github.event.inputs.backend || 'il2cpp' }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Android-v4-${{ github.event.inputs.backend || 'il2cpp' }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-Android-v3-${{ github.event.inputs.backend || 'il2cpp' }}-
-            Library-Android-v3-
+            Library-Android-v4-${{ github.event.inputs.backend || 'il2cpp' }}-
+            Library-Android-v4-
 
       - name: Khoi phuc cache Gradle
         uses: actions/cache@v4
