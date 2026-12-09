@@ -65,6 +65,13 @@ namespace Game3
                 }
                 if (sub == 5) { ZeusHudTheme.SetThanKhiCooldownSec(msg.reader().readInt()); return; }
                 if (sub == 7) { ZeusHudTheme.SetPlanetCooldownSec(msg.reader().readInt()); return; }
+                if (sub == 15)
+                {
+                    int _dhOid = msg.reader().readInt();
+                    int _dhMask = msg.reader().readInt();
+                    ZeusTitleVfx.SetPlayerTitleMask(_dhOid, _dhMask);
+                    return;
+                }
                 if (sub == 14)
                 {
                     int _hcOid = msg.reader().readInt();

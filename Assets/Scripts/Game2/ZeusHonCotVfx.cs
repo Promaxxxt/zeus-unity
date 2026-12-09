@@ -74,7 +74,7 @@ namespace Game2
             Image fr = GetFrame(idx, f);
             if (fr == null) return;
 
-            float gScale = ZeusThanKhiVfx.GetGiantScale(c.charID);
+            float gScale = 1.0f;
             if (gScale < 1.0f) gScale = 1.0f;
 
             // Nhip tho nhe + lo lung phia sau lung, cao hon tam nguoi (~54px)

@@ -5422,6 +5422,7 @@ namespace Game1
             }
             ZeusHonCotVfx.PaintCharHonCot(g, this);
             ZeusThanKhiVfx.PaintCharAura(g, this);
+            ZeusTitleVfx.PaintCharTitles(g, this);
             if (isMafuba)
             {
                 paintCharWithoutSkill(g);
