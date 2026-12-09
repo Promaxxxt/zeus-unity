@@ -69,7 +69,20 @@ namespace Game2
                 {
                     int _dhOid = msg.reader().readInt();
                     int _dhMask = msg.reader().readInt();
-                    ZeusTitleVfx.SetPlayerTitleMask(_dhOid, _dhMask);
+                    int _dhVip5 = 0;
+                    int _dhHv6 = 0;
+                    int _dhHh7 = 0;
+                    try
+                    {
+                        if (msg.reader().available() >= 3)
+                        {
+                            _dhVip5 = msg.reader().readByte();
+                            _dhHv6 = msg.reader().readByte();
+                            _dhHh7 = msg.reader().readByte();
+                        }
+                    }
+                    catch (Exception) { }
+                    ZeusTitleVfx.SetPlayerTitles(_dhOid, _dhMask, _dhVip5, _dhHv6, _dhHh7);
                     return;
                 }
                 if (sub == 14)
