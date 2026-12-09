@@ -63,7 +63,11 @@ namespace Game3
             Image fr = GetFrame(keyPrefix, f);
             if (fr != null)
             {
-                g.drawImage(fr, cx, curY, mGraphics.VCENTER | mGraphics.HCENTER);
+                int dw = (int)(mGraphics.getImageWidth(fr) * 0.80f);
+                int dh = (int)(mGraphics.getImageHeight(fr) * 0.80f);
+                if (dw < 10) dw = 88;
+                if (dh < 6) dh = 24;
+                g.drawImageScale(fr, cx - dw / 2, curY - dh / 2, dw, dh, 0);
                 curY -= stepY;
             }
         }
@@ -76,16 +80,16 @@ namespace Game3
 
             int f = (GameCanvas.gameTick / 3) % 12;
             if (f < 0) f += 12;
-            int curY = c.cy - 88;
+            int curY = c.cy - 74;
 
             if ((st.mask1_4 & (1 << 0)) != 0)
-                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 26);
+                DrawTitleNative(g, "dh_1", f, c.cx, ref curY, 18);
 
             if ((st.mask1_4 & (1 << 1)) != 0)
-                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 28);
+                DrawTitleNative(g, "dh_2", f, c.cx, ref curY, 19);
 
             if ((st.mask1_4 & (1 << 2)) != 0)
-                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 30);
+                DrawTitleNative(g, "dh_3", f, c.cx, ref curY, 20);
 
             int bestT4 = -1;
             for (int bit = 7; bit >= 3; bit--)
@@ -93,16 +97,16 @@ namespace Game3
                 if ((st.mask1_4 & (1 << bit)) != 0) { bestT4 = bit; break; }
             }
             if (bestT4 >= 3)
-                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 33);
+                DrawTitleNative(g, "dh_" + (bestT4 + 1), f, c.cx, ref curY, 22);
 
             if (st.vipTier5 >= 1 && st.vipTier5 <= 20)
-                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 33);
+                DrawTitleNative(g, "dh_v" + st.vipTier5, f, c.cx, ref curY, 22);
 
             if (st.hvTier6 > 0)
-                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 38);
+                DrawTitleNative(g, "dh_t6", f, c.cx, ref curY, 25);
 
             if (st.hhTier7 >= 1 && st.hhTier7 <= 3)
-                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 42);
+                DrawTitleNative(g, "dh_t7_" + st.hhTier7, f, c.cx, ref curY, 27);
         }
     }
 }

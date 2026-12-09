@@ -434,7 +434,7 @@ namespace Game2
                 double curW = flatW * pulse * moveScale * snapScale;
 
                 double flatY = c.cy + 2.0;
-                double curY = flatY + dropY;
+                double curY = flatY + dropY * 0.72;
 
                 // Tang toc xoay muot tu 78ms -> 20ms trong 3s nang cao, binh thuong quay nhe nhang duoi chan
                 long basePeriod = (spinAccel > 0.01) ? (long)(78.0 - 58.0 * spinAccel) : (fastSpin ? 44L : 78L);
