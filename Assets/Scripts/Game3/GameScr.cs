@@ -5810,7 +5810,6 @@ namespace Game3
             int x_menu = 160;
             g.drawImage(imgModMenu, x_menu, 0, mFont.LEFT);
 
-            ZeusTitleVfx.PaintScreenMythicFlyby(g);
             if (phimHoTro == 0 && !GameCanvas.panel.isShow)
             {
                 ZeusHudTheme.PaintCustomHudButtons(g);

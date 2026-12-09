@@ -502,50 +502,50 @@ public static class ZeusHudTheme
                 mFont.tahoma_7b_yellow.drawString(g, "" + ((pRemMs + 999L) / 1000L), bx + 13, byBot + 8, mFont.CENTER);
             }
 
-            // 3. Nut Bat/Tat Hon Hoan + 4 nut Hon Ky chu dong (3,6,9,10) xep hang ngang phia tren thanh skill
-            int rowX = (bx < 4) ? 4 : bx;
-            int rowY = (byTop - 30 >= 4) ? (byTop - 30) : 4;
-            Image hhBtn = ZeusHonHoanVfx.GetTex(ZeusHonHoanScr.myEnabled ? "btn_hh_on" : "btn_hh_off");
-            if (hhBtn != null) g.drawImage(hhBtn, rowX, rowY, 0);
-            else
+            // 3. Nut Bat/Tat Hon Hoan (vi tri cu ben trai cum Than Khi/Hanh Tinh) + 4 nut Hon Ky (3,6,9,10)
+            int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+            if (hhX >= 4)
             {
-                g.setColor(ZeusHonHoanScr.myEnabled ? 0xD97706 : 0x374151, 0.85f);
-                g.fillRect(rowX, rowY, sz - 2, sz - 2);
-                mFont.tahoma_7b_white.drawString(g, "HH", rowX + 13, rowY + 8, mFont.CENTER);
-            }
-
-            int[] hkSlots = { 3, 6, 9, 10 };
-            int[] hkIdx = { 2, 5, 8, 9 };
-            long[] hkCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs, ZeusHonHoanScr.cd10EndMs };
-            long nowMs = mSystem.currentTimeMillis();
-            int drawn = 0;
-            for (int k = 0; k < 4; k++)
-            {
-                if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
-                int kx = rowX + (1 + drawn) * 30;
-                int ky = rowY;
-                if (kx + 26 > GameCanvas.w) break;
-                Image hkImg = ZeusHonHoanVfx.GetTex("hk_" + hkSlots[k]);
-                if (hkImg != null) g.drawImage(hkImg, kx + 1, ky + 1, 0);
+                Image hhBtn = ZeusHonHoanVfx.GetTex(ZeusHonHoanScr.myEnabled ? "btn_hh_on" : "btn_hh_off");
+                if (hhBtn != null) g.drawImage(hhBtn, hhX, byBot, 0);
                 else
                 {
-                    g.setColor(0x7C3AED, 0.85f);
-                    g.fillRect(kx, ky, 24, 24);
-                    mFont.tahoma_7b_yellow.drawString(g, "H" + hkSlots[k], kx + 12, ky + 7, mFont.CENTER);
+                    g.setColor(ZeusHonHoanScr.myEnabled ? 0xD97706 : 0x374151, 0.85f);
+                    g.fillRect(hhX, byBot, sz - 2, sz - 2);
+                    mFont.tahoma_7b_white.drawString(g, "HH", hhX + 13, byBot + 8, mFont.CENTER);
                 }
-                long rMs = hkCd[k] - nowMs;
-                if (rMs > 0L)
+
+                if (ZeusHonHoanScr.myEnabled)
                 {
-                    g.setColor(0x000000, 0.58f);
-                    g.fillRect(kx + 1, ky + 1, 24, 24);
-                    mFont.tahoma_7b_yellow.drawString(g, "" + ((rMs + 999L) / 1000L), kx + 13, ky + 7, mFont.CENTER);
+                    int[] hkSlots = { 3, 6, 9, 10 };
+                    int[] hkIdx = { 2, 5, 8, 9 };
+                    long[] hkCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs, ZeusHonHoanScr.cd10EndMs };
+                    long nowMs = mSystem.currentTimeMillis();
+                    int drawn = 0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
+                        int kx = hhX;
+                        int ky = byTop - drawn * 28;
+                        if (ky < 4) break;
+                        Image hkImg = ZeusHonHoanVfx.GetTex("hk_" + hkSlots[k]);
+                        if (hkImg != null) g.drawImage(hkImg, kx + 1, ky + 1, 0);
+                        else
+                        {
+                            g.setColor(0x7C3AED, 0.85f);
+                            g.fillRect(kx, ky, 24, 24);
+                            mFont.tahoma_7b_yellow.drawString(g, "H" + hkSlots[k], kx + 12, ky + 7, mFont.CENTER);
+                        }
+                        long rMs = hkCd[k] - nowMs;
+                        if (rMs > 0L)
+                        {
+                            g.setColor(0x000000, 0.58f);
+                            g.fillRect(kx + 1, ky + 1, 24, 24);
+                            mFont.tahoma_7b_yellow.drawString(g, "" + ((rMs + 999L) / 1000L), kx + 13, ky + 7, mFont.CENTER);
+                        }
+                        drawn++;
+                    }
                 }
-                else if (!ZeusHonHoanScr.myEnabled)
-                {
-                    g.setColor(0x000000, 0.42f);
-                    g.fillRect(kx + 1, ky + 1, 24, 24);
-                }
-                drawn++;
             }
         }
 
@@ -569,29 +569,34 @@ public static class ZeusHudTheme
                     ZeusThanKhiScr.sendAction(6, 0);
                     return true;
                 }
-                int rowX = (bx < 4) ? 4 : bx;
-                int rowY = (byTop - 30 >= 4) ? (byTop - 30) : 4;
-                if (GameCanvas.isPointerHoldIn(rowX - 2, rowY - 2, sz + 4, sz + 4))
+                int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+                if (hhX >= 4)
                 {
-                    GameCanvas.clearAllPointerEvent();
-                    ZeusHonHoanScr.sendAction(1, 0);
-                    return true;
-                }
-                int[] hkSlots = { 3, 6, 9, 10 };
-                int[] hkIdx = { 2, 5, 8, 9 };
-                int drawn = 0;
-                for (int k = 0; k < 4; k++)
-                {
-                    if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
-                    int kx = rowX + (1 + drawn) * 30;
-                    if (kx + 26 > GameCanvas.w) break;
-                    if (GameCanvas.isPointerHoldIn(kx - 2, rowY - 2, 28, 28))
+                    if (GameCanvas.isPointerHoldIn(hhX - 2, byBot - 2, sz + 4, sz + 4))
                     {
                         GameCanvas.clearAllPointerEvent();
-                        ZeusHonHoanScr.sendAction(3, (sbyte)hkSlots[k]);
+                        ZeusHonHoanScr.sendAction(1, 0);
                         return true;
                     }
-                    drawn++;
+                    if (ZeusHonHoanScr.myEnabled)
+                    {
+                        int[] hkSlots = { 3, 6, 9, 10 };
+                        int[] hkIdx = { 2, 5, 8, 9 };
+                        int drawn = 0;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
+                            int ky = byTop - drawn * 28;
+                            if (ky < 4) break;
+                            if (GameCanvas.isPointerHoldIn(hhX - 2, ky - 2, 28, 28))
+                            {
+                                GameCanvas.clearAllPointerEvent();
+                                ZeusHonHoanScr.sendAction(3, (sbyte)hkSlots[k]);
+                                return true;
+                            }
+                            drawn++;
+                        }
+                    }
                 }
             }
             return false;
