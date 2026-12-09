@@ -706,13 +706,13 @@ namespace Game3
 
         public static int padSkill;
 
-        public double dMP;
+        public BigDouble dMP;
 
         public int twMp;
 
         public bool isInjureMp;
 
-        public double dHP;
+        public BigDouble dHP;
 
         public int twHp;
 
@@ -1458,7 +1458,7 @@ namespace Game3
                             || GameScr.onScreenSkill[k].template.id == 4 || GameScr.onScreenSkill[k].template.id == 17)
                             && Char.myCharz().skillInfoPaint() == null)
                         {
-                            double num = (GameScr.onScreenSkill[k].template.manaUseType == 2) ? 1 : ((GameScr.onScreenSkill[k].template.manaUseType == 1) ? (GameScr.onScreenSkill[k].manaUse * Char.myCharz().cMPFull / 100) : GameScr.onScreenSkill[k].manaUse);
+                            BigDouble num = (GameScr.onScreenSkill[k].template.manaUseType == 2) ? 1 : ((GameScr.onScreenSkill[k].template.manaUseType == 1) ? (GameScr.onScreenSkill[k].manaUse * Char.myCharz().cMPFull / 100) : GameScr.onScreenSkill[k].manaUse);
                             if (Char.myCharz().cMP >= num)
                             {
                                 if (skill == null)
@@ -1485,7 +1485,7 @@ namespace Game3
                     {
                         if (GameScr.keySkill[l] != null && !GameScr.keySkill[l].paintCanNotUseSkill && GameScr.keySkill[l].template.id != 10 && GameScr.keySkill[l].template.id != 11 && GameScr.keySkill[l].template.id != 14 && GameScr.keySkill[l].template.id != 23 && GameScr.keySkill[l].template.id != 7 && Char.myCharz().skillInfoPaint() == null)
                         {
-                            double num2 = (GameScr.keySkill[l].template.manaUseType == 2) ? 1 : ((GameScr.keySkill[l].template.manaUseType == 1) ? (GameScr.keySkill[l].manaUse * Char.myCharz().cMPFull / 100) : GameScr.keySkill[l].manaUse);
+                            BigDouble num2 = (GameScr.keySkill[l].template.manaUseType == 2) ? 1 : ((GameScr.keySkill[l].template.manaUseType == 1) ? (GameScr.keySkill[l].manaUse * Char.myCharz().cMPFull / 100) : GameScr.keySkill[l].manaUse);
                             if (Char.myCharz().cMP >= num2)
                             {
                                 if (skill == null)
@@ -5291,7 +5291,7 @@ namespace Game3
                 }
                 else if (dHP > Char.myCharz().cHP)
                 {
-                    double num = dHP - Char.myCharz().cHP / 2;
+                    BigDouble num = dHP - Char.myCharz().cHP / 2;
                     if (num < 1)
                     {
                         num = 1;
@@ -5313,7 +5313,7 @@ namespace Game3
                 }
                 else if (dMP > Char.myCharz().cMP)
                 {
-                    double num2 = dMP - Char.myCharz().cMP / 2;
+                    BigDouble num2 = dMP - Char.myCharz().cMP / 2;
                     if (num2 < 1)
                     {
                         num2 = 1;
@@ -8306,7 +8306,8 @@ namespace Game3
             }
         }
 
-        public static int LongToInt(double a)
+        public static int LongToInt(BigDouble a) { return (int)a.ToLong(); }
+		public static int LongToInt(double a)
         {
             if (a >= 9223372036854775807L)
             {

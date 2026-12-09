@@ -107,7 +107,7 @@ namespace Game2
 
 		public new bool sleepEff;
 
-		public BachTuoc(int id, short px, short py, int templateID, double hp, double maxHp, int s)
+		public BachTuoc(int id, short px, short py, int templateID, BigDouble hp, BigDouble maxHp, int s)
 		{
 			mobId = id;
 			xFirst = (x = px + 20);

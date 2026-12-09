@@ -129,7 +129,7 @@ namespace Game1
 
 		public new bool sleepEff;
 
-		public BigBoss2(int id, short px, short py, int templateID, double hp, double maxHp, int s)
+		public BigBoss2(int id, short px, short py, int templateID, BigDouble hp, BigDouble maxHp, int s)
 		{
 			if (shadowBig == null)
 			{

@@ -285,7 +285,7 @@ namespace Game1
                             {
                                 int num117 = msg.reader().readInt();
                                 short templateId = msg.reader().readShort();
-                                double num118 = msg.readGioiHan();
+                                BigDouble num118 = msg.readGioiHan();
                                 SoundMn.gI().explode_1();
                                 if (num117 == Char.myCharz().charID)
                                 {
@@ -342,8 +342,8 @@ namespace Game1
                             {
                                 int num120 = msg.reader().readInt();
                                 int num121 = msg.reader().readInt();
-                                double num122 = msg.readGioiHan();
-                                double cHPNew = msg.readGioiHan();
+                                BigDouble num122 = msg.readGioiHan();
+                                BigDouble cHPNew = msg.readGioiHan();
                                 if (num120 == Char.myCharz().charID)
                                 {
                                     Res.outz("mob dame= " + num122);
@@ -404,8 +404,8 @@ namespace Game1
                             {
                                 int num123 = msg.reader().readInt();
                                 int mobId2 = msg.reader().readInt();
-                                double hp = msg.readGioiHan();
-                                double num124 = msg.readGioiHan();
+                                BigDouble hp = msg.readGioiHan();
+                                BigDouble num124 = msg.readGioiHan();
                                 @char = null;
                                 @char = ((Char.myCharz().charID != num123) ? GameScr.findCharInMap(num123) : Char.myCharz());
                                 if (@char != null)
@@ -440,8 +440,8 @@ namespace Game1
                                 int num125 = msg.reader().readInt();
                                 sbyte b49 = msg.reader().readByte();
                                 int mobId3 = msg.reader().readInt();
-                                double num126 = msg.readGioiHan();
-                                double hp2 = msg.readGioiHan();
+                                BigDouble num126 = msg.readGioiHan();
+                                BigDouble hp2 = msg.readGioiHan();
                                 @char = null;
                                 @char = ((num125 != Char.myCharz().charID) ? GameScr.findCharInMap(num125) : Char.myCharz());
                                 if (@char == null)
@@ -2854,7 +2854,7 @@ namespace Game1
                                 bool flag3 = false;
                                 @char = Char.myCharz();
                                 @char.cHP = msg.readGioiHan();
-                                double num16 = msg.readGioiHan();
+                                BigDouble num16 = msg.readGioiHan();
                                 Res.outz("dame hit = " + num16);
                                 if (num16 != 0)
                                 {
@@ -2902,7 +2902,7 @@ namespace Game1
                             }
                             @char.cHP = msg.readGioiHan();
                             bool flag4 = false;
-                            double num18 = msg.readGioiHan();
+                            BigDouble num18 = msg.readGioiHan();
                             if (num18 != 0)
                             {
                                 @char.doInjure();
@@ -3828,7 +3828,7 @@ namespace Game1
                                 {
                                     bool flag = false;
                                     @char = Char.myCharz();
-                                    double num5 = msg.readGioiHan();
+                                    BigDouble num5 = msg.readGioiHan();
                                     Res.outz("dame hit = " + num5);
                                     @char.isDie = msg.reader().readBoolean();
                                     if (@char.isDie)
@@ -3853,7 +3853,7 @@ namespace Game1
                                         return;
                                     }
                                     bool flag2 = false;
-                                    double num7 = msg.readGioiHan();
+                                    BigDouble num7 = msg.readGioiHan();
                                     Res.outz("dame hit= " + num7);
                                     @char.isDie = msg.reader().readBoolean();
                                     Res.outz("isDie=" + @char.isDie + "---------------------------------------");
@@ -4207,7 +4207,7 @@ namespace Game1
                             {
                                 mob9.hp = msg.readGioiHan();
                                 mob9.updateHp_bar();
-                                double num183 = msg.readGioiHan();
+                                BigDouble num183 = msg.readGioiHan();
                                 if (num183 == 1)
                                 {
                                     return;
@@ -4288,7 +4288,7 @@ namespace Game1
                             mob9.startDie();
                             try
                             {
-                                double num192 = msg.readGioiHan();
+                                BigDouble num192 = msg.readGioiHan();
                                 if (msg.reader().readBool())
                                 {
                                     GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(num192), mob9.x, mob9.y - mob9.h - 10, 0, -2, mFont.FATAL);
@@ -4358,7 +4358,7 @@ namespace Game1
                             {
                                 Char.myCharz().isDie = false;
                                 Char.isLockKey = false;
-                                double num176 = msg.readGioiHan();
+                                BigDouble num176 = msg.readGioiHan();
                                 double num177;
                                 try
                                 {
@@ -4400,7 +4400,7 @@ namespace Game1
                                     return;
                                 }
                                 GameCanvas.debug("SA87x3", 2);
-                                double num185 = msg.readGioiHan();
+                                BigDouble num185 = msg.readGioiHan();
                                 mob9.dame = @char.cHP - num185;
                                 @char.cHPNew = num185;
                                 GameCanvas.debug("SA87x4", 2);
@@ -4487,7 +4487,7 @@ namespace Game1
                                 int charId = msg.reader().readInt();
                                 int cx = msg.reader().readShort();
                                 int cy = msg.reader().readShort();
-                                double cHPShow = msg.readGioiHan();
+                                BigDouble cHPShow = msg.readGioiHan();
                                 Char char12 = GameScr.findCharInMap(charId);
                                 if (char12 != null)
                                 {
@@ -5846,7 +5846,7 @@ namespace Game1
                     case 5:
                         {
                             GameCanvas.debug("SA24", 2);
-                            double cHP = Char.myCharz().cHP;
+                            BigDouble cHP = Char.myCharz().cHP;
                             Char.myCharz().cHP = msg.readGioiHan();
                             if (Char.myCharz().cHP > cHP && Char.myCharz().cTypePk != 4)
                             {
@@ -5874,7 +5874,7 @@ namespace Game1
                             {
                                 break;
                             }
-                            double cMP = Char.myCharz().cMP;
+                            BigDouble cMP = Char.myCharz().cMP;
                             Char.myCharz().cMP = msg.readGioiHan();
                             if (Char.myCharz().cMP > cMP)
                             {

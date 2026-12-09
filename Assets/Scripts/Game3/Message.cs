@@ -46,9 +46,11 @@ namespace Game3
 			return dos;
 		}
 
-		public double readGioiHan()
+		public BigDouble readGioiHan()
 		{
-			return dis.readDouble();
+			double m = dis.readDouble();
+			long e = dis.readLong();
+			return BigDouble.Of(m, e);
 		}
 
 		public int readParamOption()

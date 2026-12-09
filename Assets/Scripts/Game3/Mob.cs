@@ -59,9 +59,9 @@ namespace Game3
 
 		public int holdEffID;
 
-		public double hp;
+		public BigDouble hp;
 
-		public double maxHp;
+		public BigDouble maxHp;
 
 		public int x;
 
@@ -91,7 +91,7 @@ namespace Game3
 
 		public int h;
 
-		public double hpInjure;
+		public BigDouble hpInjure;
 
 		public int charIndex;
 
@@ -129,9 +129,9 @@ namespace Game3
 
 		public Char cFocus;
 
-		public double dame;
+		public BigDouble dame;
 
-		public double dameMp;
+		public BigDouble dameMp;
 
 		public int sys;
 
@@ -256,7 +256,7 @@ namespace Game3
 		{
 		}
 
-		public Mob(int mobId, bool isDisable, bool isDontMove, bool isFire, bool isIce, bool isWind, int templateId, int sys, double hp, sbyte level, double maxp, short pointx, short pointy, sbyte status, sbyte levelBoss)
+		public Mob(int mobId, bool isDisable, bool isDontMove, bool isFire, bool isIce, bool isWind, int templateId, int sys, BigDouble hp, sbyte level, BigDouble maxp, short pointx, short pointy, sbyte status, sbyte levelBoss)
 		{
 			this.isDisable = isDisable;
 			this.isDontMove = isDontMove;

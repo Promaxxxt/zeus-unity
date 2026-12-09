@@ -28,9 +28,9 @@ namespace Game3
 
 		public bool isSpeedUp;
 
-		public double dame;
+		public BigDouble dame;
 
-		public double dameMp;
+		public BigDouble dameMp;
 
 		public Char c;
 
@@ -61,7 +61,7 @@ namespace Game3
 		0, 1, 2, 1, 0
 		};
 
-		public MonsterDart(int x, int y, bool isBoss, double dame, double dameMp, Char c, int dartType)
+		public MonsterDart(int x, int y, bool isBoss, BigDouble dame, BigDouble dameMp, Char c, int dartType)
 		{
 			info = GameScr.darts[dartType];
 			this.x = x;
@@ -104,7 +104,7 @@ namespace Game3
 			vy = va * Res.sin(angle) >> 10;
 		}
 
-		public static void addMonsterDart(int x, int y, bool isBoss, double dame, double dameMp, Char c, int dartType)
+		public static void addMonsterDart(int x, int y, bool isBoss, BigDouble dame, BigDouble dameMp, Char c, int dartType)
 		{
 			Effect2.vEffect2.addElement(new MonsterDart(x, y, isBoss, dame, dameMp, c, dartType));
 		}

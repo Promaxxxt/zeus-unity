@@ -106,23 +106,23 @@ namespace Game1
 
         public int ccurrentAttack;
 
-        public double cDamFull;
+        public BigDouble cDamFull;
 
-        public double cDefull;
+        public BigDouble cDefull;
 
         public int cCriticalFull;
 
         public int clevel;
 
-        public double cMP;
+        public BigDouble cMP;
 
-        public double cHP;
+        public BigDouble cHP;
 
-        public double cHPNew;
+        public BigDouble cHPNew;
 
         public int cMaxEXP;
 
-        public double cHPShow;
+        public BigDouble cHPShow;
 
         public int xReload;
 
@@ -136,9 +136,9 @@ namespace Game1
 
         public int eff5BuffMp;
 
-        public double cHPFull;
+        public BigDouble cHPFull;
 
-        public double cMPFull;
+        public BigDouble cMPFull;
 
         public int cdameDown;
 
@@ -150,9 +150,9 @@ namespace Game1
 
         public long cNangdong;
 
-        public double damHP;
+        public BigDouble damHP;
 
-        public double damMP;
+        public BigDouble damMP;
 
         public bool isMob;
 
@@ -1039,13 +1039,13 @@ namespace Game1
 
         public bool currentFireByShortcut;
 
-        public double cDamGoc;
+        public BigDouble cDamGoc;
 
-        public double cHPGoc;
+        public BigDouble cHPGoc;
 
-        public double cMPGoc;
+        public BigDouble cMPGoc;
 
-        public double cDefGoc;
+        public BigDouble cDefGoc;
 
         public int cCriticalGoc;
 
@@ -1107,7 +1107,7 @@ namespace Game1
 
         public int perCentMp = 100;
 
-        public double dHP;
+        public BigDouble dHP;
 
         public int headTemp = -1;
 
@@ -1865,7 +1865,7 @@ namespace Game1
             }
             else if (dHP > cHP)
             {
-                double num = (dHP - cHP) / 2;
+                BigDouble num = (dHP - cHP) / 2;
                 if (num < 1)
                 {
                     num = 1;
@@ -7162,7 +7162,7 @@ namespace Game1
             }
         }
 
-        public void doInjure(double HPShow, double MPShow, bool isCrit, bool isMob)
+        public void doInjure(BigDouble HPShow, BigDouble MPShow, bool isCrit, bool isMob)
         {
             this.isCrit = isCrit;
             this.isMob = isMob;

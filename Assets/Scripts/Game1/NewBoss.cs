@@ -129,7 +129,7 @@ namespace Game1
 
 		public const sbyte typeEff = 16;
 
-		public NewBoss(int id, short px, short py, int templateID, double hp, double maxHp, int s)
+		public NewBoss(int id, short px, short py, int templateID, BigDouble hp, BigDouble maxHp, int s)
 		{
 			mobId = id;
 			x = (xFirst = px + 20);

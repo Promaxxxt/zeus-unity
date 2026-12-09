@@ -71,7 +71,8 @@ namespace Game1
             }
         }
 
-        private static string FormatBossHp(double hp)
+        private static string FormatBossHp(BigDouble hp) { return NinjaUtil.NumberText(hp); }
+		private static string FormatBossHp(double hp)
         {
             if (hp < 0) hp = 0;
             if (hp >= 1e12)
@@ -99,8 +100,8 @@ namespace Game1
                 if (target.cName != null && (target.cName.IndexOf("Đệ", System.StringComparison.OrdinalIgnoreCase) >= 0 || target.cName.IndexOf("Pet", System.StringComparison.OrdinalIgnoreCase) >= 0)) return;
                 if (target.cName == null || target.cName.Length == 0 || target.cName.StartsWith("$")) return;
 
-                double hp = target.cHP < 0 ? 0 : target.cHP;
-                double hpMax = target.cHPFull;
+                BigDouble hp = target.cHP < 0 ? BigDouble.Zero : target.cHP;
+                BigDouble hpMax = target.cHPFull;
                 double ratio = hpMax > 0 ? (hp / hpMax) : 0;
                 if (ratio < 0) ratio = 0;
                 if (ratio > 1) ratio = 1;

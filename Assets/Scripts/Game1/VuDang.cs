@@ -1611,7 +1611,7 @@ namespace Game1
 
 		private static double DameToBoss()
 		{
-			double num = -Char.myCharz().cHPFull;
+			BigDouble num = -Char.myCharz().cHPFull;
 			for (int i = 0; i < GameScr.vCharInMap.size(); i++)
 			{
 				Char @char = (Char)GameScr.vCharInMap.elementAt(i);

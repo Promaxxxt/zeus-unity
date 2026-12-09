@@ -362,6 +362,7 @@ namespace Game2
 			return number + string.Empty;
 		}
 
+		public static string formatNumber2(BigDouble number) { return NinjaUtil.NumberText(number); }
 		public static string formatNumber2(double number)
         {
             if (number >= 1000000000000.0) return (number / 1000000000000.0).ToString("0.##") + "NT";

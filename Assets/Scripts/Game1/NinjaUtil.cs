@@ -140,6 +140,60 @@
             return empty + "0" + timeRemainS;
         }
 
+                public static string getMoneys(BigDouble m)
+        {
+            if (m.IsZero) return "0";
+            if (m.e >= 38) return NumberText(m);
+            BigInteger integerPart = (BigInteger)m.ToDouble();
+            return integerPart.ToString("#,##0");
+        }
+
+        public static string NumberText(BigDouble m)
+        {
+            if (m.IsZero) return "0";
+            if (m.m < 0) return "-" + NumberText(BigDouble.Abs(m));
+            if (m.e < 11)
+            {
+                string text = string.Empty;
+                BigInteger num = (BigInteger)m.ToDouble();
+                while (num >= 1000)
+                {
+                    BigInteger num2 = num % 1000;
+                    text = num2.ToString("D3") + text;
+                    if (num >= 1000) text = "." + text;
+                    num /= 1000;
+                }
+                text = num + text;
+                return text;
+            }
+            else if (m.e < 38)
+            {
+                string[] suffixes = { "", " K", " Tr", " Tỷ",
+                    " K.Tỷ", " Tr.Tỷ", " Tỷ.Tỷ",
+                    " K.Tỷ Tỷ", " Tr.Tỷ.Tỷ", " Tỷ.Tỷ.Tỷ",
+                    " K.Tỷ.Tỷ.Tỷ", " Tr.Tỷ.Tỷ.Tỷ", " Tỷ.Tỷ.Tỷ.Tỷ" };
+                int suffixIndex = (int)(m.e / 3);
+                if (suffixIndex >= suffixes.Length) suffixIndex = suffixes.Length - 1;
+                int rem = (int)(m.e - suffixIndex * 3L);
+                double formattedNumber = m.m * System.Math.Pow(10.0, rem);
+                string formattedString = formattedNumber.ToString("N2", System.Globalization.CultureInfo.InvariantCulture).Replace(".", ",");
+                if (formattedString.EndsWith(",00"))
+                {
+                    formattedString = formattedString.Substring(0, formattedString.Length - 1);
+                }
+                return formattedString + suffixes[suffixIndex];
+            }
+            else
+            {
+                string baseValue = m.m.ToString("N2", System.Globalization.CultureInfo.InvariantCulture).Replace(".", ",");
+                if (baseValue.EndsWith(",00"))
+                {
+                    baseValue = baseValue.Substring(0, baseValue.Length - 3);
+                }
+                return $"{baseValue} x10^{m.e}";
+            }
+        }
+
         public static string getMoneys(double m)
         {
             BigInteger integerPart = (BigInteger)m;

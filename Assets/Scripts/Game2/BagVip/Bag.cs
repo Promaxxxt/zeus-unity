@@ -279,8 +279,8 @@ namespace Game2.BagVip
                 mFont.tahoma_7_yellow.drawString(g, "HP", rxStat, sy + 2, mFont.LEFT);
                 g.setColor(0x2B1117);
                 g.fillRect(rxStat + 16, sy + 3, barW, 7);
-                long hpMax = System.Math.Max(1L, (long)c.cHPFull);
-                int hpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cHP * barW / hpMax));
+                BigDouble hpMax = c.cHPFull > 1 ? c.cHPFull : BigDouble.One;
+                int hpW = (int)System.Math.Min(barW, System.Math.Max(0L, (long)(c.cHP * barW / hpMax)));
                 g.setColor(0xDC2626);
                 g.fillRect(rxStat + 16, sy + 3, hpW, 7);
                 mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cHP), rxStat + 16 + barW / 2, sy + 1, mFont.CENTER);
@@ -288,8 +288,8 @@ namespace Game2.BagVip
                 mFont.tahoma_7_yellow.drawString(g, "MP", rxStat, sy + 10, mFont.LEFT);
                 g.setColor(0x0D2238);
                 g.fillRect(rxStat + 16, sy + 11, barW, 7);
-                long mpMax = System.Math.Max(1L, (long)c.cMPFull);
-                int mpW = (int)System.Math.Min(barW, System.Math.Max(0L, c.cMP * barW / mpMax));
+                BigDouble mpMax = c.cMPFull > 1 ? c.cMPFull : BigDouble.One;
+                int mpW = (int)System.Math.Min(barW, System.Math.Max(0L, (long)(c.cMP * barW / mpMax)));
                 g.setColor(0x0284C7);
                 g.fillRect(rxStat + 16, sy + 11, mpW, 7);
                 mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cMP), rxStat + 16 + barW / 2, sy + 9, mFont.CENTER);

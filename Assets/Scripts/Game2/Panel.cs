@@ -8500,10 +8500,10 @@ namespace Game2
             if (selected == 0 || selected == 1 || selected == 2 || selected == 3 || selected == 4 || selected == 5)
             {
                 long cTiemNang = Char.myPetz().cTiemNang;
-                double cHPGoc = Char.myPetz().cHPGoc;
-                double cMPGoc = Char.myPetz().cMPGoc;
-                double cDamGoc = Char.myPetz().cDamGoc;
-                double cDefGoc = Char.myPetz().cDefGoc;
+                BigDouble cHPGoc = Char.myPetz().cHPGoc;
+                BigDouble cMPGoc = Char.myPetz().cMPGoc;
+                BigDouble cDamGoc = Char.myPetz().cDamGoc;
+                BigDouble cDefGoc = Char.myPetz().cDefGoc;
                 int num2 = 1000;
                 if (selected == 0)
                 {
@@ -9955,10 +9955,10 @@ namespace Game2
             if (selected == 0 || selected == 1 || selected == 2 || selected == 3 || selected == 4 || selected == 5)
             {
                 long cTiemNang = Char.myCharz().cTiemNang;
-                double cHPGoc = Char.myCharz().cHPGoc;
-                double cMPGoc = Char.myCharz().cMPGoc;
-                double cDamGoc = Char.myCharz().cDamGoc;
-                double cDefGoc = Char.myCharz().cDefGoc;
+                BigDouble cHPGoc = Char.myCharz().cHPGoc;
+                BigDouble cMPGoc = Char.myCharz().cMPGoc;
+                BigDouble cDamGoc = Char.myCharz().cDamGoc;
+                BigDouble cDefGoc = Char.myCharz().cDefGoc;
                 int cCriticalGoc = Char.myCharz().cCriticalGoc;
                 int num = 0;
                 int num2 = 1000;
