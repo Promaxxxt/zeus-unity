@@ -8,8 +8,47 @@ using UnityEngine;
 
 public static class ZeusAutoBuild
 {
+    private static void EnsureVfxAssetsImported()
+    {
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        string[] dirs = {
+            "Assets/Resources/res/x1/DanhHieu", "Assets/Resources/res/x2/DanhHieu", "Assets/Resources/res/x3/DanhHieu", "Assets/Resources/res/x4/DanhHieu",
+            "Assets/Resources/res/x1/HonCot", "Assets/Resources/res/x2/HonCot", "Assets/Resources/res/x3/HonCot", "Assets/Resources/res/x4/HonCot"
+        };
+        int forced = 0;
+        foreach (string d in dirs)
+        {
+            if (!Directory.Exists(d)) continue;
+            string[] files = Directory.GetFiles(d, "*.png");
+            foreach (string f in files)
+            {
+                string ap = f.Replace("\\", "/");
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(ap) == null)
+                {
+                    AssetDatabase.ImportAsset(ap, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                    forced++;
+                }
+            }
+        }
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        int okDh = 0, okHc = 0;
+        for (int i = 0; i < 12; i++)
+        {
+            if (Resources.Load<Texture2D>("res/x4/DanhHieu/dh_1_f" + i) != null) okDh++;
+            if (Resources.Load<Texture2D>("res/x4/HonCot/hc_1_f" + i) != null) okHc++;
+        }
+        Debug.Log("[ZeusAutoBuild] VFX Import Check: forced=" + forced + " dh_1=" + okDh + "/12 hc_1=" + okHc + "/12");
+        if (okDh < 12 || okHc < 12)
+        {
+            Debug.LogError("[ZeusAutoBuild] THIEU FRAME VFX! Dung build ngay.");
+            EditorApplication.Exit(1);
+        }
+    }
+
     public static void BuildAndroid()
     {
+        EnsureVfxAssetsImported();
         var scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
             .Select(s => s.path)
@@ -88,6 +127,7 @@ public static class ZeusAutoBuild
 
     public static void BuildWindows()
     {
+        EnsureVfxAssetsImported();
         var scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
             .Select(s => s.path)
@@ -138,6 +178,7 @@ public static class ZeusAutoBuild
 
     public static void BuildIOS()
     {
+        EnsureVfxAssetsImported();
         var scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
             .Select(s => s.path)
@@ -197,6 +238,7 @@ public static class ZeusAutoBuild
 
     public static void BuildWebGL()
     {
+        EnsureVfxAssetsImported();
         var scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
             .Select(s => s.path)
