@@ -140,7 +140,7 @@ namespace Game3.Assets.src.g
 
 		public new bool sleepEff;
 
-		public BigBoss(int id, short px, short py, int templateID, double hp, double maxhp, int s)
+		public BigBoss(int id, short px, short py, int templateID, BigDouble hp, BigDouble maxhp, int s)
 		{
 			xFirst = (x = px + 20);
 			yFirst = (y = py);
