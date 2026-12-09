@@ -274,8 +274,28 @@ namespace Game1
             mFont.tahoma_7b_yellow.drawString(g, "QUYỀN LỢI VIP " + viewLevel, leftX + leftW / 2, bodyY + 6, mFont.CENTER);
             DrawStyledBtn(g, leftX + leftW - 24, bodyY + 3, 20, 16, 0xF59E0B, 0xB45309, 0xFDE68A, ">", false, animTick);
 
-            int rowY0 = bodyY + 25;
-            int rowStep = System.Math.Max(15, (bodyH - 28) / 5);
+            // Khung preview danh hieu dong VIP 1..20
+            int prevY = bodyY + 23;
+            int prevH = 38;
+            int prevX = leftX + 4;
+            int prevW = leftW - 8;
+            g.setColor(0x091020);
+            g.fillRect(prevX, prevY, prevW, prevH);
+            g.setColor(0xD99B26);
+            g.drawRect(prevX, prevY, prevW - 1, prevH - 1);
+            g.setColor(0xFDE047);
+            g.fillRect(prevX, prevY, 2, 2);
+            g.fillRect(prevX + prevW - 2, prevY, 2, 2);
+            g.fillRect(prevX, prevY + prevH - 2, 2, 2);
+            g.fillRect(prevX + prevW - 2, prevY + prevH - 2, 2, 2);
+            if (viewLevel >= 1 && viewLevel <= 20)
+            {
+                ZeusTitleVfx.DrawTitlePreview(g, "dh_v" + viewLevel, prevX + prevW / 2, prevY + prevH / 2 - 2, prevW - 8, prevH - 6);
+                mFont.tahoma_7_yellow.drawString(g, "+" + viewLevel + "% HP/KI/SD", prevX + prevW - 3, prevY + prevH - 9, mFont.RIGHT);
+            }
+
+            int rowY0 = prevY + prevH + 4;
+            int rowStep = System.Math.Max(11, (bodyH - (prevH + 29)) / 5);
             int maxTextW = leftW - 18;
             for (int i = 0; i < privLines.Count && i < 5; i++)
             {

@@ -58,6 +58,26 @@ namespace Game2
         {
         }
 
+        public static void DrawTitlePreview(mGraphics g, string keyPrefix, int cx, int cy, int maxW, int maxH)
+        {
+            int f = (GameCanvas.gameTick / 3) % 12;
+            if (f < 0) f += 12;
+            Image fr = GetFrame(keyPrefix, f);
+            if (fr == null) return;
+            int iw = mGraphics.getImageWidth(fr);
+            int ih = mGraphics.getImageHeight(fr);
+            if (iw < 10) iw = 102;
+            if (ih < 6) ih = 32;
+            float scW = (float)maxW / (float)iw;
+            float scH = (float)maxH / (float)ih;
+            float sc = (scW < scH) ? scW : scH;
+            int dw = (int)(iw * sc);
+            int dh = (int)(ih * sc);
+            if (dw < 10) dw = maxW;
+            if (dh < 6) dh = maxH;
+            g.drawImageScale(fr, cx - dw / 2, cy - dh / 2, dw, dh, 0);
+        }
+
         private static void DrawTitleNative(mGraphics g, string keyPrefix, int f, int cx, ref int curY, int stepY, float scale)
         {
             Image fr = GetFrame(keyPrefix, f);
