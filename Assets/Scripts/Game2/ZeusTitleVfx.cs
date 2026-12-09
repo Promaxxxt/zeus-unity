@@ -320,11 +320,11 @@ namespace Game2
             float sw = GameCanvas.w * z;
             float sh = GameCanvas.h * z;
             float dw = sw * 0.90f;
-            float dh = dw * fr.texture.height / Math.Max(1f, (float)fr.texture.width);
+            float dh = dw * fr.texture.height / System.Math.Max(1f, (float)fr.texture.width);
             if (dh > sh * 0.90f)
             {
                 dh = sh * 0.90f;
-                dw = dh * fr.texture.width / Math.Max(1f, (float)fr.texture.height);
+                dw = dh * fr.texture.width / System.Math.Max(1f, (float)fr.texture.height);
             }
             Color oldCol = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
