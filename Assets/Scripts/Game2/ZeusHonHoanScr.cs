@@ -45,6 +45,21 @@ namespace Game2
         private int sel = 0;
         private int scrollY = 0;
 
+        private static Image imgCellLock, imgCellNorm, imgCellSel, imgSlot10Norm, imgSlot10Sel, imgStageBg;
+        private static bool hhUiLoaded = false;
+
+        private static void EnsureHonHoanUiTex()
+        {
+            if (hhUiLoaded) return;
+            hhUiLoaded = true;
+            imgCellLock = GameCanvas.loadImage("/HonHoanUI/hh_cell_locked.png");
+            imgCellNorm = GameCanvas.loadImage("/HonHoanUI/hh_cell_normal.png");
+            imgCellSel  = GameCanvas.loadImage("/HonHoanUI/hh_cell_selected.png");
+            imgSlot10Norm = GameCanvas.loadImage("/HonHoanUI/hh_slot10_normal.png");
+            imgSlot10Sel  = GameCanvas.loadImage("/HonHoanUI/hh_slot10_selected.png");
+            imgStageBg  = GameCanvas.loadImage("/HonHoanUI/hh_stage_bg.png");
+        }
+
         public static void open()
         {
             ZeusUI.Load();
@@ -225,6 +240,7 @@ namespace Game2
 
             string stTxt = myEnabled ? "BẬT" : "TẮT";
             string sub = CountUnlocked() + "/10 (" + stTxt + ") • M.Thú:" + myManh + " Tr:" + myManhTrang + " Và:" + myManhVang + " Tí:" + myManhTim;
+            EnsureHonHoanUiTex();
             ZeusUI.DrawDragonFrame(g, false, px, py, "THẬP HOÀN THẦN CẤP", sub);
 
             // Cot trai: Luoi 3x3 LON HON (48x42) + O Vong 10 Than Cap (150x26) — tat ca vong deu XOAY 3D truc tiep!
@@ -240,7 +256,9 @@ namespace Game2
                 bool isSel = (i == sel);
                 bool isAct = IsActiveSlot(i);
 
-                ZeusUI.DrawDragonBtn(g, cx, cy, cw, ch, isSel ? 1 : (tier > 0 ? 2 : 0), "");
+                Image cBg = isSel ? imgCellSel : (tier > 0 ? imgCellNorm : imgCellLock);
+                if (cBg != null) g.drawImageScale(cBg, cx, cy, cw, ch, 0);
+                else ZeusUI.DrawDragonBtn(g, cx, cy, cw, ch, isSel ? 1 : (tier > 0 ? 2 : 0), "");
 
                 if (tier > 0)
                 {
@@ -262,7 +280,9 @@ namespace Game2
             int tbw = 3 * cw + 2 * gapX;
             int y10 = gy + 3 * (ch + gapY);
             int t10 = myRings[9];
-            ZeusUI.DrawDragonBtn(g, gx, y10, tbw, 25, (sel == 9) ? 1 : (t10 > 0 ? 2 : 0), "");
+            Image s10Bg = (sel == 9) ? imgSlot10Sel : imgSlot10Norm;
+            if (s10Bg != null) g.drawImageScale(s10Bg, gx, y10, tbw, 25, 0);
+            else ZeusUI.DrawDragonBtn(g, gx, y10, tbw, 25, (sel == 9) ? 1 : (t10 > 0 ? 2 : 0), "");
             if (t10 > 0)
             {
                 ZeusHonHoanVfx.DrawUiSpinRing(g, 9, t10, gx + 28, y10 + 13, 48, 19, now);
@@ -279,10 +299,8 @@ namespace Game2
 
             // San khau trung bay nen toi cao cap o nua tren panel phai (rw-10 x 56)
             int stX = rx + 5, stY = ry + 5, stW = rw - 10, stH = 56;
-            g.setColor(0x0F172A, 0.92f);
-            g.fillRect(stX, stY, stW, stH);
-            g.setColor(0xD97706, 0.90f);
-            g.drawRect(stX, stY, stW, stH);
+            if (imgStageBg != null) g.drawImageScale(imgStageBg, stX, stY, stW, stH, 0);
+            else { g.setColor(0x0F172A, 0.92f); g.fillRect(stX, stY, stW, stH); g.setColor(0xD97706, 0.90f); g.drawRect(stX, stY, stW, stH); }
 
             int selTier = myRings[sel];
             mFont.tahoma_7b_yellow.drawString(g, ringNames[sel].ToUpper(), stX + stW / 2, stY + 2, mFont.CENTER);
