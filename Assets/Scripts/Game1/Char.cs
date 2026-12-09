@@ -5420,9 +5420,7 @@ namespace Game1
             {
                 return;
             }
-            ZeusHonCotVfx.PaintCharHonCot(g, this);
             ZeusThanKhiVfx.PaintCharAura(g, this);
-            ZeusTitleVfx.PaintCharTitles(g, this);
             if (isMafuba)
             {
                 paintCharWithoutSkill(g);
@@ -5467,6 +5465,7 @@ namespace Game1
                     }
                 }
                 paintSuperEffBehind(g);
+                ZeusHonCotVfx.PaintCharHonCot(g, this);
                 paintAuraBehind(g);
                 ZeusHonHoanVfx.PaintCharRingsBack(g, this);
                 paintEffBehind(g);
@@ -5521,6 +5520,7 @@ namespace Game1
                     paintAuraFront(g);
                     ZeusHonHoanVfx.PaintCharRingsFront(g, this);
                     paintEffFront(g);
+                    ZeusTitleVfx.PaintCharTitles(g, this);
                     paint_map_line(g);
                 }
             }

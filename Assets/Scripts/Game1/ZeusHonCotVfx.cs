@@ -61,30 +61,27 @@ namespace Game1
             return playerHonCot.TryGetValue(c.charID, out val) ? val : 0;
         }
 
-        // Ve phia sau lung nhan vat & cao len tren dau/vai de thay ro tung chi tiet + animation 6 frame
         public static void PaintCharHonCot(mGraphics g, Char c)
         {
-            if (c == null || c.statusMe == 14) return;
+            if (c == null || c.isHide || c.statusMe == 14) return;
             int idx = GetCharHonCotIdx(c);
             if (idx <= 0) return;
 
-            long now = mSystem.currentTimeMillis();
-            int f = (int)((now / 90L) % 12L);
+            int f = (GameCanvas.gameTick / 3) % 12;
+            if (f < 0) f += 12;
             Image fr = GetFrame(idx, f);
+            if (fr == null && f != 0) fr = GetFrame(idx, 0);
             if (fr == null) return;
 
-            float gScale = 1.0f;
-            if (gScale < 1.0f) gScale = 1.0f;
-
-            // Nhip tho nhe + lo lung phia sau lung, cao hon tam nguoi (~54px)
-            double bob = System.Math.Sin(now * 0.0045) * 3.5;
-            int drawSz = (int)(138.0f * gScale);
+            double bob = System.Math.Sin(GameCanvas.gameTick * 0.14) * 3.0;
+            int drawSz = 138;
             int dirOffset = (c.cdir >= 0) ? -4 : 4;
             int cx = c.cx + dirOffset;
-            int cy = c.cy - (int)(66.0f * gScale) + (int)bob;
+            int cy = c.cy - 66 + (int)bob;
             int flip = (c.cdir < 0) ? 2 : 0;
+            int drawX = (flip != 0) ? (cx + drawSz / 2) : (cx - drawSz / 2);
 
-            g.drawImageScale(fr, cx - drawSz / 2, cy - drawSz / 2, drawSz, drawSz, flip);
+            g.drawImageScale(fr, drawX, cy - drawSz / 2, drawSz, drawSz, flip);
         }
     }
 }
