@@ -56,7 +56,6 @@ namespace Game1
                     int localIdx = ItemIdToIdx(it.template.id);
                     if (localIdx > 0) return localIdx;
                 }
-                return 0;
             }
             int val;
             return playerHonCot.TryGetValue(c.charID, out val) ? val : 0;

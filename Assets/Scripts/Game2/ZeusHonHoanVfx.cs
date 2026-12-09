@@ -49,11 +49,8 @@ namespace Game2
 
         public static string GetRingPrefix(int slotIdx, int tier)
         {
-            if (slotIdx == 9) return "sp10";
-            if (slotIdx == 6) return "sp7";
-            if (slotIdx == 7) return "sp8";
-            if (slotIdx == 8) return "sp9";
             int t = (tier < 1 || tier > 6) ? 1 : tier;
+            if (slotIdx == 9 && t >= 6) return "sp10";
             return "r" + t;
         }
 
@@ -91,11 +88,8 @@ namespace Game2
 
         public static string GetRingUiIconName(int slotIdx, int tier)
         {
-            if (slotIdx == 9) return "ring_sp10";
-            if (slotIdx == 6) return "ring_sp7";
-            if (slotIdx == 7) return "ring_sp8";
-            if (slotIdx == 8) return "ring_sp9";
             int t = (tier < 1 || tier > 6) ? 1 : tier;
+            if (slotIdx == 9 && t >= 6) return "ring_sp10";
             return "ring_" + t;
         }
 
