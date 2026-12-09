@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Game3
 {
@@ -25,7 +26,8 @@ namespace Game3
         private static long mythicStartMs = 0L;
         private static long nextFlybyMs = 0L;
         private const long FLYBY_INTERVAL_MS = 600000L; // 10 phut
-        private const long FLYBY_DURATION_MS = 10500L;  // 10.5 giay
+        private const long FLYBY_DURATION_MS = 9500L;   // 9.5 giay
+        private const int LP_FRAMES = 30;
 
         public static void SetPlayerTitleMask(int charId, int mask)
         {
@@ -59,7 +61,6 @@ namespace Game3
             return img;
         }
 
-        // Ve doan tia set bang fillRect (KHONG dung drawLine -> 0% loi xoay GUI.matrix / nhay loan)
         private static void DrawSafeSegment(mGraphics g, int x1, int y1, int x2, int y2, int colorOuter)
         {
             int steps = 6;
@@ -99,7 +100,6 @@ namespace Game3
             int halfW = w / 2;
             int halfH = h / 2;
 
-            // 1) LUA (Ngon lua + tan lua bay muot)
             if (fxType == FX_FIRE || fxType == FX_FIRE_LIGHTNING)
             {
                 int count = 4 + intensity * 2;
@@ -117,7 +117,6 @@ namespace Game3
                 }
             }
 
-            // 2) NUOC / BANG TINH (Song nuoc uon luon bang fillRect sieu muot)
             if (fxType == FX_WATER || fxType == FX_WATER_LIGHTNING)
             {
                 int count = 6 + intensity * 2;
@@ -133,7 +132,6 @@ namespace Game3
                 }
             }
 
-            // 3) SET (Tia set giat muot bang fillRect, khong bao gio lam nhay danh hieu)
             if (fxType == FX_LIGHTNING || fxType == FX_FIRE_LIGHTNING || fxType == FX_WATER_LIGHTNING)
             {
                 long tick = now / 160L;
@@ -152,7 +150,6 @@ namespace Game3
             }
         }
 
-        // ==================== VE FULL 7 TANG DANH HIEU CANG LEN CAO CANG TO (SIEU MUOT) ====================
         public static void PaintCharTitles(mGraphics g, Char c)
         {
             if (c == null || c.statusMe == 14) return;
@@ -162,11 +159,9 @@ namespace Game3
             long now = mSystem.currentTimeMillis();
             int f = (int)((now / 115L) % 12L);
 
-            // Neo co dinh theo c.cy - 62 de KHONG bao gio rung theo c.ch
             int curY = c.cy - 62;
             int row = 0;
 
-            // --- TANG 1: Dai Than Nats (102x31) ---
             if ((st.mask1_4 & (1 << 0)) != 0)
             {
                 Image fr = GetFrameByKey("dh_1", f, 12);
@@ -181,7 +176,6 @@ namespace Game3
                 }
             }
 
-            // --- TANG 2: Tuoi Tho Nats (114x35) ---
             if ((st.mask1_4 & (1 << 1)) != 0)
             {
                 Image fr = GetFrameByKey("dh_2", f, 12);
@@ -196,7 +190,6 @@ namespace Game3
                 }
             }
 
-            // --- TANG 3: Thanh The Hoang Co (128x40) ---
             if ((st.mask1_4 & (1 << 2)) != 0)
             {
                 Image fr = GetFrameByKey("dh_3", f, 12);
@@ -211,7 +204,6 @@ namespace Game3
                 }
             }
 
-            // --- TANG 4: 5 Danh Hieu Hon Ky Max (142x45) ---
             for (int bit = 3; bit < 8; bit++)
             {
                 if ((st.mask1_4 & (1 << bit)) == 0) continue;
@@ -231,7 +223,6 @@ namespace Game3
                 row++;
             }
 
-            // --- TANG 5: 20 Moc VIP (154x49 -> 178x58) ---
             if (st.vipTier5 >= 1 && st.vipTier5 <= 20)
             {
                 Image fr = GetFrameByKey("dh_v" + st.vipTier5, f, 12);
@@ -253,7 +244,6 @@ namespace Game3
                 }
             }
 
-            // --- TANG 6: Max 17 Tang Hoc Vien Chien Binh - Chien Than Vo Cuc (198x66) ---
             if (st.hvTier6 > 0)
             {
                 Image fr = GetFrameByKey("dh_t6", f, 12);
@@ -268,7 +258,6 @@ namespace Game3
                 }
             }
 
-            // --- TANG 7: De Vuong Chi Chu - 10 Vong Hon Hoan (224x76) ---
             if (st.hhTier7 >= 1 && st.hhTier7 <= 3)
             {
                 Image fr = GetFrameByKey("dh_t7_" + st.hhTier7, f, 12);
@@ -291,7 +280,7 @@ namespace Game3
             }
         }
 
-        // ==================== LONG PHUNG TRINH TUONG: RONG BAY PHUONG LUON MOI 10 PHUT ====================
+        // Chieu hoat anh Rong Phuong full man hinh (1796820932207.gif da tach nen trong suot)
         public static void PaintScreenMythicFlyby(mGraphics g)
         {
             long now = mSystem.currentTimeMillis();
@@ -318,51 +307,29 @@ namespace Game3
             }
 
             double prog = (double)elapsed / (double)FLYBY_DURATION_MS;
-            int sw = GameCanvas.w;
-            int sh = GameCanvas.h;
-            int frame8 = (int)((now / 100L) % 8L);
+            float alpha = 1f;
+            if (prog < 0.12) alpha = (float)(prog / 0.12);
+            else if (prog > 0.85) alpha = (float)((1.0 - prog) / 0.15);
+            if (alpha < 0.01f) return;
 
-            // 1) KIM LONG bay luon TRAI -> PHAI
-            Image dragonImg = GetFrameByKey("fx_dragon", frame8, 8);
-            if (dragonImg != null)
+            int frameIdx = (int)((elapsed / 95L) % LP_FRAMES);
+            Image fr = GetFrameByKey("lp", frameIdx, LP_FRAMES);
+            if (fr == null || fr.texture == null) return;
+
+            int z = mGraphics.zoomLevel;
+            float sw = GameCanvas.w * z;
+            float sh = GameCanvas.h * z;
+            float dw = sw * 0.90f;
+            float dh = dw * fr.texture.height / Math.Max(1f, (float)fr.texture.width);
+            if (dh > sh * 0.90f)
             {
-                int dw = (sw > 500) ? 210 : 165;
-                int dh = dw / 2;
-                int dx = (int)(-dw - 20 + prog * (sw + dw * 2 + 40));
-                int dy = (int)(sh * 0.16 + System.Math.Sin(prog * 9.42) * 26.0);
-                g.drawImageScale(dragonImg, dx, dy, dw, dh, 0);
-
-                for (int i = 0; i < 10; i++)
-                {
-                    int tx = dx - 6 - i * 11 + (int)(System.Math.Sin(now * 0.008 + i) * 4.0);
-                    int ty = dy + dh / 2 + (int)(System.Math.Cos(now * 0.01 + i * 1.2) * 12.0);
-                    g.setColor((i % 2 == 0) ? 0xFFD844 : 0xFFFFFF);
-                    g.fillRect(tx, ty, 3, 3);
-                }
-                if (((now / 180L) % 2L) == 0L)
-                {
-                    DrawLightningBolt(g, dx + dw / 4, dy + dh / 2, dx + dw - 15, dy + dh / 2 - 6, 0xFFCC22, now / 180L);
-                }
+                dh = sh * 0.90f;
+                dw = dh * fr.texture.width / Math.Max(1f, (float)fr.texture.height);
             }
-
-            // 2) HOA PHUONG luon PHAI -> TRAI
-            Image phoenixImg = GetFrameByKey("fx_phoenix", frame8, 8);
-            if (phoenixImg != null)
-            {
-                int pw = (sw > 500) ? 195 : 155;
-                int ph = (int)(pw * 0.54f);
-                int px = (int)(sw + 20 - prog * (sw + pw * 2 + 40));
-                int py = (int)(sh * 0.28 + System.Math.Cos(prog * 8.5) * 28.0);
-                g.drawImageScale(phoenixImg, px, py, pw, ph, 0);
-
-                for (int i = 0; i < 12; i++)
-                {
-                    int tx = px + pw - 10 + i * 10 + (int)(System.Math.Cos(now * 0.009 + i) * 4.0);
-                    int ty = py + ph / 2 + (int)(System.Math.Sin(now * 0.011 + i * 1.1) * 14.0);
-                    g.setColor((i % 3 == 0) ? 0xFF3322 : ((i % 3 == 1) ? 0xFFAA22 : 0xFFF5BB));
-                    g.fillRect(tx, ty, 4, 2);
-                }
-            }
+            Color oldCol = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            Graphics.DrawTexture(new Rect((sw - dw) * 0.5f, (sh - dh) * 0.45f, dw, dh), fr.texture);
+            GUI.color = oldCol;
         }
     }
 }
