@@ -473,7 +473,7 @@ public static class ZeusHudTheme
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
 
-            // 1. Nut Ky nang chu dong Than Khi (KHONG ghi chu TK cho gon dep)
+            // 1. Nut Ky nang chu dong Than Khi
             if (imgBtnTK != null) g.drawImage(imgBtnTK, bx - 1, byTop - 1, 0);
             Char me = Char.myCharz();
             if (me != null && me.arrItemBody != null && me.arrItemBody.Length > 15 && me.arrItemBody[15] != null && me.arrItemBody[15].template != null)
@@ -490,7 +490,7 @@ public static class ZeusHudTheme
                 mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byTop + 8, mFont.CENTER);
             }
 
-            // 2. Nut Ky nang Hanh Tinh (KHONG ghi chu HT cho gon dep)
+            // 2. Nut Ky nang Hanh Tinh
             if (imgBtnPlanet != null) g.drawImage(imgBtnPlanet, bx - 1, byBot - 1, 0);
             int pGen = (me != null && me.cgender >= 0 && me.cgender <= 2) ? me.cgender : 0;
             ZeusThanKhiVfx.DrawPlanetIcon(g, pGen, bx + 13, byBot + 13);
@@ -501,6 +501,7 @@ public static class ZeusHudTheme
                 g.fillRect(bx, byBot, sz - 2, sz - 2);
                 mFont.tahoma_7b_yellow.drawString(g, "" + ((pRemMs + 999L) / 1000L), bx + 13, byBot + 8, mFont.CENTER);
             }
+
             // 3. Nut Bat/Tat Hon Hoan + 4 nut Hon Ky chu dong (3,6,9,10) xep hang ngang phia tren thanh skill
             int rowX = (bx < 4) ? 4 : bx;
             int rowY = (byTop - 30 >= 4) ? (byTop - 30) : 4;
@@ -545,40 +546,6 @@ public static class ZeusHudTheme
                     g.fillRect(kx + 1, ky + 1, 24, 24);
                 }
                 drawn++;
-            }
-        }
-
-                if (ZeusHonHoanScr.myEnabled)
-                {
-                    int[] hkSlots = { 3, 6, 9 };
-                    int[] hkIdx = { 2, 5, 8 };
-                    long[] hkCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs };
-                    long nowMs = mSystem.currentTimeMillis();
-                    int drawn = 0;
-                    for (int k = 0; k < 3; k++)
-                    {
-                        if (ZeusHonHoanScr.myRings[hkIdx[k]] <= 0) continue;
-                        int kx = hhX;
-                        int ky = byTop - drawn * 28;
-                        if (ky < 4) break;
-                        Image hkImg = ZeusHonHoanVfx.GetTex("hk_" + hkSlots[k]);
-                        if (hkImg != null) g.drawImage(hkImg, kx + 1, ky + 1, 0);
-                        else
-                        {
-                            g.setColor(0x7C3AED, 0.85f);
-                            g.fillRect(kx, ky, 24, 24);
-                            mFont.tahoma_7b_yellow.drawString(g, "H" + hkSlots[k], kx + 12, ky + 7, mFont.CENTER);
-                        }
-                        long rMs = hkCd[k] - nowMs;
-                        if (rMs > 0L)
-                        {
-                            g.setColor(0x000000, 0.58f);
-                            g.fillRect(kx + 1, ky + 1, 24, 24);
-                            mFont.tahoma_7b_yellow.drawString(g, "" + ((rMs + 999L) / 1000L), kx + 13, ky + 7, mFont.CENTER);
-                        }
-                        drawn++;
-                    }
-                }
             }
         }
 
