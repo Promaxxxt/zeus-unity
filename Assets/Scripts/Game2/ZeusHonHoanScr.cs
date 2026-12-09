@@ -304,13 +304,11 @@ namespace Game2
 
             int selTier = myRings[sel];
             mFont.tahoma_7b_yellow.drawString(g, ringNames[sel].ToUpper(), stX + stW / 2, stY + 2, mFont.CENTER);
-            string kind = (sel == 9) ? "Thần Cấp (Bị Động + Chủ Động)" : (IsActiveSlot(sel) ? "Hồn Kỹ Chủ Động (HUD)" : "Kỹ Năng Bị Động");
-            mFont.tahoma_7_white.drawString(g, kind, stX + stW / 2, stY + 12, mFont.CENTER);
 
             if (selTier > 0)
             {
                 int floatY = (int)(System.Math.Sin(now * 0.0042) * 2.2);
-                ZeusHonHoanVfx.DrawUiSpinRing(g, sel, selTier, stX + stW / 2, stY + 38 + floatY, 108, 42, now);
+                ZeusHonHoanVfx.DrawUiSpinRing(g, sel, selTier, stX + stW / 2, stY + 33 + floatY, 108, 40, now);
             }
             else
             {
