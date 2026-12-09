@@ -65,6 +65,13 @@ namespace Game2
                 }
                 if (sub == 5) { ZeusHudTheme.SetThanKhiCooldownSec(msg.reader().readInt()); return; }
                 if (sub == 7) { ZeusHudTheme.SetPlanetCooldownSec(msg.reader().readInt()); return; }
+                if (sub == 14)
+                {
+                    int _hcOid = msg.reader().readInt();
+                    int _hcIdx = msg.reader().readByte();
+                    ZeusHonCotVfx.SetPlayerHonCot(_hcOid, _hcIdx);
+                    return;
+                }
                 if (sub == 8)
                 {
                     int oid = msg.reader().readInt();

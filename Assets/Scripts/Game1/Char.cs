@@ -5420,6 +5420,7 @@ namespace Game1
             {
                 return;
             }
+            ZeusHonCotVfx.PaintCharHonCot(g, this);
             ZeusThanKhiVfx.PaintCharAura(g, this);
             if (isMafuba)
             {
