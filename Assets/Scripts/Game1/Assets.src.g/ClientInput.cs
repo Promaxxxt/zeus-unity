@@ -41,7 +41,7 @@ namespace Game1.Assets.src.g
 				tf[i].y = y + 35 + (strPaint.Length - 1) * 20 + i * 35;
 				tf[i].width = w - 20;
 				tf[i].height = mScreen.ITEM_HEIGHT + 2;
-				if (GameCanvas.isTouch && Application.platform != RuntimePlatform.WebGLPlayer)
+				if (GameCanvas.isTouch && UnityEngine.Application.platform != UnityEngine.RuntimePlatform.WebGLPlayer)
 				{
 					tf[0].isFocus = false;
 				}
