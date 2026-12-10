@@ -32,11 +32,12 @@ public static class ZeusAutoBuild
         }
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        string vfxRes = Directory.Exists("Assets/Resources/res/x4") ? "res/x4" : "res/x2";
         int okDh = 0, okHc = 0;
         for (int i = 0; i < 12; i++)
         {
-            if (Resources.Load<Texture2D>("res/x4/DanhHieu/dh_1_f" + i) != null) okDh++;
-            if (Resources.Load<Texture2D>("res/x4/HonCot/hc_1_f" + i) != null) okHc++;
+            if (Resources.Load<Texture2D>(vfxRes + "/DanhHieu/dh_1_f" + i) != null) okDh++;
+            if (Resources.Load<Texture2D>(vfxRes + "/HonCot/hc_1_f" + i) != null) okHc++;
         }
         Debug.Log("[ZeusAutoBuild] VFX Import Check: forced=" + forced + " dh_1=" + okDh + "/12 hc_1=" + okHc + "/12");
         if (okDh < 12 || okHc < 12)
