@@ -344,6 +344,7 @@ namespace Game2.BagVip
 
                     if (items != null && index < items.Length && items[index] != null && items[index].template != null)
                     {
+                        ZeusSlotBg.DrawSlotBg(g, items[index], sx, sy, 30, 30);
                         if (items[index].template.id >= 2103 && items[index].template.id <= 2107) ZeusThanKhiVfx.DrawUiWeaponSpin(g, items[index].template.id, sx + 15, sy + 14); else SmallImage.drawSmallImage(g, items[index].template.iconID, sx + 15, sy + 14, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                         if (items[index].quantity > 1)
                         {
@@ -381,7 +382,6 @@ namespace Game2.BagVip
             {
                 if (!isItemInfo || itemDetails == null) return;
                 ZeusUI.DrawParchmentBox(g, x, y, w, h);
-                ZeusSlotBg.DrawSlotBg(g, itemDetails, sx, sy, 30, 30);
                 SmallImage.drawSmallImage(g, itemDetails.template.iconID, x + 15, y + 15, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 
                 ZeusUI.DrawDragonBtn(g, x + w - 20, y + 3, 17, 15, 1, "X");
