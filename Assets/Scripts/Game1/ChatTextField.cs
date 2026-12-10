@@ -62,7 +62,7 @@ namespace Game1
 			if (GameCanvas.currentDialog == null)
 			{
 				isShow = true;
-				if (!Main.isPC)
+				if (Application.platform != RuntimePlatform.WebGLPlayer && !Main.isPC)
 				{
 					ipKeyboard.openKeyBoard(strChat, ipKeyboard.TEXT, string.Empty, cmdChat2);
 					tfChat.setFocusWithKb(isFocus: true);
@@ -224,7 +224,7 @@ namespace Game1
 			{
 				isShow = true;
 				tfChat.isFocus = true;
-				if (!Main.isPC || Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer)
+				if (Application.platform != RuntimePlatform.WebGLPlayer && (!Main.isPC || Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer))
 				{
 					isShow = false;
 					ipKeyboard.openKeyBoard(strChat, ipKeyboard.TEXT, string.Empty, cmdChat);
@@ -252,7 +252,7 @@ namespace Game1
 			if (GameCanvas.currentDialog == null)
 			{
 				isShow = true;
-				if (!Main.isPC || Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer)
+				if (Application.platform != RuntimePlatform.WebGLPlayer && (!Main.isPC || Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer))
 				{
 					isShow = false;
 					ipKeyboard.openKeyBoard(strChat, ipKeyboard.TEXT, string.Empty, cmdChat2);
@@ -286,7 +286,7 @@ namespace Game1
 				tfChat.setText(string.Empty);
 				right.caption = mResources.CLOSE;
 			}
-			if (!Main.isPC)
+			if (Application.platform != RuntimePlatform.WebGLPlayer && !Main.isPC)
 			{
 				return;
 			}

@@ -27,7 +27,7 @@ namespace Game1
 		public void show(string info, Command ok, int type)
 		{
 			tfInput.setText(string.Empty);
-			tfInput.setIputType(type);
+			tfInput.setIputType(type); if (Application.platform == RuntimePlatform.WebGLPlayer) tfInput.isFocus = true;
 			this.info = mFont.tahoma_8b.splitFontArray(info, GameCanvas.w - padLeft * 2);
 			left = new Command(mResources.CLOSE, GameCanvas.gI(), 8882, null);
 			center = ok;

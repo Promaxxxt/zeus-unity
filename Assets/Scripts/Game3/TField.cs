@@ -819,7 +819,7 @@ namespace Game3
 				{
 					type = true;
 				}
-				if (Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer)
+				if (Application.platform != RuntimePlatform.WebGLPlayer && (Main.isAndroid || Application.platform == RuntimePlatform.IPhonePlayer))
 				{
 					kb = TouchScreenKeyboard.Open(currentTField.text, t, false, false, type, false, currentTField.name);
 					if (kb != null)
