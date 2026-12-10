@@ -1065,14 +1065,32 @@ namespace Game3
 
 		public void drawImageScale(Image image, int x, int y, int w, int h, int tranform)
 		{
+			if (image == null || image.texture == null)
+			{
+				return;
+			}
 			GUI.color = Color.white;
 			x *= zoomLevel;
 			y *= zoomLevel;
 			w *= zoomLevel;
 			h *= zoomLevel;
-			if (image != null)
+			int dx = x + translateX;
+			int dy = y + translateY;
+			if (isClip)
 			{
-				Graphics.DrawTexture(new Rect(x + translateX, y + translateY, (tranform != 0) ? (-w) : w, h), image.texture);
+				int cx = clipX + (isTranslate ? clipTX : 0);
+				int cy = clipY + (isTranslate ? clipTY : 0);
+				if (dx + w <= cx || dx >= cx + clipW || dy + h <= cy || dy >= cy + clipH)
+				{
+					return;
+				}
+				GUI.BeginGroup(new Rect((float)cx, (float)cy, (float)clipW, (float)clipH));
+				GUI.DrawTexture(new Rect((float)(dx - cx), (float)(dy - cy), (float)((tranform != 0) ? (-w) : w), (float)h), image.texture);
+				GUI.EndGroup();
+			}
+			else
+			{
+				Graphics.DrawTexture(new Rect((float)dx, (float)dy, (float)((tranform != 0) ? (-w) : w), (float)h), image.texture);
 			}
 		}
 
