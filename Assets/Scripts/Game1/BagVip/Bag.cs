@@ -171,6 +171,7 @@ namespace Game1.BagVip
 
             if (item != null && item.template != null)
             {
+                ZeusSlotBg.DrawSlotBg(g, item, sx, sy, sw, sh);
                 SmallImage.drawSmallImage(g, item.template.iconID, sx + sw / 2, sy + sh / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
                 if (!isItemInfo && GameCanvas.isPointerHoldIn(sx, sy, sw, sh) && ZeusUI.IsTap())
                 {
@@ -261,7 +262,7 @@ namespace Game1.BagVip
                 DrawBodySlot(g, tkX, tkY, 24, 24, 15, true);
                 if (Char.myCharz().arrItemBody != null && Char.myCharz().arrItemBody.Length > 15 && Char.myCharz().arrItemBody[15] != null && Char.myCharz().arrItemBody[15].template != null && Char.myCharz().arrItemBody[15].template.id >= 2103 && Char.myCharz().arrItemBody[15].template.id <= 2107)
                 {
-                    g.setColor(0x141A29); g.fillRect(tkX + 2, tkY + 2, 20, 20);
+                    ZeusSlotBg.DrawSlotBg(g, Char.myCharz().arrItemBody[15], tkX, tkY, 24, 24);
                     ZeusThanKhiVfx.DrawUiWeaponSpin(g, Char.myCharz().arrItemBody[15].template.id, tkX + 12, tkY + 12);
                 }
                 mFont.tahoma_7_yellow.drawString(g, "Thần Khí", tkX + 12, tkY + 25, mFont.CENTER);
@@ -396,6 +397,7 @@ namespace Game1.BagVip
             {
                 if (!isItemInfo || itemDetails == null) return;
                 ZeusUI.DrawParchmentBox(g, x, y, w, h);
+                ZeusSlotBg.DrawSlotBg(g, itemDetails, sx, sy, 30, 30);
                 SmallImage.drawSmallImage(g, itemDetails.template.iconID, x + 15, y + 15, 0, mGraphics.VCENTER | mGraphics.HCENTER);
 
                 ZeusUI.DrawDragonBtn(g, x + w - 20, y + 3, 17, 15, 1, "X");

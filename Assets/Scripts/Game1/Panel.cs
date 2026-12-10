@@ -2304,6 +2304,7 @@ namespace Game1
                         g.setColor((i != selected) ? 9993045 : 7300181);
                     }
                     g.fillRect(num5, num6, num7, num8);
+                    if (item != null) ZeusSlotBg.DrawSlotBg(g, item, num5, num6, num7, num8);
                     g.drawImage(imgXu, num5 + num7 / 2, num6 + num8 / 2, 3);
                     mFont.tahoma_7_green2.drawString(g, NinjaUtil.getMoneys((!isMe) ? friendMoneyGD : moneyGD) + " " + mResources.XU, num + 5, num2 + 11, 0);
                     mFont.tahoma_7_green.drawString(g, mResources.money_trade, num + 5, num2, 0);
@@ -4173,6 +4174,7 @@ namespace Game1
                 int num9 = ITEM_HEIGHT - 1;
                 g.setColor((i != selected) ? 15196114 : 16383818);
                 g.fillRect(num6, num7, num8, num9);
+                        if (item != null) ZeusSlotBg.DrawSlotBg(g, item, num6, num7, num8, num9);
                 g.setColor((i != selected) ? 9993045 : 9541120);
                 g.fillRect(num3, num4, num5, h);
                 TopInfo topInfo = (TopInfo)vTop.elementAt(i);
@@ -6509,6 +6511,7 @@ namespace Game1
                         }
                     }
                     g.fillRect(num7, num8, num9, num10);
+                    if (item != null) ZeusSlotBg.DrawSlotBg(g, item, num7, num8, num9, num10);
                     if (item != null && item.isSelect && GameCanvas.panel.type == 12)
                     {
                         g.setColor((j != selected) ? 6047789 : 7040779);
