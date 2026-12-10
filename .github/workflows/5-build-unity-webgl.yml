@@ -19,8 +19,8 @@ jobs:
         run: |
           echo "=== Dung luong Resources truoc khi gon ==="
           du -sh Assets/Resources/res/* 2>/dev/null || true
-          rm -rf Assets/Resources/res/x1 Assets/Resources/res/x3 Assets/Resources/res/x4
-          rm -rf Assets/Resources/FontSys/x1 Assets/Resources/FontSys/x3 Assets/Resources/FontSys/x4
+          rm -rf Assets/Resources/res/x1 Assets/Resources/res/x1.meta Assets/Resources/res/x3 Assets/Resources/res/x3.meta Assets/Resources/res/x4 Assets/Resources/res/x4.meta
+          rm -rf Assets/Resources/FontSys/x1 Assets/Resources/FontSys/x1.meta Assets/Resources/FontSys/x3 Assets/Resources/FontSys/x3.meta Assets/Resources/FontSys/x4 Assets/Resources/FontSys/x4.meta
           echo "=== Dung luong Resources sau khi gon (chi giu x2) ==="
           du -sh Assets/Resources/res/* 2>/dev/null || true
 

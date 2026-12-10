@@ -32,7 +32,7 @@ public static class ZeusAutoBuild
         }
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-        string vfxRes = Directory.Exists("Assets/Resources/res/x4") ? "res/x4" : "res/x2";
+        string vfxRes = File.Exists("Assets/Resources/res/x4/DanhHieu/dh_1_f0.png") ? "res/x4" : "res/x2";
         int okDh = 0, okHc = 0;
         for (int i = 0; i < 12; i++)
         {
