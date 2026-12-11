@@ -878,69 +878,81 @@ namespace Game2
 			}
 		}
 
-		public static void autocs()
+	private static int calcAutoStep(int type, double cur, double target, double avail)
+	{
+		long need = (type == 0 || type == 1)
+			? (long)System.Math.Floor((target - cur) / 20.0)
+			: (long)System.Math.Floor(target - cur);
+		if (need <= 0) return 0;
+		long cap = (type == 3) ? 1000L : 30000L;
+		int lo = 0, hi = (int)System.Math.Min(need, cap);
+		while (lo < hi)
 		{
-			int num = HPauto;
-			int num2 = KIauto;
-			int num3 = SDauto;
-			int num4 = DEFauto;
-			while (chiso)
-			{
-				if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
-				{
-					GameScr.info1.addInfo("Đã tắt auto cộng chỉ số", 0);
-					chiso = false;
-				}
-				else if (Char.myCharz().cHPGoc < num - 2000)
-				{
-					if (Char.myCharz().cTiemNang >= Char.myCharz().cHPGoc * 1000 + 199000)
-					{
-						Service.gI().upPotential(0, 100);
-					}
-					else
-					{
-						GameScr.info1.addInfo("Hết tiềm năng", 0);
-						chiso = false;
-					}
-				}
-				else if (Char.myCharz().cMPGoc < num2 - 2000)
-				{
-					if (Char.myCharz().cTiemNang >= Char.myCharz().cMPGoc * 1000 + 199000)
-					{
-						Service.gI().upPotential(1, 100);
-					}
-					else
-					{
-						GameScr.info1.addInfo("Hết tiềm năng", 0);
-						chiso = false;
-					}
-				}
-				else if (Char.myCharz().cDamGoc < num3 - 100)
-				{
-					if (Char.myCharz().cTiemNang >= Char.myCharz().cDamGoc * 10000 + 495000)
-					{
-						Service.gI().upPotential(2, 100);
-					}
-					else
-					{
-						GameScr.info1.addInfo("Hết tiềm năng", 0);
-						chiso = false;
-					}
-				}
-				else if (Char.myCharz().cDefGoc < num4 - 1)
-				{
-					Service.gI().upPotential(3, 100);
-				}
-				else
-				{
-					GameScr.info1.addInfo("Đã dừng Auto cộng chỉ số", 0);
-					chiso = false;
-				}
-				Thread.Sleep(200);
-			}
-			GameScr.info1.addInfo("Đã cộng xong", 0);
-			chiso = false;
+			int mid = (lo + hi + 1) >> 1;
+			double cost;
+			if (type == 0 || type == 1)
+				cost = (double)mid * (cur + 990.0 + 10.0 * (double)mid);
+			else if (type == 2)
+				cost = (double)mid * (2.0 * cur + (double)mid - 1.0) * 50.0;
+			else
+				cost = (double)mid * (cur + 5.0) * 100000.0;
+			if (cost <= avail) lo = mid;
+			else hi = mid - 1;
 		}
+		return lo;
+	}
+
+	public static void autocs()
+	{
+		double num = (double)HPauto;
+		double num2 = (double)KIauto;
+		double num3 = (double)SDauto;
+		double num4 = (double)DEFauto;
+		while (chiso)
+		{
+			if (GameCanvas.isPointerClick && GameCanvas.isPointerJustRelease)
+			{
+				GameScr.info1.addInfo("Đã tắt auto cộng chỉ số", 0);
+				chiso = false;
+				break;
+			}
+			Char me = Char.myCharz();
+			double avail = (double)me.cTiemNang;
+			if ((double)me.cHPGoc < num - 19.0)
+			{
+				int step = calcAutoStep(0, (double)me.cHPGoc, num, avail);
+				if (step > 0) Service.gI().upPotential(0, step);
+				else { GameScr.info1.addInfo("Hết tiềm năng", 0); chiso = false; break; }
+			}
+			else if ((double)me.cMPGoc < num2 - 19.0)
+			{
+				int step = calcAutoStep(1, (double)me.cMPGoc, num2, avail);
+				if (step > 0) Service.gI().upPotential(1, step);
+				else { GameScr.info1.addInfo("Hết tiềm năng", 0); chiso = false; break; }
+			}
+			else if ((double)me.cDamGoc < num3)
+			{
+				int step = calcAutoStep(2, (double)me.cDamGoc, num3, avail);
+				if (step > 0) Service.gI().upPotential(2, step);
+				else { GameScr.info1.addInfo("Hết tiềm năng", 0); chiso = false; break; }
+			}
+			else if ((double)me.cDefGoc < num4)
+			{
+				int step = calcAutoStep(3, (double)me.cDefGoc, num4, avail);
+				if (step > 0) Service.gI().upPotential(3, step);
+				else { GameScr.info1.addInfo("Hết tiềm năng", 0); chiso = false; break; }
+			}
+			else
+			{
+				GameScr.info1.addInfo("Đã dừng Auto cộng chỉ số", 0);
+				chiso = false;
+				break;
+			}
+			Thread.Sleep(80);
+		}
+		GameScr.info1.addInfo("Đã cộng xong", 0);
+		chiso = false;
+	}
 
 		public static void Ak()
 		{
