@@ -184,7 +184,7 @@ namespace Game1
                     string dsc = cr.desc ?? "";
                     if (dsc.Length > 26) dsc = dsc.Substring(0, 25) + "..";
                     mFont.tahoma_7.drawString(g, dsc, lx + 112, ry + 6, mFont.LEFT);
-                    ZeusUI.DrawDragonBtn(g, lx + lw - 76, ry + 3, 58, 16, cr.used ? 2 : 1, cr.used ? "Đã nhận" : "Nhận");
+                    ZeusUI.DrawDragonBtn(g, lx + lw - 76, ry + 3, 58, 16, cr.used ? 0 : 1, cr.used ? "Đã nhận" : "Nhận");
                 }
                 g.setClip(0, 0, GameCanvas.w, GameCanvas.h);
 
@@ -197,8 +197,8 @@ namespace Game1
                 }
             }
 
-            ZeusUI.DrawDragonBtn(g, px + 88, py + 198, 124, 23, 1, "NHẬN CODE CHỌN");
-            ZeusUI.DrawDragonBtn(g, px + 228, py + 198, 124, 23, 0, "NHẬP MÃ ẨN");
+            // [ZEUS_GIFTCODE_ROW_CLAIM] Chỉ giữ nút NHẬP MÃ ẨN ở dưới, bấm trực tiếp nút Nhận ở từng dòng code
+            ZeusUI.DrawDragonBtn(g, px + (pw - 144) / 2, py + 198, 144, 23, 0, "NHẬP MÃ ẨN");
 
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);
             if (GameScr.info1 != null) GameScr.info1.paint(g);
@@ -242,19 +242,24 @@ namespace Game1
                 {
                     selIdx = idx;
                     GameCanvas.isPointerJustRelease = false;
+                    int btnX = lx + lw - 76;
+                    if (GameCanvas.px >= btnX - 4 && GameCanvas.px <= btnX + 62)
+                    {
+                        ZeusSfx.PlayClick();
+                        if (!rows[idx].used)
+                        {
+                            sendRedeem((sbyte)curTab, rows[idx].code);
+                        }
+                        else
+                        {
+                            GameScr.info1.addInfo("Bạn đã nhận mã này rồi!", 0);
+                        }
+                    }
                     return;
                 }
             }
 
-            if (GameCanvas.isPointerHoldIn(px + 88, py + 198, 124, 23))
-            {
-                GameCanvas.isPointerJustRelease = false;
-                if (rows.Count > 0 && selIdx >= 0 && selIdx < rows.Count)
-                    sendRedeem((sbyte)curTab, rows[selIdx].code);
-                return;
-            }
-
-            if (GameCanvas.isPointerHoldIn(px + 228, py + 198, 124, 23))
+            if (GameCanvas.isPointerHoldIn(px + (pw - 144) / 2, py + 198, 144, 23))
             {
                 GameCanvas.isPointerJustRelease = false;
                 ChatTextField.gI().strChat = "Nhập mã Giftcode";

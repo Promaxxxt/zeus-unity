@@ -330,9 +330,13 @@ namespace Game2.BagVip
                         int cx = rx + 5;
                         var tpl = templates[t];
 
-                        g.setColor(0x13222B);
+                        bool isClaimedRow = (tpl.active == 0 && Char.myCharz().active_phucloi != null && tpl.Id >= 0 && tpl.Id < Char.myCharz().active_phucloi.Length && Char.myCharz().active_phucloi[tpl.Id] != 0);
+                        bool canClaimRow = (PhucLoiList.arrPhucLoi[currIndex].action == 2)
+                            ? (curCount == tpl.max_count)
+                            : (curCount >= tpl.max_count);
+                        g.setColor((!isClaimedRow && canClaimRow) ? 0x122D24 : 0x13222B);
                         g.fillRect(cx, cy, cw, CARD_H, 3);
-                        g.setColor(0xC99945);
+                        g.setColor((!isClaimedRow && canClaimRow) ? 0x4ADE80 : 0xC99945);
                         g.drawRect(cx, cy, cw - 1, CARD_H - 1);
 
                         g.setColor(0xF7E8C8);
@@ -391,13 +395,40 @@ namespace Game2.BagVip
 
                         int bx = cx + cw - btnW - 5;
                         int by = cy + 17;
-                        bool isClaimed = (tpl.active == 0 && Char.myCharz().active_phucloi != null && tpl.Id >= 0 && tpl.Id < Char.myCharz().active_phucloi.Length && Char.myCharz().active_phucloi[tpl.Id] != 0);
-                        bool canClaim = (PhucLoiList.arrPhucLoi[currIndex].action == 2)
-                            ? (curCount == tpl.max_count)
-                            : (curCount >= tpl.max_count);
-                        string btnLbl = isClaimed ? "Đã nhận" : (tpl.active == 0 ? "Nhận" : "Mua");
-                        int btnStyle = isClaimed ? 3 : (canClaim ? 2 : 0);
-                        ZeusUI.DrawDragonBtn(g, bx, by, btnW, 24, btnStyle, btnLbl);
+                        // [ZEUS_PHUCLOI_BTN_STYLE] Phân biệt rõ 3 trạng thái: Đủ điều kiện (sáng nổi bật) / Chưa đủ (xám tối) / Đã nhận (mờ dịu)
+                        bool isClaimed = isClaimedRow;
+                        bool canClaim = canClaimRow;
+                        if (isClaimed)
+                        {
+                            g.setColor(0x14241F); g.fillRect(bx, by, btnW, 24, 3);
+                            g.setColor(0x3B6656); g.drawRect(bx, by, btnW - 1, 23);
+                            mFont.tahoma_7_grey.drawString(g, "Đã nhận", bx + btnW / 2, by + 7, mFont.CENTER);
+                        }
+                        else if (canClaim)
+                        {
+                            bool pulse = (GameCanvas.gameTick % 16) < 8;
+                            // Viền phát sáng nổi bật
+                            g.setColor(pulse ? 0xFDE047 : 0x4ADE80);
+                            g.fillRect(bx - 1, by - 1, btnW + 2, 26, 3);
+                            // Nền xanh ngọc tươi + bóng sáng phía trên
+                            g.setColor(0x15803D); g.fillRect(bx + 1, by + 1, btnW - 2, 22, 2);
+                            g.setColor(0x22C55E); g.fillRect(bx + 1, by + 1, btnW - 2, 11, 2);
+                            g.setColor(0xBBF7D0); g.fillRect(bx + 3, by + 2, btnW - 6, 2);
+                            // Chấm đỏ thông báo góc trên phải
+                            g.setColor(0xFEF08A); g.fillRect(bx + btnW - 6, by - 2, 7, 7, 3);
+                            g.setColor(0xEF4444); g.fillRect(bx + btnW - 5, by - 1, 5, 5, 2);
+                            string readyLbl = (tpl.active == 0) ? "NHẬN" : "MUA";
+                            mFont.tahoma_7b_dark.drawString(g, readyLbl, bx + btnW / 2 + 1, by + 8, mFont.CENTER);
+                            mFont.tahoma_7b_white.drawString(g, readyLbl, bx + btnW / 2, by + 7, mFont.CENTER);
+                        }
+                        else
+                        {
+                            g.setColor(0x23282E); g.fillRect(bx, by, btnW, 24, 3);
+                            g.setColor(0x1B1F24); g.fillRect(bx + 1, by + 12, btnW - 2, 11);
+                            g.setColor(0x4B5563); g.drawRect(bx, by, btnW - 1, 23);
+                            string lockLbl = (tpl.active == 0) ? "Chưa đủ" : "Mua";
+                            mFont.tahoma_7_grey.drawString(g, lockLbl, bx + btnW / 2, by + 7, mFont.CENTER);
+                        }
 
                         if (!isClaimed && !isItemInfo && !isShowInfo
                             && GameCanvas.isPointerHoldIn(bx, by - scrollList.cmy, btnW, 24)
