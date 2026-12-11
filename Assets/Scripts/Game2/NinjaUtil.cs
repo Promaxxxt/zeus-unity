@@ -166,7 +166,7 @@
                 text = num + text;
                 return text;
             }
-            else if (m.e < 38)
+            else if (m.e < 18)
             {
                 string[] suffixes = { "", " K", " Tr", " Tỷ",
                     " K.Tỷ", " Tr.Tỷ", " Tỷ.Tỷ",
@@ -190,7 +190,7 @@
                 {
                     baseValue = baseValue.Substring(0, baseValue.Length - 3);
                 }
-                return $"{baseValue} x10^{m.e}";
+                return $"{baseValue}x10^{m.e}";
             }
         }
 
@@ -218,7 +218,7 @@
                 text = num + text;
                 return text;
             }
-            else if (m > 99_999_999_999D && m < 99_999_999_999_999_999_999_999_999_999_999_999_999D)
+            else if (m > 99_999_999_999D && m < 1_000_000_000_000_000_000D)
             {
                 string[] suffixes = { "", " K", " Tr", " Tỷ",
                     " K.Tỷ", " Tr.Tỷ", " Tỷ.Tỷ",
@@ -260,7 +260,7 @@
                     baseValue = baseValue.Substring(0, baseValue.Length - 3);
                 }
 
-                return $"{baseValue} x10^{exponent}";
+                return $"{baseValue}x10^{exponent}";
             }
         }
 

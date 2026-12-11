@@ -315,7 +315,7 @@ namespace Game1.BagVip
                 mFont.tahoma_7_white.drawString(g, Res.formatNumber2(c.cMP), rxStat + 16 + barW / 2, sy + 9, mFont.CENTER);
 
                 mFont.tahoma_7_yellow.drawString(g, "DMG", rxStat, sy + 18, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(c.cDamFull), rxStat + 24, sy + 18, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, NinjaUtil.NumberText(c.cDamFull), rxStat + 24, sy + 18, mFont.LEFT);
             }
 
             int rx = X + 224, ry = Y + 47, rw = 172, rh = 174;
