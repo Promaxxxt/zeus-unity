@@ -34,6 +34,8 @@ namespace Game1
 		public static int HP = 9;
 
 		public static int MP = 10;
+		public static int COMBAT_BLOOD = 11;
+		public static int COMBAT_CRIT = 12;
 
 		private int space;
 

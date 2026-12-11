@@ -7198,11 +7198,11 @@ namespace Game1
                 {
                     if (isCrit)
                     {
-                        GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 20, 0, -2, mFont.FATAL);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 22, 0, -2, mFont.COMBAT_CRIT);
                     }
                     else
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, mFont.RED);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, mFont.COMBAT_BLOOD);
                     }
                 }
             }

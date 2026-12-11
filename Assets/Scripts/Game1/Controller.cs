@@ -2885,11 +2885,11 @@ namespace Game1
                                     {
                                         if (flag3)
                                         {
-                                            GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch - 10, 0, -3, mFont.FATAL);
+                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch - 18, 0, -3, mFont.COMBAT_CRIT);
                                         }
                                         else
                                         {
-                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch, 0, -3, mFont.RED);
+                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch, 0, -3, mFont.COMBAT_BLOOD);
                                         }
                                     }
                                 }
@@ -2932,11 +2932,11 @@ namespace Game1
                                 {
                                     if (flag4)
                                     {
-                                        GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(num18), @char.cx, @char.cy - @char.ch - 10, 0, -3, mFont.FATAL);
+                                        GameScr.startFlyText("-" + NinjaUtil.NumberText(num18), @char.cx, @char.cy - @char.ch - 18, 0, -3, mFont.COMBAT_CRIT);
                                     }
                                     else
                                     {
-                                        GameScr.startFlyText("-" + NinjaUtil.NumberText(num18), @char.cx, @char.cy - @char.ch, 0, -3, mFont.ORANGE);
+                                        GameScr.startFlyText("-" + NinjaUtil.NumberText(num18), @char.cx, @char.cy - @char.ch, 0, -3, mFont.COMBAT_BLOOD);
                                     }
                                 }
                             }
