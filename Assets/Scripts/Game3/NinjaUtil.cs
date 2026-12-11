@@ -143,7 +143,7 @@
 		        public static string getMoneys(BigDouble m)
         {
             if (m.IsZero) return "0";
-            if (m.e >= 38) return NumberText(m);
+            if (m.e >= 18) return NumberText(m);
             BigInteger integerPart = (BigInteger)m.ToDouble();
             return integerPart.ToString("#,##0");
         }

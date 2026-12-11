@@ -127,11 +127,8 @@ namespace Game3
 
 			float sx = x * zoom;
 			float sy = (y + bounceY) * zoom;
-			if (g.isTranslate)
-			{
-				sx += g.translateX;
-				sy += g.translateY;
-			}
+			sx += g.getTranslateX() * zoom;
+			sy += (g.getTranslateY() - mGraphics.addYWhenOpenKeyBoard) * zoom;
 			float curX = sx - totalW * 0.5f;
 			float curY = sy - (isCrit ? 4f * zoom : 0f);
 
