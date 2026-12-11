@@ -153,21 +153,32 @@ namespace Game1
             catch { }
         }
 
+        private static bool IsInGame()
+        {
+            return GameCanvas.currentScreen != null && GameCanvas.currentScreen == GameScr.gI() && Char.myCharz() != null;
+        }
+
         public override void paint(mGraphics g)
         {
             if (!isShow) return;
             if (imgHudBoss == null || imgBossHpFrame == null) LoadDragonHudIcons();
             firstCommand.paint(g);
-            if (imgHudBoss != null)
+            if (IsInGame())
             {
-                g.drawImage(imgHudBoss, bossX, bossY);
-            }
-            else
-            {
-                ZeusUI.DrawDragonBtn(g, bossX, bossY + 2, 28, 24, 1, "BOSS");
+                if (imgHudBoss != null)
+                {
+                    g.drawImage(imgHudBoss, bossX, bossY);
+                }
+                else
+                {
+                    ZeusUI.DrawDragonBtn(g, bossX, bossY + 2, 28, 24, 1, "BOSS");
+                }
             }
             paintTab(g);
-            paintBossHpBar(g);
+            if (IsInGame())
+            {
+                paintBossHpBar(g);
+            }
             base.paint(g);
         }
 
@@ -201,13 +212,16 @@ namespace Game1
                 firstCommand.Invoke();
                 return true;
             }
-            int bw = (imgHudBoss != null) ? imgHudBoss.getWidth() : 28;
-            int bh = (imgHudBoss != null) ? imgHudBoss.getHeight() : 28;
-            if (GameCanvas.isPointerHoldIn(bossX, bossY, bw, bh))
+            if (IsInGame())
             {
-                GameCanvas.isPointerJustRelease = false;
-                ZeusBossInfoScr.open();
-                return true;
+                int bw = (imgHudBoss != null) ? imgHudBoss.getWidth() : 28;
+                int bh = (imgHudBoss != null) ? imgHudBoss.getHeight() : 28;
+                if (GameCanvas.isPointerHoldIn(bossX, bossY, bw, bh))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    ZeusBossInfoScr.open();
+                    return true;
+                }
             }
             if (selectTab)
             {
