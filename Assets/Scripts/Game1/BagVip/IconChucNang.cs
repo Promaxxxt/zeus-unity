@@ -131,8 +131,8 @@ namespace Game1.BagVip
                 int cellW = availW / cols;
                 if (cellW < 38)
                 {
-                    cellW = Math.Max(30, (GameCanvas.w - 20) / cols);
-                    leftLimit = Math.Max(10, (GameCanvas.w - cols * cellW) / 2);
+                    cellW = System.Math.Max(30, (GameCanvas.w - 20) / cols);
+                    leftLimit = System.Math.Max(10, (GameCanvas.w - cols * cellW) / 2);
                     availW = cols * cellW;
                 }
                 else if (cellW > 46)
@@ -140,13 +140,13 @@ namespace Game1.BagVip
                     cellW = 46;
                 }
 
-                int iconDraw = Math.Min(28, cellW - 10);
+                int iconDraw = System.Math.Min(28, cellW - 10);
                 if (iconDraw < 22) iconDraw = 22;
                 int slotDraw = iconDraw + 6;
                 int cellH = iconDraw + 17;
 
                 int gridW = cols * cellW;
-                int startX = leftLimit + Math.Max(0, (availW - gridW) / 2);
+                int startX = leftLimit + System.Math.Max(0, (availW - gridW) / 2);
 
                 ZeusUI.Load();
 
