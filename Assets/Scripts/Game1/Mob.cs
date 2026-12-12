@@ -283,7 +283,9 @@ namespace Game1
 			maxHp = maxp;
 			this.levelBoss = levelBoss;
 			updateHp_bar();
-			per_tem = (int)((long)hp * 100L / maxHp);
+			per_tem = (maxHp > 0) ? GameScr.LongToInt(hp * 100 / maxHp) : 0;
+			if (per_tem < 0) per_tem = 0;
+			if (per_tem > 100) per_tem = 100;
 			isDie = false;
 			xSd = pointx;
 			ySd = pointy;
@@ -1404,8 +1406,10 @@ namespace Game1
 
 		public void updateHp_bar()
 		{
-			len = (int)((long)hp * 100L / maxHp * w_hp_bar) / 100;
-			per = (int)((long)hp * 100L / maxHp);
+			per = (maxHp > 0) ? GameScr.LongToInt(hp * 100 / maxHp) : 0;
+			if (per < 0) per = 0;
+			if (per > 100) per = 100;
+			len = per * w_hp_bar / 100;
 			if (per == 100)
 			{
 				per_tem = per;

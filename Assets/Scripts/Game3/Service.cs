@@ -4,7 +4,7 @@ namespace Game3
 	using AssemblyCSharp.Mod.PickMob;
 	using UnityEngine;
 	using AssemblyCSharp.Mod.Xmap;
-	using Game1.Assets.src.g;
+	using Game3.Assets.src.g;
 
 	public class Service
 	{

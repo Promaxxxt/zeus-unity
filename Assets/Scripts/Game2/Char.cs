@@ -5806,8 +5806,10 @@ namespace Game2
             {
                 return;
             }
-            len = (int)((long)cHP * 100L / cHPFull * w_hp_bar) / 100;
-            num = (int)((long)cHP * 100L / cHPFull);
+            num = (cHPFull > 0) ? GameScr.LongToInt(cHP * 100 / cHPFull) : 0;
+            if (num < 0) num = 0;
+            if (num > 100) num = 100;
+            len = num * w_hp_bar / 100;
             if (num < 30)
             {
                 imgHPtem = GameScr.imgHP_tm_do;
@@ -7198,11 +7200,11 @@ namespace Game2
                 {
                     if (isCrit)
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 22, 0, -2, me ? mFont.COMBAT_BOSS_CRIT : mFont.COMBAT_CRIT);
+                        GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 20, 0, -2, mFont.FATAL);
                     }
                     else
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, me ? mFont.COMBAT_BOSS_BLOOD : mFont.COMBAT_BLOOD);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, mFont.RED);
                     }
                 }
             }

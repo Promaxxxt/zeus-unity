@@ -834,6 +834,15 @@ namespace Game1.Assets.src.f
 				{
 					short num36 = msg.reader().readShort();
 					int num37 = msg.reader().readShort();
+					if (num37 <= 0)
+					{
+						ItemTime existRm = ItemTime.getItemById(num36);
+						if (existRm != null)
+						{
+							Char.vItemTime.removeElement(existRm);
+						}
+						break;
+					}
 					if (ItemTime.isExistItem(num36))
 					{
 						ItemTime.getItemById(num36).initTime(num37);

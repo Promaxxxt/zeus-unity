@@ -3,7 +3,7 @@ namespace Game2
     using System;
     using System.Threading;
     using AssemblyCSharp.Mod.Xmap;
-    using Game1.Assets.src.g;
+    using Game2.Assets.src.g;
     using NUnit.Framework.Interfaces;
     using UnityEngine;
 
@@ -6694,14 +6694,14 @@ namespace Game2
                     if (num3 - cmy <= yScroll + hScroll && num3 - cmy >= yScroll - ITEM_HEIGHT)
                     {
                         Item item = arrItemBody[num];
-                        if (item == null && num == 16)
-                        {
-                            mFont.tahoma_7_grey.drawString(g, "Ô 17: Hồn Cốt", num2 + 5, num3 + 6, 0);
-                        }
                         g.setColor((i == selected) ? 16383818 : 15196114);
                         g.fillRect(num2, num3, num4, num5);
                         g.setColor((i == selected) ? 9541120 : 9993045);
                         g.fillRect(num6, num7, num8, num9);
+                        if (item == null && num == 16)
+                        {
+                            mFont.tahoma_7_grey.drawString(g, "Ô 17: Hồn Cốt", num2 + 5, num3 + 6, 0);
+                        }
                     if (item != null) ZeusSlotBg.DrawSlotBg(g, item, num6, num7, num8, num9);
                         if (item != null)
                         {

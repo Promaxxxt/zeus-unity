@@ -834,6 +834,15 @@ namespace Game2.Assets.src.f
 				{
 					short num36 = msg.reader().readShort();
 					int num37 = msg.reader().readShort();
+					if (num37 <= 0)
+					{
+						ItemTime existRm = ItemTime.getItemById(num36);
+						if (existRm != null)
+						{
+							Char.vItemTime.removeElement(existRm);
+						}
+						break;
+					}
 					if (ItemTime.isExistItem(num36))
 					{
 						ItemTime.getItemById(num36).initTime(num37);
@@ -937,7 +946,7 @@ namespace Game2.Assets.src.f
 					if (b11 != 0 && b11 == 1)
 					{
 						GameCanvas.loginScr.isLogin2 = false;
-						Service.gI().login(Rms.loadRMSString("acc2"), Rms.loadRMSString("pass2"), GameMidlet.VERSION, 0);
+						Service.gI().login(Rms.loadRMSString("acc"), Rms.loadRMSString("pass"), GameMidlet.VERSION, 0);
 						LoginScr.isLoggingIn = true;
 					}
 					break;
@@ -947,7 +956,7 @@ namespace Game2.Assets.src.f
 					GameCanvas.loginScr.isLogin2 = true;
 					GameCanvas.connect();
 					string text = msg.reader().readUTF();
-					Rms.saveRMSString("userAo2" + ServerListScreen.ipSelect, text);
+					Rms.saveRMSString("userAo" + ServerListScreen.ipSelect, text);
 					Service.gI().setClientType();
 					Service.gI().login(text, string.Empty, GameMidlet.VERSION, 1);
 					break;
