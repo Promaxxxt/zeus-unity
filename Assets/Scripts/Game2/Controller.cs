@@ -2610,7 +2610,7 @@ namespace Game2
                     case 11:
                         {
                             GameCanvas.debug("SA9", 2);
-                            int num13 = msg.reader().readByte();
+                            int num13 = msg.reader().readUnsignedByte();
                             sbyte b9 = msg.reader().readByte();
                             if (b9 != 0)
                             {
