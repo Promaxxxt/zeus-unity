@@ -7200,11 +7200,11 @@ namespace Game3
                 {
                     if (isCrit)
                     {
-                        GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 20, 0, -2, mFont.FATAL);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 22, 0, -2, me ? mFont.COMBAT_BOSS_CRIT : mFont.COMBAT_CRIT);
                     }
                     else
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, mFont.RED);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, me ? mFont.COMBAT_BOSS_BLOOD : mFont.COMBAT_BLOOD);
                     }
                 }
             }

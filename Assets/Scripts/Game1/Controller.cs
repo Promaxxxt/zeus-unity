@@ -427,7 +427,7 @@ namespace Game1
                                         }
                                         else
                                         {
-                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num124), mob.x, mob.y - mob.h, 0, -2, mFont.ORANGE);
+                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num124), mob.x, mob.y - mob.h, 0, -2, mFont.COMBAT_BLOOD);
                                         }
                                     }
                                 }
@@ -477,7 +477,7 @@ namespace Game1
                                 }
                                 else
                                 {
-                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num126), mob8.x, mob8.y - mob8.h, 0, -2, mFont.ORANGE);
+                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num126), mob8.x, mob8.y - mob8.h, 0, -2, mFont.COMBAT_BLOOD);
                                 }
                             }
                             if (b48 == 6)
@@ -4232,7 +4232,7 @@ namespace Game1
                                 GameCanvas.debug("SA83v2", 2);
                                 if (flag10)
                                 {
-                                    GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(num183), mob9.x, mob9.getY() - mob9.getH() - 10, 0, -2, mFont.FATAL);
+                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num183), mob9.x, mob9.getY() - mob9.getH() - 18, 0, -2, mFont.COMBAT_CRIT);
                                 }
                                 else if (num183 == 0)
                                 {
@@ -4242,7 +4242,7 @@ namespace Game1
                                 }
                                 else if (num183 > 1)
                                 {
-                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num183), mob9.x, mob9.getY() - mob9.getH(), 0, -2, mFont.ORANGE);
+                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num183), mob9.x, mob9.getY() - mob9.getH(), 0, -2, mFont.COMBAT_BLOOD);
                                 }
                             }
                             GameCanvas.debug("SA83v3", 2);
@@ -4291,11 +4291,11 @@ namespace Game1
                                 BigDouble num192 = msg.readGioiHan();
                                 if (msg.reader().readBool())
                                 {
-                                    GameScr.startFlyText("Chí mạng\n-" + NinjaUtil.NumberText(num192), mob9.x, mob9.y - mob9.h - 10, 0, -2, mFont.FATAL);
+                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num192), mob9.x, mob9.y - mob9.h - 18, 0, -2, mFont.COMBAT_CRIT);
                                 }
                                 else
                                 {
-                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num192), mob9.x, mob9.y - mob9.h, 0, -2, mFont.ORANGE);
+                                    GameScr.startFlyText("-" + NinjaUtil.NumberText(num192), mob9.x, mob9.y - mob9.h, 0, -2, mFont.COMBAT_BLOOD);
                                 }
                                 sbyte b78 = msg.reader().readByte();
                                 for (int num193 = 0; num193 < b78; num193++)
