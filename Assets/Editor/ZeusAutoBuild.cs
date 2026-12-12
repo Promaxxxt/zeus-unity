@@ -13,13 +13,14 @@ public static class ZeusAutoBuild
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         string[] dirs = {
             "Assets/Resources/res/x1/DanhHieu", "Assets/Resources/res/x2/DanhHieu", "Assets/Resources/res/x3/DanhHieu", "Assets/Resources/res/x4/DanhHieu",
-            "Assets/Resources/res/x1/HonCot", "Assets/Resources/res/x2/HonCot", "Assets/Resources/res/x3/HonCot", "Assets/Resources/res/x4/HonCot"
+            "Assets/Resources/res/x1/HonCot", "Assets/Resources/res/x2/HonCot", "Assets/Resources/res/x3/HonCot", "Assets/Resources/res/x4/HonCot",
+            "Assets/Resources/res/x1/ParallaxBg", "Assets/Resources/res/x2/ParallaxBg", "Assets/Resources/res/x3/ParallaxBg", "Assets/Resources/res/x4/ParallaxBg"
         };
         int forced = 0;
         foreach (string d in dirs)
         {
             if (!Directory.Exists(d)) continue;
-            string[] files = Directory.GetFiles(d, "*.png");
+            string[] files = Directory.GetFiles(d, "*.png", SearchOption.AllDirectories);
             foreach (string f in files)
             {
                 string ap = f.Replace("\\", "/");
@@ -40,7 +41,15 @@ public static class ZeusAutoBuild
             if (Resources.Load<Texture2D>(vfxRes + "/HonCot/hc_1_f" + i) != null) okHc++;
         }
         Debug.Log("[ZeusAutoBuild] VFX Import Check: forced=" + forced + " dh_1=" + okDh + "/12 hc_1=" + okHc + "/12");
-        if (okDh < 12 || okHc < 12)
+        int okPx = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            if (Resources.Load<Texture2D>(vfxRes + "/ParallaxBg/sd_gate/L" + i) != null) okPx++;
+            if (Resources.Load<Texture2D>(vfxRes + "/ParallaxBg/sd_divinecore/L" + i) != null) okPx++;
+        }
+        if (Resources.Load<Texture2D>(vfxRes + "/ParallaxBg/sd_fx/fg_divinecore") != null) okPx++;
+        Debug.Log("[ZeusAutoBuild] ParallaxBg Check: " + okPx + "/9");
+        if (okDh < 12 || okHc < 12 || okPx < 9)
         {
             Debug.LogError("[ZeusAutoBuild] THIEU FRAME VFX! Dung build ngay.");
             EditorApplication.Exit(1);

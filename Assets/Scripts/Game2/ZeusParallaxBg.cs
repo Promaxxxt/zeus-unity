@@ -27,6 +27,9 @@ namespace Game2
             if (mapId == 241) return "sd_reaper";
             if (mapId == 242) return "sd_mecha";
             if (mapId == 243) return "sd_thunder";
+            if (mapId == 244) return "sd_colosseum";
+            if (mapId == 245) return "sd_voidrift";
+            if (mapId == 246) return "sd_divinecore";
             // === END TINH DAU DAI SAM LAM ===
 
 
@@ -127,6 +130,7 @@ namespace Game2
         private static Image sdFgGate, sdFgCentury, sdFgLamNgan, sdFgSpring, sdFgMandala, sdFgSpider;
         private static Image sdFgAbyss, sdFgSunset, sdFgCrystal, sdFgSakura, sdFgVolcano, sdFgBloodmoon, sdFgAstral;
         private static Image sdFgGlacier, sdFgReaper, sdFgMecha, sdFgThunder;
+        private static Image sdFgColosseum, sdFgVoidrift, sdFgDivinecore;
 
         private static void EnsureSdFxLoaded()
         {
@@ -152,6 +156,9 @@ namespace Game2
             sdFgReaper    = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_reaper.png");
             sdFgMecha     = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_mecha.png");
             sdFgThunder   = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_thunder.png");
+            sdFgColosseum = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_colosseum.png");
+            sdFgVoidrift  = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_voidrift.png");
+            sdFgDivinecore = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_divinecore.png");
         }
 
         private static void PaintTinhDauLiveFx(mGraphics g, string biome, int cmx, long now, int fullH)
@@ -175,7 +182,7 @@ namespace Game2
         public static void PaintForegroundOverlay(mGraphics g)
         {
             int mid = TileMap.mapID;
-            if (mid < 227 || mid > 243) return;
+            if (mid < 227 || mid > 246) return;
             EnsureSdFxLoaded();
             Image fg = sdFgGate;
             if (mid == 228) fg = sdFgCentury;
@@ -194,12 +201,15 @@ namespace Game2
             else if (mid == 241) fg = sdFgReaper;
             else if (mid == 242) fg = sdFgMecha;
             else if (mid == 243) fg = sdFgThunder;
+            else if (mid == 244) fg = sdFgColosseum;
+            else if (mid == 245) fg = sdFgVoidrift;
+            else if (mid == 246) fg = sdFgDivinecore;
             if (fg == null) return;
             int tileW = 256;
             int tileH = 96;
             int startX = (GameScr.cmx / tileW) * tileW - tileW;
             int endX = GameScr.cmx + GameCanvas.w + tileW;
-            int drawY = 456 - 32;
+            int drawY = (TileMap.pxh > tileH) ? (TileMap.pxh - tileH) : (456 - 32);
             for (int x = startX; x < endX; x += tileW)
             {
                 g.drawImageScale(fg, x, drawY, tileW + 1, tileH, 0);
