@@ -2297,9 +2297,9 @@ namespace Game2
                 {
                     xS[i] = i * (25 + padSkill);
                     yS[i] = ySkill;
-                    if (xS.Length > 6 && i >= xS.Length / 2 + 1)//12 skill ghi 6, 10 skill ghi 5
+                    if (xS.Length > 6 && i >= xS.Length / 2)//12 skill: 6 duoi (0..5) + 6 tren (6..11)
                     {
-                        xS[i] = (i - xS.Length / 2 - 1) * (25 + padSkill);
+                        xS[i] = (i - xS.Length / 2) * (25 + padSkill);
                         yS[i] = ySkill - 32;
                     }
                 }
@@ -2324,9 +2324,9 @@ namespace Game2
                 {
                     xS[j] = j * wSkill;
                     yS[j] = ySkill;
-                    if (xS.Length > 6 && j >= xS.Length / 2 + 1)//12 skill ghi 6, 10 skill ghi 5
+                    if (xS.Length > 6 && j >= xS.Length / 2)//12 skill: 6 duoi (0..5) + 6 tren (6..11)
                     {
-                        xS[j] = (j - xS.Length / 2 - 1) * wSkill;
+                        xS[j] = (j - xS.Length / 2) * wSkill;
                         yS[j] = ySkill - 32;
                     }
                 }
@@ -3203,11 +3203,18 @@ namespace Game2
                                     doSelectSkill(keySkill[9], true);
                                 }
                             }
-                            else if (GameCanvas.keyPressed[0])
+                            else if (GameCanvas.keyAsciiPress == '-')
                             {
                                 if (keySkill[10] != null)
                                 {
                                     doSelectSkill(keySkill[10], true);
+                                }
+                            }
+                            else if (GameCanvas.keyAsciiPress == '=')
+                            {
+                                if (keySkill[11] != null)
+                                {
+                                    doSelectSkill(keySkill[11], true);
                                 }
                             }
                             else if (GameCanvas.keyAsciiPress == 114)
