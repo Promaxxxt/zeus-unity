@@ -964,7 +964,7 @@ namespace Game3
 			if (me == null || s == null || s.template == null) return BigDouble.Zero;
 			if (s.template.manaUseType == 1) return me.cMPFull * s.manaUse / 100;
 			if (s.template.manaUseType == 2) return me.cMP;
-			return new BigDouble(s.manaUse);
+			return s.manaUse;
 		}
 
 		private static void TriggerAkSkill(Char me, int targetX, bool isCharTarget)
