@@ -9,6 +9,23 @@ namespace Game3
 
         public static string GetBiomeForBgId(int bgId, int mapId)
         {
+            // === TINH DAU DAI SAM LAM 20 MAPS (#227-#246) ===
+            if (mapId == 227) return "sd_gate";
+            if (mapId >= 228 && mapId <= 230) return "sd_century";
+            if (mapId >= 231 && mapId <= 233) return "sd_poison";
+            if (mapId >= 234 && mapId <= 236) return "sd_sunset";
+            if (mapId == 237) return "sd_boss_01_flame";
+            if (mapId == 238) return "sd_boss_02_bloodmoon";
+            if (mapId == 239) return "sd_boss_03_emerald";
+            if (mapId == 240) return "sd_boss_04_goldclaw";
+            if (mapId == 241) return "sd_boss_05_jade";
+            if (mapId == 242) return "sd_boss_06_titan";
+            if (mapId == 243) return "sd_boss_07_azure";
+            if (mapId == 244) return "sd_boss_08_eclipse";
+            if (mapId == 245) return "sd_boss_09_golden";
+            if (mapId == 246) return "sd_boss_10_lifelake";
+            // === END TINH DAU DAI SAM LAM ===
+
             if (mapId == 45 || mapId == 46 || mapId == 48) return "kami_clouds";
             if (mapId == 47 || mapId == 6 || mapId == 111 || mapId == 146) return "earth_forest";
             if (mapId == 49 || mapId == 141 || mapId == 142 || mapId == 143) return "otherworld";
