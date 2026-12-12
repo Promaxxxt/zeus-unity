@@ -377,12 +377,20 @@ namespace Game3.AssemblyCSharp.Mod.PickMob
 			{
 				return false;
 			}
+			if (skill == null)
+			{
+				return true;
+			}
 			bool flag = (SkillBetter.template.id == 17 && skill.template.id == 2);
-			return skill == null || skill.coolDown < SkillBetter.coolDown || flag;
+			return skill.coolDown < SkillBetter.coolDown || flag;
 		}
 
 		private static bool CanUseSkill(Skill skill)
 		{
+			if (skill == null || skill.template == null || skill.template.type != 1)
+			{
+				return false;
+			}
 			if (mSystem.currentTimeMillis() - skill.lastTimeUseThisSkill > (long)skill.coolDown + 25L)
 			{
 				skill.paintCanNotUseSkill = false;
@@ -390,7 +398,7 @@ namespace Game3.AssemblyCSharp.Mod.PickMob
 			return (!skill.paintCanNotUseSkill || IdSkillsMelee.Contains(skill.template.id)) && !IdSkillsCanNotAttack.Contains(skill.template.id) && Char.myCharz().cMP >= GetManaUseSkill(skill);
 		}
 
-		private static double GetManaUseSkill(Skill skill)
+		private static BigDouble GetManaUseSkill(Skill skill)
 		{
 			if (skill.template.manaUseType == 2)
 			{
@@ -398,7 +406,7 @@ namespace Game3.AssemblyCSharp.Mod.PickMob
 			}
 			if (skill.template.manaUseType == 1)
 			{
-				return (double)(skill.manaUse * Char.myCharz().cMPFull / 100);
+				return skill.manaUse * Char.myCharz().cMPFull / 100;
 			}
 			return skill.manaUse;
 		}
