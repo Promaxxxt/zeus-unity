@@ -614,7 +614,7 @@ namespace Game3.Assets.src.g
 				PopUp.paintPopUp(g, xLog, yLog, 240, num2, -1, true);
 				if (GameCanvas.h > 160 && imgTitle != null)
 				{
-					g.drawImage(imgTitle, GameCanvas.hw, num, 3);
+					if (!ZeusAnimatedLogo.Paint(g, GameCanvas.hw, num)) g.drawImage(imgTitle, GameCanvas.hw, num, 3);
 				}
 				GameCanvas.debug("PLG4", 1);
 				int num4 = 4;

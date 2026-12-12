@@ -365,7 +365,7 @@ namespace Game3
 				{
 					if (!bigOk)
 					{
-						g.drawImage(LoginScr.imgTitle, GameCanvas.hw, GameCanvas.hh - 32, 3);
+						if (!ZeusAnimatedLogo.Paint(g, GameCanvas.hw, GameCanvas.hh - 32)) g.drawImage(LoginScr.imgTitle, GameCanvas.hw, GameCanvas.hh - 32, 3);
 						if (!isGetData)
 						{
 							mFont.tahoma_7b_white.drawString(g, mResources.taidulieudechoi, GameCanvas.hw, GameCanvas.hh + 24, 2);
@@ -395,7 +395,7 @@ namespace Game3
 					}
 					if (LoginScr.imgTitle != null)
 					{
-						g.drawImage(LoginScr.imgTitle, GameCanvas.hw, num4, 3);
+						if (!ZeusAnimatedLogo.Paint(g, GameCanvas.hw, num4)) g.drawImage(LoginScr.imgTitle, GameCanvas.hw, num4, 3);
 					}
 					for (int i = 0; i < cmd.Length; i++)
 					{

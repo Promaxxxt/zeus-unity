@@ -220,7 +220,7 @@ namespace Game1.QLTKSERVER
             ok.paint(g);
             server.paint(g);
 
-            g.drawImage(LoginScr.imgTitle, GameCanvas.w / 2, userName.y - 40, 3);
+            if (!ZeusAnimatedLogo.Paint(g, GameCanvas.w / 2, userName.y - 40)) g.drawImage(LoginScr.imgTitle, GameCanvas.w / 2, userName.y - 40, 3);
         }
 
         public override void update()

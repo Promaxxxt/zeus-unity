@@ -2327,7 +2327,7 @@ namespace Game1
             resetTrans(g);
             g.setColor(0);
             g.fillRect(0, 0, w, h);
-            g.drawImage(LoginScr.imgTitle, w / 2, h / 2 - 24, StaticObj.BOTTOM_HCENTER);
+            if (!ZeusAnimatedLogo.Paint(g, w / 2, h / 2 - 48)) g.drawImage(LoginScr.imgTitle, w / 2, h / 2 - 24, StaticObj.BOTTOM_HCENTER);
             paintShukiren(hw, h / 2 + 24, g);
             mFont.tahoma_7b_white.drawString(g, mResources.PLEASEWAIT + ((LoginScr.timeLogin <= 0) ? string.Empty : (" " + LoginScr.timeLogin + "s")), w / 2, h / 2, 2);
         }

@@ -144,7 +144,7 @@ namespace Game1
 			{
 				g.setColor(0);
 				g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
-				g.drawImage(LoginScr.imgTitle, GameCanvas.w / 2, GameCanvas.h / 2 - 24, StaticObj.BOTTOM_HCENTER);
+				if (!ZeusAnimatedLogo.Paint(g, GameCanvas.w / 2, GameCanvas.h / 2 - 48)) g.drawImage(LoginScr.imgTitle, GameCanvas.w / 2, GameCanvas.h / 2 - 24, StaticObj.BOTTOM_HCENTER);
 				GameCanvas.paintShukiren(GameCanvas.hw, GameCanvas.h / 2 + 24, g);
 				mFont.tahoma_7b_white.drawString(g, mResources.downloading_data + nData * 100 / maxData + "%", GameCanvas.w / 2, GameCanvas.h / 2, 2);
 			}
