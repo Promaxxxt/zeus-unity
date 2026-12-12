@@ -11,20 +11,10 @@ namespace Game2
         {
             // === TINH DAU DAI SAM LAM 20 MAPS (#227-#246) ===
             if (mapId == 227) return "sd_gate";
-            if (mapId >= 228 && mapId <= 230) return "sd_century";
-            if (mapId >= 231 && mapId <= 233) return "sd_poison";
-            if (mapId >= 234 && mapId <= 236) return "sd_sunset";
-            if (mapId == 237) return "sd_boss_01_flame";
-            if (mapId == 238) return "sd_boss_02_bloodmoon";
-            if (mapId == 239) return "sd_boss_03_emerald";
-            if (mapId == 240) return "sd_boss_04_goldclaw";
-            if (mapId == 241) return "sd_boss_05_jade";
-            if (mapId == 242) return "sd_boss_06_titan";
-            if (mapId == 243) return "sd_boss_07_azure";
-            if (mapId == 244) return "sd_boss_08_eclipse";
-            if (mapId == 245) return "sd_boss_09_golden";
-            if (mapId == 246) return "sd_boss_10_lifelake";
+            if (mapId == 228) return "sd_century";
+            if (mapId == 229) return "sd_lamngan";
             // === END TINH DAU DAI SAM LAM ===
+
 
 
             if (mapId == 45 || mapId == 46 || mapId == 48) return "kami_clouds";
@@ -110,142 +100,61 @@ namespace Game2
             }
         }
 
+
         // === TINH DAU LIVE FX V3 ===
         private static bool sdFxLoaded = false;
         private static Image sdFxClouds;
         private static Image sdFxAurora;
         private static Image sdFxWater;
-        private static Image sdFxEmbers;
-        private static Image sdFxPetals;
-        private static Image sdFgNature;
-        private static Image sdFgCrystal;
-        private static Image sdFgCrimson;
-        private static Image sdFgVolcanic;
-        private static int sdCachedFloorMap = -1;
-        private static int sdCachedFloorY = 336;
+        private static Image sdFgGate;
+        private static Image sdFgCentury;
+        private static Image sdFgLamNgan;
 
         private static void EnsureSdFxLoaded()
         {
             if (sdFxLoaded) return;
             sdFxLoaded = true;
-            sdFxClouds   = GameCanvas.loadImage("/ParallaxBg/sd_fx/clouds.png");
-            sdFxAurora   = GameCanvas.loadImage("/ParallaxBg/sd_fx/aurora.png");
-            sdFxWater    = GameCanvas.loadImage("/ParallaxBg/sd_fx/water_shimmer.png");
-            sdFxEmbers   = GameCanvas.loadImage("/ParallaxBg/sd_fx/embers.png");
-            sdFxPetals   = GameCanvas.loadImage("/ParallaxBg/sd_fx/petals.png");
-            sdFgNature   = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_nature.png");
-            sdFgCrystal  = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_crystal.png");
-            sdFgCrimson  = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_crimson.png");
-            sdFgVolcanic = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_volcanic.png");
-        }
-
-        private static void DrawTiledLayer2D(mGraphics g, Image img, int scrollX, int scrollY, int drawH)
-        {
-            if (img == null) return;
-            int pw = img.getWidth();
-            int ph = img.getHeight();
-            if (pw <= 0 || ph <= 0) return;
-            int drawW = (pw * drawH + ph - 1) / ph;
-            if (drawW < 64) drawW = 64;
-            int ox = -(scrollX % drawW);
-            if (ox > 0) ox -= drawW;
-            int oy = -(scrollY % drawH);
-            if (oy > 0) oy -= drawH;
-            for (int y = oy; y < GameCanvas.h + drawH; y += drawH)
-            {
-                for (int x = ox; x < GameCanvas.w + drawW; x += drawW)
-                {
-                    g.drawImageScale(img, x, y, drawW + 1, drawH + 1, 0);
-                }
-            }
+            sdFxClouds  = GameCanvas.loadImage("/ParallaxBg/sd_fx/clouds.png");
+            sdFxAurora  = GameCanvas.loadImage("/ParallaxBg/sd_fx/aurora.png");
+            sdFxWater   = GameCanvas.loadImage("/ParallaxBg/sd_fx/water_shimmer.png");
+            sdFgGate    = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_gate.png");
+            sdFgCentury = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_century.png");
+            sdFgLamNgan = GameCanvas.loadImage("/ParallaxBg/sd_fx/fg_lamngan.png");
         }
 
         private static void PaintTinhDauLiveFx(mGraphics g, string biome, int cmx, long now, int fullH)
         {
             if (biome == null || !biome.StartsWith("sd_")) return;
             EnsureSdFxLoaded();
-            if (biome != "sd_poison")
-            {
-                int cloudScroll = (cmx / 8) + (int)((now / 42L) % 8192L);
-                DrawTiledLayer(g, sdFxClouds, cloudScroll, -4, fullH);
-            }
-            if (biome == "sd_boss_10_lifelake" || biome == "sd_boss_08_eclipse" || biome == "sd_boss_07_azure" || biome == "sd_boss_03_emerald" || biome == "sd_boss_09_golden")
-            {
-                int aurX1 = (cmx / 10) + (int)((now / 55L) % 8192L);
-                int aurY1 = (int)(System.Math.Sin(now / 1100.0) * 12.0) - 6;
-                DrawTiledLayer(g, sdFxAurora, aurX1, aurY1, fullH);
-                int aurX2 = (cmx / 7) + (int)(8192L - ((now / 85L) % 8192L));
-                int aurY2 = (int)(System.Math.Cos(now / 1450.0) * 10.0) + 4;
-                DrawTiledLayer(g, sdFxAurora, aurX2, aurY2, fullH);
-            }
-            if (biome == "sd_century" || biome == "sd_poison" || biome == "sd_boss_05_jade" || biome == "sd_boss_07_azure" || biome == "sd_boss_10_lifelake")
+            int cloudScroll = (cmx / 8) + (int)((now / 42L) % 8192L);
+            DrawTiledLayer(g, sdFxClouds, cloudScroll, -4, fullH);
+
+            if (biome == "sd_century" || biome == "sd_lamngan")
             {
                 int watX1 = (cmx / 4) + (int)((now / 28L) % 8192L);
                 int watY1 = (int)(System.Math.Sin(now / 700.0) * 3.0);
                 DrawTiledLayer(g, sdFxWater, watX1, watY1, fullH);
-                int watX2 = (cmx / 3) + (int)(8192L - ((now / 46L) % 8192L));
-                DrawTiledLayer(g, sdFxWater, watX2, watY1 + 5, fullH);
             }
-            if (biome == "sd_boss_01_flame" || biome == "sd_boss_04_goldclaw" || biome == "sd_boss_08_eclipse")
+            if (biome == "sd_lamngan")
             {
-                int embX = (cmx / 5) + (int)((now / 45L) % 8192L);
-                int embY = (int)((now / 32L) % 8192L);
-                DrawTiledLayer2D(g, sdFxEmbers, embX, embY, fullH);
-            }
-            if (biome == "sd_boss_02_bloodmoon" || biome == "sd_sunset" || biome == "sd_boss_09_golden")
-            {
-                int petX = (cmx / 5) + (int)((now / 38L) % 8192L);
-                int petY = (int)(8192L - ((now / 36L) % 8192L));
-                DrawTiledLayer2D(g, sdFxPetals, petX, petY, fullH);
+                int aurX1 = (cmx / 10) + (int)((now / 58L) % 8192L);
+                int aurY1 = (int)(System.Math.Sin(now / 1150.0) * 10.0) - 6;
+                DrawTiledLayer(g, sdFxAurora, aurX1, aurY1, fullH);
             }
         }
 
-        private static int GetSdFloorY(int mid)
-        {
-            switch (mid)
-            {
-                case 227: return 360;
-                case 228: return 360;
-                case 229: return 432;
-                case 230: return 360;
-                case 231: return 360;
-                case 232: return 432;
-                case 233: return 408;
-                case 234: return 408;
-                case 235: return 408;
-                case 236: return 288;
-                case 237: return 336;
-                case 238: return 360;
-                case 239: return 336;
-                case 240: return 456;
-                case 241: return 456;
-                case 242: return 384;
-                case 243: return 408;
-                case 244: return 336;
-                case 245: return 432;
-                case 246: return 480;
-                default: return TileMap.pxh - 120;
-            }
-        }
-
-        // Lop tien canh ve de truoc o dat (giong bg_item layer 3 cua map goc, che sach duong ke ngang tile!)
         public static void PaintForegroundOverlay(mGraphics g)
         {
             int mid = TileMap.mapID;
-            if (mid < 227 || mid > 246) return;
+            if (mid < 227 || mid > 229) return;
             EnsureSdFxLoaded();
-            Image fg = sdFgNature;
-            if ((mid >= 228 && mid <= 230) || mid == 241 || mid == 243 || mid == 246) fg = sdFgCrystal;
-            else if ((mid >= 231 && mid <= 233) || mid == 238) fg = sdFgCrimson;
-            else if ((mid >= 234 && mid <= 237) || mid == 240 || mid == 242 || mid == 244) fg = sdFgVolcanic;
+            Image fg = (mid == 227) ? sdFgGate : ((mid == 228) ? sdFgCentury : sdFgLamNgan);
             if (fg == null) return;
-
-            sdCachedFloorY = GetSdFloorY(mid);
             int tileW = 256;
-            int tileH = 72;
+            int tileH = 96;
             int startX = (GameScr.cmx / tileW) * tileW - tileW;
             int endX = GameScr.cmx + GameCanvas.w + tileW;
-            int drawY = sdCachedFloorY - 30;
+            int drawY = 456 - 32;
             for (int x = startX; x < endX; x += tileW)
             {
                 g.drawImageScale(fg, x, drawY, tileW + 1, tileH, 0);
