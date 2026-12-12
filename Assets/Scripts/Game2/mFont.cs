@@ -36,6 +36,8 @@ namespace Game2
 		public static int MP = 10;
 		public static int COMBAT_BLOOD = 11;
 		public static int COMBAT_CRIT = 12;
+		public static int COMBAT_BOSS_BLOOD = 13;
+		public static int COMBAT_BOSS_CRIT = 14;
 
 		private int space;
 

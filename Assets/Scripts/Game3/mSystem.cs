@@ -473,6 +473,14 @@ namespace Game3
 					{
 						ZeusCombatFont.Draw(g, GameScr.flyTextString[i], GameScr.flyTextX[i], GameScr.flyTextY[i], true, GameScr.flyTextState[i], GameScr.flyTime[i]);
 					}
+					else if (GameScr.flyTextColor[i] == mFont.COMBAT_BOSS_BLOOD)
+					{
+						ZeusCombatFont.Draw(g, GameScr.flyTextString[i], GameScr.flyTextX[i], GameScr.flyTextY[i], false, GameScr.flyTextState[i], GameScr.flyTime[i], true);
+					}
+					else if (GameScr.flyTextColor[i] == mFont.COMBAT_BOSS_CRIT)
+					{
+						ZeusCombatFont.Draw(g, GameScr.flyTextString[i], GameScr.flyTextX[i], GameScr.flyTextY[i], true, GameScr.flyTextState[i], GameScr.flyTime[i], true);
+					}
 				}
 			}
 		}

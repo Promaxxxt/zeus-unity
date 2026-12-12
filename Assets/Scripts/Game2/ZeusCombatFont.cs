@@ -16,50 +16,88 @@ namespace Game2
 			}
 		}
 
-		private static Texture2D _texBlood;
-		private static Texture2D _texCrit;
+		private static Texture2D _texPlayerBlood;
+		private static Texture2D _texPlayerCrit;
+		private static Texture2D _texBossBlood;
+		private static Texture2D _texBossCrit;
 		private static Texture2D _texBoom;
 		private static bool _loaded;
-		private static Dictionary<char, GlyphRect> _glyphs;
+		private static Dictionary<char, GlyphRect> _glyphsPlayer;
+		private static Dictionary<char, GlyphRect> _glyphsBoss;
 
 		private static void EnsureLoaded()
 		{
 			if (_loaded) return;
 			_loaded = true;
-			_texBlood = Resources.Load<Texture2D>("myfont/combat_font_blood");
-			_texCrit = Resources.Load<Texture2D>("myfont/combat_font_crit");
+			_texPlayerBlood = Resources.Load<Texture2D>("myfont/combat_font_blood");
+			_texPlayerCrit = Resources.Load<Texture2D>("myfont/combat_font_crit");
+			_texBossBlood = Resources.Load<Texture2D>("myfont/combat_boss_blood");
+			_texBossCrit = Resources.Load<Texture2D>("myfont/combat_boss_crit");
 			_texBoom = Resources.Load<Texture2D>("myfont/combat_crit_boom");
-			_glyphs = new Dictionary<char, GlyphRect>
+
+			_glyphsPlayer = new Dictionary<char, GlyphRect>
 			{
-				{ '0', new GlyphRect(4, 4, 44, 64, 0f) },
-				{ '1', new GlyphRect(63, 4, 38, 64, 0f) },
-				{ '2', new GlyphRect(122, 4, 44, 64, 0f) },
-				{ '3', new GlyphRect(181, 4, 43, 64, 0f) },
-				{ '4', new GlyphRect(240, 4, 41, 64, 0f) },
-				{ '5', new GlyphRect(299, 4, 42, 64, 0f) },
-				{ '6', new GlyphRect(358, 4, 42, 64, 0f) },
-				{ '7', new GlyphRect(4, 76, 39, 64, 0f) },
-				{ '8', new GlyphRect(63, 76, 37, 64, 0f) },
-				{ '9', new GlyphRect(122, 76, 41, 64, 0f) },
-				{ '+', new GlyphRect(181, 96, 43, 44, 10f) },
-				{ '-', new GlyphRect(240, 100, 38, 15, 25f) },
-				{ '.', new GlyphRect(299, 117, 22, 23, 41f) },
-				{ ',', new GlyphRect(358, 117, 13, 23, 41f) },
-				{ 'x', new GlyphRect(4, 173, 34, 39, 25f) },
-				{ '^', new GlyphRect(63, 148, 37, 33, -2f) },
-				{ 'K', new GlyphRect(122, 148, 43, 64, 0f) },
-				{ 'T', new GlyphRect(181, 148, 51, 64, 0f) },
-				{ 'r', new GlyphRect(240, 164, 29, 48, 16f) },
-				{ 'y', new GlyphRect(299, 164, 31, 48, 16f) },
-				{ 'ỷ', new GlyphRect(358, 150, 31, 62, 2f) }
+				{ '0', new GlyphRect(6, 6, 54, 72, 0.0f) },
+				{ '1', new GlyphRect(75, 6, 37, 70, 2.0f) },
+				{ '2', new GlyphRect(144, 6, 50, 71, 1.0f) },
+				{ '3', new GlyphRect(213, 6, 51, 72, 0.0f) },
+				{ '4', new GlyphRect(282, 6, 53, 70, 2.0f) },
+				{ '5', new GlyphRect(351, 6, 50, 71, 1.0f) },
+				{ '6', new GlyphRect(6, 108, 51, 72, 0.0f) },
+				{ '7', new GlyphRect(75, 108, 50, 70, 2.0f) },
+				{ '8', new GlyphRect(144, 108, 51, 72, 0.0f) },
+				{ '9', new GlyphRect(213, 108, 51, 72, 0.0f) },
+				{ '+', new GlyphRect(282, 108, 57, 60, 6.0f) },
+				{ '-', new GlyphRect(351, 108, 49, 25, 23.5f) },
+				{ '.', new GlyphRect(6, 210, 27, 28, 46.0f) },
+				{ ',', new GlyphRect(75, 210, 26, 39, 35.0f) },
+				{ 'x', new GlyphRect(144, 210, 52, 55, 17.0f) },
+				{ '^', new GlyphRect(213, 210, 51, 41, -4.0f) },
+				{ 'K', new GlyphRect(282, 210, 55, 71, 1.0f) },
+				{ 'T', new GlyphRect(351, 210, 56, 70, 2.0f) },
+				{ 'r', new GlyphRect(6, 312, 45, 60, 12.0f) },
+				{ 'y', new GlyphRect(75, 312, 54, 70, 2.0f) },
+				{ 'ỷ', new GlyphRect(144, 312, 54, 90, -18.0f) },
+				{ 'H', new GlyphRect(213, 312, 55, 70, 2.0f) },
+				{ 'P', new GlyphRect(282, 312, 52, 71, 1.0f) }
+			};
+
+			_glyphsBoss = new Dictionary<char, GlyphRect>
+			{
+				{ '0', new GlyphRect(6, 6, 52, 72, 0.0f) },
+				{ '1', new GlyphRect(89, 6, 45, 75, -3.0f) },
+				{ '2', new GlyphRect(172, 6, 55, 73, -1.0f) },
+				{ '3', new GlyphRect(255, 6, 51, 73, -1.0f) },
+				{ '4', new GlyphRect(338, 6, 59, 79, -7.0f) },
+				{ '5', new GlyphRect(421, 6, 53, 72, 0.0f) },
+				{ '6', new GlyphRect(6, 106, 49, 73, -1.0f) },
+				{ '7', new GlyphRect(89, 106, 55, 77, -5.0f) },
+				{ '8', new GlyphRect(172, 106, 50, 74, -2.0f) },
+				{ '9', new GlyphRect(255, 106, 50, 75, -3.0f) },
+				{ '+', new GlyphRect(338, 106, 64, 67, 2.5f) },
+				{ '-', new GlyphRect(421, 106, 59, 21, 25.5f) },
+				{ '.', new GlyphRect(6, 206, 24, 24, 50.0f) },
+				{ ',', new GlyphRect(89, 206, 23, 35, 39.0f) },
+				{ 'x', new GlyphRect(172, 206, 55, 61, 11.0f) },
+				{ '^', new GlyphRect(255, 206, 64, 58, -4.0f) },
+				{ 'K', new GlyphRect(338, 206, 61, 81, -9.0f) },
+				{ 'T', new GlyphRect(421, 206, 71, 78, -6.0f) },
+				{ 'r', new GlyphRect(6, 306, 52, 68, 4.0f) },
+				{ 'y', new GlyphRect(89, 306, 58, 80, -8.0f) },
+				{ 'ỷ', new GlyphRect(172, 306, 58, 88, -16.0f) },
+				{ 'H', new GlyphRect(255, 306, 68, 81, -9.0f) },
+				{ 'P', new GlyphRect(338, 306, 61, 79, -7.0f) }
 			};
 		}
 
-		public static void Draw(mGraphics g, string text, int x, int y, bool isCrit, int flyState = 0, int flyTime = 0)
+		public static void Draw(mGraphics g, string text, int x, int y, bool isCrit, int flyState = 0, int flyTime = 0, bool isBossStyle = false)
 		{
 			if (string.IsNullOrEmpty(text)) return;
 			EnsureLoaded();
-			Texture2D tex = isCrit ? _texCrit : _texBlood;
+			Texture2D tex = isBossStyle
+				? (isCrit ? _texBossCrit : _texBossBlood)
+				: (isCrit ? _texPlayerCrit : _texPlayerBlood);
+			Dictionary<char, GlyphRect> glyphs = isBossStyle ? _glyphsBoss : _glyphsPlayer;
 			if (tex == null)
 			{
 				(isCrit ? mFont.bigNumber_yellow : mFont.bigNumber_red).drawStringBorder(g, text, x, y, mFont.CENTER);
@@ -105,13 +143,13 @@ namespace Game2
 			}
 
 			int zoom = mGraphics.zoomLevel > 0 ? mGraphics.zoomLevel : 1;
-			float baseLogicalH = (isCrit ? 19.5f : 13.5f) * popScale;
-			float scale = (baseLogicalH * zoom) / 64f;
-			float charGap = 1.2f * zoom * popScale;
+			float baseLogicalH = (isCrit ? 21.5f : 15.5f) * popScale;
+			float scale = (baseLogicalH * zoom) / 72f;
+			float charGap = 0.8f * zoom * popScale;
 			float spaceAdv = 14f * scale;
 
 			float totalW = 0f;
-			float boomSize = isCrit && _texBoom != null ? (21f * zoom * boomPop) : 0f;
+			float boomSize = isCrit && _texBoom != null ? (23f * zoom * boomPop) : 0f;
 			float boomGap = boomSize > 0f ? (2.5f * zoom * popScale) : 0f;
 			if (boomSize > 0f) totalW += boomSize + boomGap;
 
@@ -119,18 +157,16 @@ namespace Game2
 			{
 				char c = text[i];
 				if (c == ' ') { totalW += spaceAdv; continue; }
-				if (_glyphs.TryGetValue(c, out GlyphRect gr))
+				if (glyphs.TryGetValue(c, out GlyphRect gr))
 				{
 					totalW += gr.w * scale + (i < text.Length - 1 ? charGap : 0f);
 				}
 			}
 
-			float sx = x * zoom;
-			float sy = (y + bounceY) * zoom;
-			sx += g.getTranslateX() * zoom;
-			sy += (g.getTranslateY() - mGraphics.addYWhenOpenKeyBoard) * zoom;
+			float sx = x * zoom + g.getTranslateX() * zoom;
+			float sy = (y + bounceY) * zoom + (g.getTranslateY() - mGraphics.addYWhenOpenKeyBoard) * zoom;
 			float curX = sx - totalW * 0.5f;
-			float curY = sy - (isCrit ? 4f * zoom : 0f);
+			float curY = sy - (isCrit ? 5f * zoom : 1f * zoom);
 
 			Color prevColor = GUI.color;
 			GUI.color = new Color(1f, 1f, 1f, alpha);
@@ -148,7 +184,7 @@ namespace Game2
 			{
 				char c = text[i];
 				if (c == ' ') { curX += spaceAdv; continue; }
-				if (!_glyphs.TryGetValue(c, out GlyphRect gr)) continue;
+				if (!glyphs.TryGetValue(c, out GlyphRect gr)) continue;
 
 				float dw = gr.w * scale;
 				float dh = gr.h * scale;

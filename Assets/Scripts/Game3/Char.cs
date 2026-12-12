@@ -7198,11 +7198,11 @@ namespace Game3
                 {
                     if (isCrit)
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 22, 0, -2, mFont.COMBAT_CRIT);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 22, 0, -2, me ? mFont.COMBAT_BOSS_CRIT : mFont.COMBAT_CRIT);
                     }
                     else
                     {
-                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, mFont.COMBAT_BLOOD);
+                        GameScr.startFlyText("-" + NinjaUtil.NumberText(HPShow), cx, cy - ch - 10, 0, -2, me ? mFont.COMBAT_BOSS_BLOOD : mFont.COMBAT_BLOOD);
                     }
                 }
             }

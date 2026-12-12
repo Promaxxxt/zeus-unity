@@ -2885,11 +2885,11 @@ namespace Game1
                                     {
                                         if (flag3)
                                         {
-                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch - 18, 0, -3, mFont.COMBAT_CRIT);
+                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch - 18, 0, -3, mFont.COMBAT_BOSS_CRIT);
                                         }
                                         else
                                         {
-                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch, 0, -3, mFont.COMBAT_BLOOD);
+                                            GameScr.startFlyText("-" + NinjaUtil.NumberText(num16), @char.cx, @char.cy - @char.ch, 0, -3, mFont.COMBAT_BOSS_BLOOD);
                                         }
                                     }
                                 }
@@ -5859,7 +5859,7 @@ namespace Game1
                             }
                             if (Char.myCharz().cHP < cHP)
                             {
-                                GameScr.startFlyText("-" + NinjaUtil.NumberText(cHP - Char.myCharz().cHP) + " " + mResources.HP, Char.myCharz().cx, Char.myCharz().cy - Char.myCharz().ch - 20, 0, -1, mFont.HP);
+                                GameScr.startFlyText("-" + NinjaUtil.NumberText(cHP - Char.myCharz().cHP) + " " + mResources.HP, Char.myCharz().cx, Char.myCharz().cy - Char.myCharz().ch - 20, 0, -1, mFont.COMBAT_BOSS_BLOOD);
                             }
                             GameScr.gI().dHP = Char.myCharz().cHP;
                             if (GameScr.isPaintInfoMe)
