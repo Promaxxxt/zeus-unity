@@ -5988,9 +5988,11 @@ namespace Game3
                         tPower = -1;
                     }
                 }
+                int itemTimeX = (ZeusHudTheme.Theme >= 1 && ZeusHudTheme.Theme <= 3) ? 146 : (cmdMenu.x + 32);
+                int itemTimeY = (ZeusHudTheme.Theme >= 1 && ZeusHudTheme.Theme <= 3) ? 64 : 55;
                 for (int i = 0; i < Char.vItemTime.size(); i++)
                 {
-                    ((ItemTime)Char.vItemTime.elementAt(i)).paint(g, cmdMenu.x + 32 + i * 24, 55);
+                    ((ItemTime)Char.vItemTime.elementAt(i)).paint(g, itemTimeX + i * 24, itemTimeY);
                 }
                 for (int i = 0; i < textTime.size(); i++)
                 {
