@@ -3,7 +3,7 @@ namespace Game2
     using System;
     using System.Threading;
     using AssemblyCSharp.Mod.Xmap;
-    using Game2.Assets.src.g;
+    using Game1.Assets.src.g;
     using NUnit.Framework.Interfaces;
     using UnityEngine;
 
@@ -1578,7 +1578,7 @@ namespace Game2
                                     int mau = 1;
                                     for (int i = 0; i < itBody.itemOption.Length; i++)
                                     {
-                                        if (itBody.itemOption[i].optionTemplate.id == item.itemOption[k].optionTemplate.id
+                                        if (itBody.itemOption[i].optionTemplate.id == item.itemOption[k].optionTemplate.id 
                                             && itBody.itemOption[i].param > item.itemOption[k].param)
                                         {
                                             mau = 7;
@@ -2905,7 +2905,8 @@ namespace Game2
                     {
                         pointerDownFirstX = -1000;
                         if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                        if (selected >= currentListLength)
+                        int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                        if (selected >= _maxSel)
                         {
                             selected = -1;
                         }
@@ -2963,7 +2964,8 @@ namespace Game2
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
                 if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                if (selected >= currentListLength)
+                int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                if (selected >= _maxSel)
                 {
                     selected = -1;
                 }
@@ -3125,7 +3127,7 @@ namespace Game2
                             int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll));
                             if (position == 1)
                             {
-                                col = (GameCanvas.px - xScroll) / 37;
+                                col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) / 37));
                             }
                             selected = Char.myCharz().arrItemBody.Length + row * 5 + col;
                         }
@@ -3187,7 +3189,8 @@ namespace Game2
                 cmtoY = cmy;
                 pointerDownFirstX = -1000;
                 if (GameScr.hanhTrangLuoi == 1 && isTabInven() && (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT >= Char.myCharz().arrItemBody.Length) { int row = ((cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT) - Char.myCharz().arrItemBody.Length; int col = System.Math.Max(0, System.Math.Min(4, (GameCanvas.px - xScroll) * 5 / wScroll)); selected = Char.myCharz().arrItemBody.Length + row * 5 + col; } else { selected = (cmtoY + GameCanvas.py - yScroll) / ITEM_HEIGHT; }
-                if (selected >= currentListLength)
+                int _maxSel = (GameScr.hanhTrangLuoi == 1 && isTabInven()) ? (Char.myCharz().arrItemBody.Length + Char.myCharz().arrItemBag.Length) : currentListLength;
+                if (selected >= _maxSel)
                 {
                     selected = -1;
                 }
@@ -9097,8 +9100,12 @@ namespace Game2
             Item[] arrItemBody = Char.myCharz().arrItemBody;
             if (selected >= arrItemBody.Length)
             {
-                sbyte b = (sbyte)(selected - arrItemBody.Length);
-                Item item = Char.myCharz().arrItemBag[(int)b];
+                int bagIdx = selected - arrItemBody.Length;
+                if (bagIdx < 0 || bagIdx >= Char.myCharz().arrItemBag.Length)
+                {
+                    return;
+                }
+                Item item = Char.myCharz().arrItemBag[bagIdx];
                 if (item != null)
                 {
                     currItem = item;
@@ -10311,8 +10318,12 @@ namespace Game2
                     Item[] arrItemBody = Char.myCharz().arrItemBody;
                     if (!GetInventorySelect_isbody(selected, newSelected, arrItemBody))
                     {
-                        sbyte b2 = (sbyte)GetInventorySelect_bag(selected, newSelected, arrItemBody);
-                        Item item2 = Char.myCharz().arrItemBag[b2];
+                        int bagIdx2 = GetInventorySelect_bag(selected, newSelected, arrItemBody);
+                        if (bagIdx2 < 0 || bagIdx2 >= Char.myCharz().arrItemBag.Length)
+                        {
+                            return;
+                        }
+                        Item item2 = Char.myCharz().arrItemBag[bagIdx2];
                         if (item2 != null)
                         {
                             myVector.addElement(new Command(mResources.move_to_chest, this, 1001, item2));
@@ -10932,8 +10943,8 @@ namespace Game2
             if (idAction == 10019)
             {
                 Session_ME.gI().close();
-                Rms.saveRMSString("acc2", string.Empty);
-                Rms.saveRMSString("pass2", string.Empty);
+                Rms.saveRMSString("acc", string.Empty);
+                Rms.saveRMSString("pass", string.Empty);
                 GameCanvas.loginScr.tfPass.setText(string.Empty);
                 GameCanvas.loginScr.tfUser.setText(string.Empty);
                 GameCanvas.loginScr.isLogin2 = false;
@@ -12322,8 +12333,7 @@ namespace Game2
         }
         private bool GetInventorySelect_isbody_Luoi(int select, int subSelect, Item[] arrItem)
         {
-            int num = select + subSelect * 20;
-            return subSelect == 0 && num < arrItem.Length;
+            return select >= 0 && select < arrItem.Length;
         }
 
         private int GetInventorySelect_body(int select, int subSelect)
@@ -12337,7 +12347,7 @@ namespace Game2
 
         private int GetInventorySelect_body_Luoi(int select, int subSelect)
         {
-            return select + subSelect * 20;
+            return select;
         }
 
         private int GetInventorySelect_bag(int select, int subSelect, Item[] arrItem)
@@ -12351,8 +12361,7 @@ namespace Game2
         }
         private int GetInventorySelect_bag_Luoi(int select, int subSelect, Item[] arrItem)
         {
-            int num = select + subSelect * 20;
-            return num - arrItem.Length;
+            return select - arrItem.Length;
         }
 
         private bool isTabInven()
