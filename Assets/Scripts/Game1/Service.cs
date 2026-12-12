@@ -181,7 +181,7 @@ namespace Game1
 			}
 		}
 
-		public void giaodich(sbyte action, int playerID, sbyte index, int num)
+		public void giaodich(sbyte action, int playerID, int index, int num)
 		{
 			Res.outz2("giao dich action = " + action);
 			Message message = null;
@@ -197,13 +197,13 @@ namespace Game1
 				if (action == 2)
 				{
 					Res.outz2("gui len index =" + index + " num= " + num);
-					message.writer().writeByte(index);
+					message.writer().writeByte((sbyte)index);
 					message.writer().writeInt(num);
 				}
 				if (action == 4)
 				{
 					Res.outz2(">>>> len index =" + index);
-					message.writer().writeByte(index);
+					message.writer().writeByte((sbyte)index);
 				}
 				session.sendMessage(message);
 			}

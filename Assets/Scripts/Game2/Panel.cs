@@ -10468,7 +10468,7 @@ namespace Game2
                 item6.itemOption = item4.itemOption;
                 item6.indexUI = item4.indexUI;
                 GameCanvas.panel.vMyGD.addElement(item6);
-                Service.gI().giaodich(2, -1, (sbyte)item6.indexUI, item6.quantity);
+                Service.gI().giaodich(2, -1, item6.indexUI, item6.quantity);
             }
             if (idAction == 7001)
             {
@@ -10479,7 +10479,7 @@ namespace Game2
                 {
                     GameCanvas.panel.setTabGiaoDich(true);
                 }
-                Service.gI().giaodich(4, -1, (sbyte)item7.indexUI, -1);
+                Service.gI().giaodich(4, -1, item7.indexUI, -1);
             }
             if (idAction == 7002)
             {
@@ -10672,8 +10672,8 @@ namespace Game2
             {
                 GameCanvas.endDlg();
                 bool inventorySelect_isbody3 = GetInventorySelect_isbody(selected, newSelected, Char.myCharz().arrItemBody);
-                sbyte b3 = 0;
-                b3 = (inventorySelect_isbody3 ? ((sbyte)GetInventorySelect_body(selected, newSelected)) : ((sbyte)GetInventorySelect_bag(selected, newSelected, Char.myCharz().arrItemBody)));
+                short b3 = 0;
+                b3 = (inventorySelect_isbody3 ? ((short)GetInventorySelect_body(selected, newSelected)) : ((short)GetInventorySelect_bag(selected, newSelected, Char.myCharz().arrItemBody)));
                 Service.gI().saleItem(0, (sbyte)((!inventorySelect_isbody3) ? 1 : 0), b3);
             }
             if (idAction == 3003)
@@ -11150,7 +11150,7 @@ namespace Game2
                 item.indexUI = currItem.indexUI;
                 item.itemOption = currItem.itemOption;
                 GameCanvas.panel.vMyGD.addElement(item);
-                Service.gI().giaodich(2, -1, (sbyte)item.indexUI, item.quantity);
+                Service.gI().giaodich(2, -1, item.indexUI, item.quantity);
                 chatTField.isShow = false;
                 chatTField.tfChat.setIputType(TField.INPUT_TYPE_ANY);
             }
