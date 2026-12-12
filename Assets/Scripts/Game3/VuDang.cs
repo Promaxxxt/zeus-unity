@@ -642,6 +642,11 @@ namespace Game3
 				mFont.tahoma_7.drawString(g, "Tự Động Đánh: ON", 20, (GameCanvas.h / 3) + vitri, mFont.LEFT);
 				vitri += 10;
 			}
+			if (VuDang.focusBoss)
+			{
+				mFont.tahoma_7.drawString(g, "Focus Boss: ON", 20, (GameCanvas.h / 3) + vitri, mFont.LEFT);
+				vitri += 10;
+			}
 			if (Pk9rPickMob.IsTanSat)
 			{
 				mFont.tahoma_7.drawString(g, "Tàn sát quái: ON", 20, (GameCanvas.h / 3) + vitri, mFont.LEFT);
@@ -954,41 +959,59 @@ namespace Game3
 		chiso = false;
 	}
 
+		private static BigDouble GetSkillManaCost(Char me, Skill s)
+		{
+			if (me == null || s == null || s.template == null) return BigDouble.Zero;
+			if (s.template.manaUseType == 1) return me.cMPFull * s.manaUse / 100;
+			if (s.template.manaUseType == 2) return me.cMP;
+			return new BigDouble(s.manaUse);
+		}
+
 		public static void Ak()
 		{
-			if (clearMob)
+			// [ZEUS_AK_FC_FIX] Fix null myskill, 12-slot currTimeAK, KI check, Y-range check, clearMob cooldown
+			Char me = Char.myCharz();
+			if (me == null || me.myskill == null || me.myskill.template == null) return;
+			if (me.stone || Char.isLoadingMap || me.meDead || me.statusMe == 14 || me.statusMe == 5
+				|| me.myskill.template.type == 3 || me.myskill.template.id == 10 || me.myskill.template.id == 11
+				|| me.myskill.paintCanNotUseSkill)
 			{
-				if (!Char.myCharz().stone && !Char.isLoadingMap && !Char.myCharz().meDead && Char.myCharz().statusMe != 14 && Char.myCharz().statusMe != 5 && Char.myCharz().myskill.template.type != 3 && Char.myCharz().myskill.template.id != 10 && Char.myCharz().myskill.template.id != 11 && !Char.myCharz().myskill.paintCanNotUseSkill)
-				{
-					getSkill();
-					if (GameScr.gI().isMeCanAttackMob(Char.myCharz().mobFocus) && (double)Res.abs(Char.myCharz().mobFocus.xFirst - Char.myCharz().cx) < (double)Char.myCharz().myskill.dx * 1.5)
-					{
-						AkMob();
-					}
-				}
+				return;
 			}
-			else
+			BigDouble manaNeed = GetSkillManaCost(me, me.myskill);
+			if (me.cMP < manaNeed || (me.myskill.template.manaUseType == 2 && me.cMP <= 0))
 			{
-				if (Char.myCharz().stone || Char.isLoadingMap || Char.myCharz().meDead || Char.myCharz().statusMe == 14 || Char.myCharz().statusMe == 5 || Char.myCharz().myskill.template.type == 3 || Char.myCharz().myskill.template.id == 10 || Char.myCharz().myskill.template.id == 11 || Char.myCharz().myskill.paintCanNotUseSkill)
-				{
-					return;
-				}
-				int skill = getSkill();
-				if (mSystem.currentTimeMillis() - currTimeAK[skill] > getTimeSkill(Char.myCharz().myskill))
-				{
-					if (GameScr.gI().isMeCanAttackMob(Char.myCharz().mobFocus) && (double)Res.abs(Char.myCharz().mobFocus.xFirst - Char.myCharz().cx) < (double)Char.myCharz().myskill.dx * 1.5)
-					{
-						Char.myCharz().myskill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
-						AkMob();
-						currTimeAK[skill] = mSystem.currentTimeMillis();
-					}
-					else if (Char.myCharz().charFocus != null && Char.myCharz().isMeCanAttackOtherPlayer(Char.myCharz().charFocus) && (double)Res.abs(Char.myCharz().charFocus.cx - Char.myCharz().cx) < (double)Char.myCharz().myskill.dx * 1.5)
-					{
-						Char.myCharz().myskill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
-						AkChar();
-						currTimeAK[skill] = mSystem.currentTimeMillis();
-					}
-				}
+				return;
+			}
+			if (currTimeAK == null || currTimeAK.Length < 16)
+			{
+				currTimeAK = new long[16];
+			}
+			int skill = getSkill();
+			if (skill < 0 || skill >= currTimeAK.Length) skill = 0;
+			long now = mSystem.currentTimeMillis();
+			if (now - currTimeAK[skill] <= getTimeSkill(me.myskill))
+			{
+				return;
+			}
+			double rangeX = System.Math.Max(60.0, (double)me.myskill.dx * 1.5);
+			double rangeY = System.Math.Max(80.0, (double)me.myskill.dy * 1.5);
+			if (me.mobFocus != null && GameScr.gI().isMeCanAttackMob(me.mobFocus)
+				&& (double)Res.abs(me.mobFocus.x - me.cx) < rangeX
+				&& (double)Res.abs(me.mobFocus.y - me.cy) < rangeY)
+			{
+				me.myskill.lastTimeUseThisSkill = now;
+				AkMob();
+				currTimeAK[skill] = now;
+			}
+			else if (me.charFocus != null && !me.charFocus.isDie && me.charFocus.cHP > 0
+				&& me.isMeCanAttackOtherPlayer(me.charFocus)
+				&& (double)Res.abs(me.charFocus.cx - me.cx) < rangeX
+				&& (double)Res.abs(me.charFocus.cy - me.cy) < rangeY)
+			{
+				me.myskill.lastTimeUseThisSkill = now;
+				AkChar();
+				currTimeAK[skill] = now;
 			}
 		}
 
@@ -1807,6 +1830,16 @@ namespace Game3
 			return 0;
 		}
 
+		private static bool IsValidLiveBoss(Char c)
+		{
+			if (c == null || c.isDie || c.cHP <= 0) return false;
+			if (c.isPet || c.isMiniPet || c.charID >= 0) return false;
+			if (c.cTypePk != 5) return false;
+			if (string.IsNullOrEmpty(c.cName) || c.cName.StartsWith("$") || c.cName.StartsWith("#")) return false;
+			if (c.cName.IndexOf("Đệ tử", System.StringComparison.OrdinalIgnoreCase) >= 0) return false;
+			return true;
+		}
+
 		public static void autoFocusBoss()
 		{
 			if (!focusBoss || mSystem.currentTimeMillis() - currFocusBoss < 500)
@@ -1814,14 +1847,31 @@ namespace Game3
 				return;
 			}
 			currFocusBoss = mSystem.currentTimeMillis();
+			Char me = Char.myCharz();
+			if (me == null) return;
+			// Nếu đang focus đúng 1 Boss còn sống thì giữ nguyên, không giật sang Boss khác
+			if (IsValidLiveBoss(me.charFocus))
+			{
+				return;
+			}
+			Char bestBoss = null;
+			int bestDist = int.MaxValue;
 			for (int i = 0; i < GameScr.vCharInMap.size(); i++)
 			{
 				Char @char = (Char)GameScr.vCharInMap.elementAt(i);
-				if (@char != null && @char.cTypePk == 5 && !@char.cName.StartsWith("Đ"))
+				if (IsValidLiveBoss(@char))
 				{
-					Char.myCharz().focusManualTo(@char);
-					break;
+					int dist = Res.abs(@char.cx - me.cx) + Res.abs(@char.cy - me.cy);
+					if (dist < bestDist)
+					{
+						bestDist = dist;
+						bestBoss = @char;
+					}
 				}
+			}
+			if (bestBoss != null)
+			{
+				me.focusManualTo(bestBoss);
 			}
 		}
 
@@ -2252,7 +2302,7 @@ namespace Game3
 			ListMap = "Làng Aru,Đồi hoa cúc,Thung lũng tre,Rừng nấm,Rừng xương,Đảo Kamê,Đông Karin,Làng Mori,Đồi nấm tím,Thị trấn Moori,Thung lũng Namếc,Thung lũng Maima,Vực maima,Đảo Guru,Làng Kakarot,Đồi hoang,Làng Plant,Rừng nguyên sinh,Rừng thông Xayda,Thành phố Vegeta,Vách núi đen,Nhà Gôhan,Nhà Moori,Nhà Broly,Trạm tàu vũ trụ,Trạm tàu vũ trụ,Trạm tàu vũ trụ,Rừng Bamboo,Rừng dương xỉ,Nam Kamê,Đảo Bulông,Núi hoa vàng,Núi hoa tím,Nam Guru,Đông Nam Guru,Rừng cọ,Rừng đá,Thung lũng đen,Bờ vực đen,Vách núi Aru,Vách núi Moori,Vực Plant,Vách núi Aru,Vách núi Moori,Vách núi Kakarot,Thần điện,Tháp Karin,Rừng Karin,Hành tinh Kaio,Phòng tập thời gian,Thánh địa Kaio,Đấu trường,Đại hội võ thuật,Tường thành 1,Tầng 3,Tầng 1,Tầng 2,Tầng 4,Tường thành 2,Tường thành 3,Trại độc nhãn 1,Trại độc nhãn 2,Trại độc nhãn 3,Trại lính Fide,Núi dây leo,Núi cây quỷ,Trại qủy già,Vực chết,Thung lũng Nappa,Vực cấm,Núi Appule,Căn cứ Raspberry,Thung lũng Raspberry,Thung lũng chết,Đồi cây Fide,Khe núi tử thần,Núi đá,Rừng đá,Lãnh  địa Fize,Núi khỉ đỏ,Núi khỉ vàng,Hang quỷ chim,Núi khỉ đen,Hang khỉ đen,Siêu Thị,Hành tinh M-2,Hành tinh Polaris,Hành tinh Cretaceous,Hành tinh Monmaasu,Hành tinh Rudeeze,Hành tinh Gelbo,Hành tinh Tigere,Thành phố phía đông,Thành phố phía nam,Đảo Balê,95,Cao nguyên,Thành phố phía bắc,Ngọn núi phía bắc,Thung lũng phía bắc,Thị trấn Ginder,101,Nhà Bunma,Võ đài Xên bọ hung,Sân sau siêu thị,Cánh đồng tuyết,Rừng tuyết,Núi tuyết,Dòng sông băng,Rừng băng,Hang băng,Đông Nam Karin,Võ đài Hạt Mít,Đại hội võ thuật,Cổng phi thuyền,Phòng chờ,Thánh địa Kaio,Cửa Ải 1,Cửa Ải 2,Cửa Ải 3,Phòng chỉ huy,Đấu trường,Ngũ Hành Sơn,Ngũ Hành Sơn,Ngũ Hành Sơn,Võ đài Bang,Thành phố Santa,Cổng phi thuyền,Bụng Mabư,Đại hội võ thuật,Đại hội võ thuật Vũ Trụ,Hành Tinh Yardart,Hành Tinh Yardart 2,Hành Tinh Yardart 3,Đại hội võ thuật Vũ Trụ 6-7,Động hải tặc,Hang Bạch Tuộc,Động kho báu,Cảng hải tặc,Hành tinh Potaufeu,Hang động Potaufeu,Con đường rắn độc,Con đường rắn độc,Con đường rắn độc,Hoang mạc,Võ Đài Siêu Cấp,Tây Karin,Sa mạc,Lâu đài Lychee,Thành phố Santa,Lôi Đài,Hành tinh bóng tối,Vùng đất băng giá,Lãnh địa bang hội,Hành tinh Bill,Hành tinh ngục tù,Tây thánh địa,Đông thánh Địa,Bắc thánh địa,Nam thánh Địa,Khu hang động,Bìa rừng nguyên thủy,Rừng nguyên thủy,Làng Plant nguyên thủy,Tranh ngọc Namếc";
 			MapNames = ListMap.Split(',');
 			dichChuyenPem = true;
-			currTimeAK = new long[8];
+			currTimeAK = new long[16];
 			isDapDo = false;
 			soSaoCanDap = -1;
 			saoHienTai = -1;
