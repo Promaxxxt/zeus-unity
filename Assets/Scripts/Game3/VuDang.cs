@@ -967,14 +967,59 @@ namespace Game3
 			return new BigDouble(s.manaUse);
 		}
 
+		private static void TriggerAkSkill(Char me, int targetX, bool isCharTarget)
+		{
+			// Xóa MovePoint tồn đọng để nhân vật không tự bay/nhảy lên trời khi đang đánh
+			me.currentMovePoint = null;
+			me.cvx = 0;
+			me.cvy = 0;
+			me.cdir = (targetX >= me.cx) ? 1 : -1;
+			bool onGround = TileMap.tileTypeAt(me.cx, me.cy, 2);
+			if (onGround)
+			{
+				me.statusMe = 1;
+				me.delayFall = 20;
+			}
+			if (isCharTarget)
+			{
+				me.mobFocus = null;
+			}
+			else
+			{
+				me.charFocus = null;
+			}
+			if (GameScr.sks != null && me.myskill.skillId >= 0
+				&& me.myskill.skillId < GameScr.sks.Length
+				&& GameScr.sks[me.myskill.skillId] != null
+				&& !me.myskill.template.isSkillSpec())
+			{
+				me.setSkillPaint(GameScr.sks[me.myskill.skillId], (!onGround) ? 1 : 0);
+			}
+			else if (isCharTarget)
+			{
+				me.myskill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
+				AkChar();
+			}
+			else
+			{
+				me.myskill.lastTimeUseThisSkill = mSystem.currentTimeMillis();
+				AkMob();
+			}
+		}
+
 		public static void Ak()
 		{
-			// [ZEUS_AK_FC_FIX] Fix null myskill, 12-slot currTimeAK, KI check, Y-range check, clearMob cooldown
+			// [ZEUS_AK_FC_FIX_V2] Native attack animation + cancel MovePoint anti-jump + KI/cooldown guards
 			Char me = Char.myCharz();
 			if (me == null || me.myskill == null || me.myskill.template == null) return;
 			if (me.stone || Char.isLoadingMap || me.meDead || me.statusMe == 14 || me.statusMe == 5
+				|| me.isCharge || me.isFlyAndCharge || me.isStandAndCharge
 				|| me.myskill.template.type == 3 || me.myskill.template.id == 10 || me.myskill.template.id == 11
 				|| me.myskill.paintCanNotUseSkill)
+			{
+				return;
+			}
+			if (me.skillPaint != null || me.dart != null || me.arr != null)
 			{
 				return;
 			}
@@ -990,27 +1035,26 @@ namespace Game3
 			int skill = getSkill();
 			if (skill < 0 || skill >= currTimeAK.Length) skill = 0;
 			long now = mSystem.currentTimeMillis();
-			if (now - currTimeAK[skill] <= getTimeSkill(me.myskill))
+			if (now - currTimeAK[skill] <= getTimeSkill(me.myskill)
+				|| now - me.myskill.lastTimeUseThisSkill < me.myskill.coolDown)
 			{
 				return;
 			}
 			double rangeX = System.Math.Max(60.0, (double)me.myskill.dx * 1.5);
 			double rangeY = System.Math.Max(80.0, (double)me.myskill.dy * 1.5);
-			if (me.mobFocus != null && GameScr.gI().isMeCanAttackMob(me.mobFocus)
-				&& (double)Res.abs(me.mobFocus.x - me.cx) < rangeX
-				&& (double)Res.abs(me.mobFocus.y - me.cy) < rangeY)
-			{
-				me.myskill.lastTimeUseThisSkill = now;
-				AkMob();
-				currTimeAK[skill] = now;
-			}
-			else if (me.charFocus != null && !me.charFocus.isDie && me.charFocus.cHP > 0
+			if (me.charFocus != null && !me.charFocus.isDie && me.charFocus.cHP > 0
 				&& me.isMeCanAttackOtherPlayer(me.charFocus)
 				&& (double)Res.abs(me.charFocus.cx - me.cx) < rangeX
 				&& (double)Res.abs(me.charFocus.cy - me.cy) < rangeY)
 			{
-				me.myskill.lastTimeUseThisSkill = now;
-				AkChar();
+				TriggerAkSkill(me, me.charFocus.cx, true);
+				currTimeAK[skill] = now;
+			}
+			else if (me.mobFocus != null && GameScr.gI().isMeCanAttackMob(me.mobFocus)
+				&& (double)Res.abs(me.mobFocus.x - me.cx) < rangeX
+				&& (double)Res.abs(me.mobFocus.y - me.cy) < rangeY)
+			{
+				TriggerAkSkill(me, me.mobFocus.x, false);
 				currTimeAK[skill] = now;
 			}
 		}
