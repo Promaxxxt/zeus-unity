@@ -32,15 +32,6 @@ namespace Game2
             if (mapId == 246) return "sd_divinecore";
             // === END TINH DAU DAI SAM LAM ===
 
-
-
-
-
-
-
-
-
-
             if (mapId == 45 || mapId == 46 || mapId == 48) return "kami_clouds";
             if (mapId == 47 || mapId == 6 || mapId == 111 || mapId == 146) return "earth_forest";
             if (mapId == 49 || mapId == 141 || mapId == 142 || mapId == 143) return "otherworld";
@@ -80,13 +71,16 @@ namespace Game2
             }
         }
 
-        // Ve 1 tam duy nhat phu kin man hinh + truot nhe theo vi tri map (0 lap ngang!)
         private static void DrawSingleCoverLayer(mGraphics g, Image img, int cmx, int maxCmx, int offsetY, int drawH, float extraSpan, bool anchorBottom)
         {
             if (img == null) return;
             int pw = img.getWidth();
             int ph = img.getHeight();
-            if (pw <= 0 || ph <= 0) return;
+            if (pw <= 0 || ph <= 0)
+            {
+                g.drawImageScale(img, 0, offsetY, GameCanvas.w + 2, drawH + 2, 0);
+                return;
+            }
 
             int aspectW = (pw * drawH + ph - 1) / ph;
             int minCoverW = (int)(GameCanvas.w * extraSpan);
@@ -123,14 +117,6 @@ namespace Game2
                 g.drawImageScale(img, x, offsetY, drawW + 1, drawH, 0);
             }
         }
-
-
-
-
-
-
-
-
 
         // === TINH DAU LIVE FX V3 ===
         private static bool sdFxLoaded = false;
@@ -450,6 +436,10 @@ namespace Game2
             EnsureBiomeLoaded(biome);
             if (layers[0] == null) return false;
 
+            // Luon clear nen truoc khi ve L0 de KHONG BAO GIO bi loi nhang nhang (Hall of Mirrors)!
+            g.setColor(0x0A1020);
+            g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
+
             int cmx = GameScr.cmx;
             int cmy = GameScr.cmy;
             int maxCmx = TileMap.pxw - GameCanvas.w;
@@ -457,29 +447,20 @@ namespace Game2
             int maxCmy = TileMap.pxh - GameCanvas.h;
             if (maxCmy < 1) maxCmy = 1;
 
-            // Giu liftPx nhe (toi da 14px) de b1/b2/b3 khong bi tut xuong duoi khi bay cao!
             int liftPx = ((maxCmy - cmy) * 14) / maxCmy;
             if (liftPx < 0) liftPx = 0;
             if (liftPx > 14) liftPx = 14;
 
             int fullH = GameCanvas.h + 4;
-            // Nang nhe cac lop b1/b2/b3 len cho can doi tam mat (khong tut day man hinh)
             int raiseL1 = -(GameCanvas.h / 10);
             int raiseL2 = -(GameCanvas.h / 14);
             int raiseL3 = -(GameCanvas.h / 18);
             long now = mSystem.currentTimeMillis();
 
-            // Lop 0: Bau troi + 1 mat troi / 1 mat trang tron deu duy nhat
             DrawSingleCoverLayer(g, layers[0], cmx, maxCmx, -2, fullH, 1.06f, false);
-
-            // Lop 1: 1 dai nui xa / 1 Thap Karin / 1 thanh pho duy nhat
             DrawSingleCoverLayer(g, layers[1], cmx, maxCmx, raiseL1 + (liftPx / 3), fullH + (-raiseL1), 1.24f, true);
-
-            // Lop 2: May troi theo gio
             int wind = (int)((now / 70L) % 4096L);
             DrawTiledLayer(g, layers[2], (cmx / 6) + wind, raiseL2 + (liftPx / 2), fullH + (-raiseL2));
-
-            // Lop 3: Rung cay / doi co gan
             DrawTiledLayer(g, layers[3], (cmx * 2) / 5, raiseL3 + liftPx, fullH + (-raiseL3));
 
             PaintTinhDauLiveFx(g, biome, cmx, now, fullH);

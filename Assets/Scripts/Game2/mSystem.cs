@@ -425,8 +425,9 @@ namespace Game2
                 string _zft = GameScr.flyTextString[i];
                 if (_zft != null && _zft.StartsWith("-"))
                 {
-                    bool _zCrit = (GameScr.flyTextColor[i] == mFont.FATAL || GameScr.flyTextColor[i] == mFont.YELLOW);
-                    bool _zNorm = (GameScr.flyTextColor[i] == mFont.RED);
+                    int _zc = GameScr.flyTextColor[i];
+                    bool _zCrit = (_zc == mFont.FATAL || _zc == mFont.YELLOW || _zc == mFont.COMBAT_CRIT || _zc == mFont.COMBAT_BOSS_CRIT);
+                    bool _zNorm = (_zc == mFont.RED || _zc == mFont.COMBAT_BLOOD || _zc == mFont.COMBAT_BOSS_BLOOD);
                     if ((_zCrit || _zNorm) && ZeusDamageFont.Draw(g, _zft, GameScr.flyTextX[i], GameScr.flyTextY[i], _zCrit, GameScr.flyTextState[i]))
                         continue;
                 }

@@ -61,7 +61,7 @@ public static class ZeusDamageFont
     public static bool Draw(mGraphics g, string text, int cx, int y, bool isCrit, int state)
     {
         if (string.IsNullOrEmpty(text)) return false;
-        string clean = text.Trim();
+        string clean = text.Trim().Replace("Tr", "M").Replace("tr", "M");
         if (!CanRender(clean)) return false;
 
         string prefix = isCrit ? "crit_" : "norm_";
