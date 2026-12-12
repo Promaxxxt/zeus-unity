@@ -421,6 +421,17 @@ namespace Game2
 			{
 				if (GameScr.flyTextState[i] != -1 && GameCanvas.isPaint(GameScr.flyTextX[i], GameScr.flyTextY[i]))
 				{
+                // === NRONATS_ZEUS_DMG_FONT ===
+                string _zft = GameScr.flyTextString[i];
+                if (_zft != null && _zft.StartsWith("-"))
+                {
+                    bool _zCrit = (GameScr.flyTextColor[i] == mFont.FATAL || GameScr.flyTextColor[i] == mFont.YELLOW);
+                    bool _zNorm = (GameScr.flyTextColor[i] == mFont.RED);
+                    if ((_zCrit || _zNorm) && ZeusDamageFont.Draw(g, _zft, GameScr.flyTextX[i], GameScr.flyTextY[i], _zCrit, GameScr.flyTextState[i]))
+                        continue;
+                }
+                // === END_NRONATS_ZEUS_DMG_FONT ===
+
 					if (GameScr.flyTextColor[i] == mFont.RED)
 					{
 						mFont.bigNumber_red.drawStringBorder(g, GameScr.flyTextString[i], GameScr.flyTextX[i], GameScr.flyTextY[i], mFont.CENTER);
