@@ -5521,6 +5521,7 @@ namespace Game2
             BackgroudEffect.paintBehindTileAll(g);
             EffecMn.paintLayer1(g);
             TileMap.paintTilemap(g);
+            ZeusParallaxBg.PaintForegroundOverlay(g);
             TileMap.paintOutTilemap(g);
             for (int i = 0; i < vCharInMap.size(); i++)
             {
