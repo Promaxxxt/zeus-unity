@@ -124,7 +124,7 @@ namespace Game2.BagVip
                 if (count == 0) return;
 
                 int cols = (count + 1) / 2;
-                int topY = 34;
+                int topY = 30;
                 int leftLimit = 154;
                 int rightLimit = GameCanvas.w - 10;
                 int availW = rightLimit - leftLimit;
@@ -143,7 +143,7 @@ namespace Game2.BagVip
                 int iconDraw = System.Math.Min(28, cellW - 10);
                 if (iconDraw < 22) iconDraw = 22;
                 int slotDraw = iconDraw + 6;
-                int cellH = iconDraw + 17;
+                int cellH = slotDraw + 18;
 
                 int gridW = cols * cellW;
                 int startX = leftLimit + System.Math.Max(0, (availW - gridW) / 2);
@@ -230,11 +230,9 @@ namespace Game2.BagVip
                     if (alpha > 0.35f)
                     {
                         int tx = (int)drawCx;
-                        int ty = (int)(drawCy + iconDraw * 0.5f + 6f);
+                        int ty = (int)(drawCy + slotDraw * 0.5f + 2f);
                         string lbl = nameChucNang[idx];
-                        mFont.tahoma_7b_dark.drawString(g, lbl, tx + 1, ty + 1, mGraphics.VCENTER | mGraphics.HCENTER);
-                        mFont.tahoma_7b_dark.drawString(g, lbl, tx - 1, ty, mGraphics.VCENTER | mGraphics.HCENTER);
-                        mFont.tahoma_7_white.drawString(g, lbl, tx, ty, mGraphics.VCENTER | mGraphics.HCENTER);
+                        mFont.tahoma_7b_yellowSmall.drawString(g, lbl, tx, ty, mFont.CENTER, mFont.tahoma_7b_dark);
                     }
                 }
 
