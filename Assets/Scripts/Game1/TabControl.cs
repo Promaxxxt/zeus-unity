@@ -255,11 +255,18 @@ namespace Game1
             {
                 int bw = (imgHudBoss != null) ? imgHudBoss.getWidth() : 28;
                 int bh = (imgHudBoss != null) ? imgHudBoss.getHeight() : 28;
-                if (GameCanvas.isPointerHoldIn(bossX, bossY, bw, bh))
+                if (GameCanvas.isPointerHoldIn(bossX - 3, bossY - 3, bw + 6, bh + 6))
                 {
-                    GameCanvas.isPointerJustRelease = false;
-                    ZeusBossInfoScr.open();
-                    return true;
+                    if (GameCanvas.isPointerJustRelease)
+                    {
+                        showVhHhMenu = false;
+                        GameCanvas.clearAllPointerEvent();
+                        ZeusBossInfoScr.open();
+                        return true;
+                    }
+                    GameCanvas.isPointerJustDown = false;
+                    GameScr.gI().isPointerDowning = false;
+                    return false;
                 }
                 int vw = (imgHudVoHon != null) ? imgHudVoHon.getWidth() : 28;
                 int vh = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
@@ -269,28 +276,58 @@ namespace Game1
                     if (mx < 4) mx = 4;
                     int my = vhY + vh + 4;
                     int mw = 92;
-                    if (GameCanvas.isPointerHoldIn(mx + 4, my + 4, mw - 8, 21))
+                    int mh = 54;
+                    if (GameCanvas.isPointerHoldIn(mx + 2, my + 2, mw - 4, 24))
                     {
-                        showVhHhMenu = false;
-                        GameCanvas.isPointerJustRelease = false;
-                        ZeusVoHonScr.open();
-                        return true;
+                        if (GameCanvas.isPointerJustRelease)
+                        {
+                            showVhHhMenu = false;
+                            GameCanvas.clearAllPointerEvent();
+                            ZeusVoHonScr.open();
+                            return true;
+                        }
+                        GameCanvas.isPointerJustDown = false;
+                        GameScr.gI().isPointerDowning = false;
+                        return false;
                     }
-                    if (GameCanvas.isPointerHoldIn(mx + 4, my + 29, mw - 8, 21))
+                    if (GameCanvas.isPointerHoldIn(mx + 2, my + 27, mw - 4, 24))
                     {
-                        showVhHhMenu = false;
-                        GameCanvas.isPointerJustRelease = false;
-                        ZeusHonHoanScr.open();
-                        return true;
+                        if (GameCanvas.isPointerJustRelease)
+                        {
+                            showVhHhMenu = false;
+                            GameCanvas.clearAllPointerEvent();
+                            ZeusHonHoanScr.open();
+                            return true;
+                        }
+                        GameCanvas.isPointerJustDown = false;
+                        GameScr.gI().isPointerDowning = false;
+                        return false;
+                    }
+                    if (GameCanvas.isPointerHoldIn(mx, my, mw, mh))
+                    {
+                        if (GameCanvas.isPointerJustRelease)
+                        {
+                            GameCanvas.clearAllPointerEvent();
+                            return true;
+                        }
+                        GameCanvas.isPointerJustDown = false;
+                        GameScr.gI().isPointerDowning = false;
+                        return false;
                     }
                 }
-                if (GameCanvas.isPointerHoldIn(vhX, vhY, vw, vh))
+                if (GameCanvas.isPointerHoldIn(vhX - 3, vhY - 3, vw + 6, vh + 6))
                 {
-                    GameCanvas.isPointerJustRelease = false;
-                    showVhHhMenu = !showVhHhMenu;
-                    return true;
+                    if (GameCanvas.isPointerJustRelease)
+                    {
+                        showVhHhMenu = !showVhHhMenu;
+                        GameCanvas.clearAllPointerEvent();
+                        return true;
+                    }
+                    GameCanvas.isPointerJustDown = false;
+                    GameScr.gI().isPointerDowning = false;
+                    return false;
                 }
-                if (showVhHhMenu)
+                if (showVhHhMenu && GameCanvas.isPointerJustRelease)
                 {
                     showVhHhMenu = false;
                 }

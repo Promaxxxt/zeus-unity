@@ -237,6 +237,12 @@ namespace Game3
             }
             st.voHonId = voHonId;
             st.soulLevel = soulLevel;
+            Char me = Char.myCharz();
+            if (me != null && charId == me.charID)
+            {
+                ZeusVoHonScr.myVoHonId = voHonId;
+                ZeusVoHonScr.mySoulLevel = soulLevel;
+            }
         }
 
         public static void onSyncMapChar(Message msg)

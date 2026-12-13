@@ -585,58 +585,71 @@ public static class ZeusHudTheme
             }
         }
 
+        private static bool CheckExtraBtnTap(int x, int y, int w, int h, out bool triggered)
+        {
+            triggered = false;
+            if (!GameCanvas.isPointerHoldIn(x - 3, y - 3, w + 6, h + 6)) return false;
+            GameCanvas.isPointerJustDown = false;
+            GameScr.gI().isPointerDowning = false;
+            if (GameCanvas.isPointerJustRelease)
+            {
+                int dx = System.Math.Abs(GameCanvas.px - GameCanvas.pxFirst);
+                int dy = System.Math.Abs(GameCanvas.py - GameCanvas.pyFirst);
+                if (dx <= 28 && dy <= 28)
+                {
+                    triggered = true;
+                }
+                GameCanvas.clearAllPointerEvent();
+            }
+            return true;
+        }
+
         public static bool UpdateExtraSkillButtons()
         {
             EnsureLoaded();
             if (!GameCanvas.isTouch || GameScr.gI().isPaintUI()) return false;
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
-            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+            bool trig;
+            if (CheckExtraBtnTap(bx, byTop, sz, sz, out trig))
             {
-                if (GameCanvas.isPointerHoldIn(bx - 2, byTop - 2, sz + 4, sz + 4))
+                if (trig) ZeusThanKhiScr.sendAction(4, 0);
+                return true;
+            }
+            int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+            if (hhX >= 4)
+            {
+                if (CheckExtraBtnTap(hhX, byBot, sz, sz, out trig))
                 {
-                    GameCanvas.clearAllPointerEvent();
-                    ZeusThanKhiScr.sendAction(4, 0);
+                    if (trig) ZeusHonHoanScr.sendAction(1, 0);
                     return true;
                 }
-                int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
-                if (hhX >= 4)
+                int drawn = 0;
+                if (ZeusVoHonScr.myVoHonId > 0)
                 {
-                    if (GameCanvas.isPointerHoldIn(hhX - 2, byBot - 2, sz + 4, sz + 4))
+                    int[] vhSlots = { 3, 6, 9 };
+                    int[] vhReqLv = { 1, 50, 99 };
+                    int curLv = System.Math.Max(1, ZeusVoHonScr.mySoulLevel);
+                    for (int k = 0; k < 3; k++)
                     {
-                        GameCanvas.clearAllPointerEvent();
-                        ZeusHonHoanScr.sendAction(1, 0);
-                        return true;
-                    }
-                    int drawn = 0;
-                    if (ZeusVoHonScr.myVoHonId > 0)
-                    {
-                        int[] vhSlots = { 3, 6, 9 };
-                        int[] vhReqLv = { 1, 50, 99 };
-                        int curLv = System.Math.Max(1, ZeusVoHonScr.mySoulLevel);
-                        for (int k = 0; k < 3; k++)
-                        {
-                            if (curLv < vhReqLv[k]) continue;
-                            int ky = byTop - drawn * 28;
-                            if (ky < 4) break;
-                            if (GameCanvas.isPointerHoldIn(hhX - 2, ky - 2, 28, 28))
-                            {
-                                GameCanvas.clearAllPointerEvent();
-                                ZeusHonHoanScr.sendAction(3, (sbyte)vhSlots[k]);
-                                return true;
-                            }
-                            drawn++;
-                        }
-                    }
-                    if (ZeusHonHoanScr.myEnabled && ZeusHonHoanScr.myRings[9] > 0)
-                    {
+                        if (curLv < vhReqLv[k]) continue;
                         int ky = byTop - drawn * 28;
-                        if (ky >= 4 && GameCanvas.isPointerHoldIn(hhX - 2, ky - 2, 28, 28))
+                        if (ky < 4) break;
+                        if (CheckExtraBtnTap(hhX, ky, 26, 26, out trig))
                         {
-                            GameCanvas.clearAllPointerEvent();
-                            ZeusHonHoanScr.sendAction(3, (sbyte)10);
+                            if (trig) ZeusHonHoanScr.sendAction(3, (sbyte)vhSlots[k]);
                             return true;
                         }
+                        drawn++;
+                    }
+                }
+                if (ZeusHonHoanScr.myEnabled && ZeusHonHoanScr.myRings[9] > 0)
+                {
+                    int ky = byTop - drawn * 28;
+                    if (ky >= 4 && CheckExtraBtnTap(hhX, ky, 26, 26, out trig))
+                    {
+                        if (trig) ZeusHonHoanScr.sendAction(3, (sbyte)10);
+                        return true;
                     }
                 }
             }
