@@ -473,21 +473,21 @@ public static class ZeusHudTheme
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
 
-            // 1. Nut Ky nang chu dong Than Khi
-            if (imgBtnTK != null) g.drawImage(imgBtnTK, bx - 1, byTop - 1, 0);
+            // 1. Nut Ky nang chu dong Than Khi (dat hang duoi byBot thay vi tri nut skill 13 cu)
+            if (imgBtnTK != null) g.drawImage(imgBtnTK, bx - 1, byBot - 1, 0);
             Char me = Char.myCharz();
             if (me != null && me.arrItemBody != null && me.arrItemBody.Length > 15 && me.arrItemBody[15] != null && me.arrItemBody[15].template != null)
             {
                 int tkId = me.arrItemBody[15].template.id;
                 if (tkId >= 2103 && tkId <= 2107)
-                    SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), bx + 13, byTop + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                    SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), bx + 13, byBot + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
             }
             long remMs = thanKhiCdEndMs - mSystem.currentTimeMillis();
             if (remMs > 0L)
             {
                 g.setColor(0x000000, 0.55f);
-                g.fillRect(bx, byTop, sz - 2, sz - 2);
-                mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byTop + 8, mFont.CENTER);
+                g.fillRect(bx, byBot, sz - 2, sz - 2);
+                mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byBot + 8, mFont.CENTER);
             }
 
             // 2. V18: Bo nut Vo Hon don le cu & bo 3 nut Hon Ky 3/6/9 ->
@@ -611,7 +611,7 @@ public static class ZeusHudTheme
             int bx, byTop, byBot, sz;
             GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
             bool trig;
-            if (CheckExtraBtnTap(bx, byTop, sz, sz, out trig))
+            if (CheckExtraBtnTap(bx, byBot, sz, sz, out trig))
             {
                 if (trig) ZeusThanKhiScr.sendAction(4, 0);
                 return true;
