@@ -59,6 +59,18 @@ namespace Game1
             0xFFFFFF, 0xF8FAFC, 0xFACC15, 0xA855F7, 0x312E81, 0xEF4444, 0xF59E0B
         };
 
+        /// <summary>
+        /// Ve anh can chuan tam (centerX, centerY) cho ca trans=0 (quay phai) va trans=2 (quay trai).
+        /// Fix triet de loi Unity Graphics.DrawTexture voi width am (-w) bi lech sang trai!
+        /// </summary>
+        private static void DrawCentered(mGraphics g, Image img, int centerX, int centerY, int w, int h, int trans)
+        {
+            if (img == null) return;
+            int drawX = (trans != 0) ? (centerX + w / 2) : (centerX - w / 2);
+            int drawY = centerY - h / 2;
+            g.drawImageScale(img, drawX, drawY, w, h, trans);
+        }
+
         public static Image GetVoHonImg(int id)
         {
             if (id < 1 || id > 5) return null;
@@ -253,6 +265,11 @@ namespace Game1
 
             int cx = c.cx;
             int cy = c.cy;
+            int charDir = (c.cdir == 0) ? 1 : c.cdir;
+
+            // Neu server khong tim thay muc tieu (tx < 0), lay dung huong mat c.cdir cua nhan vat!
+            int targetX = (sk.tx >= 0) ? sk.tx : (cx + charDir * 180);
+            int targetY = (sk.ty >= 0) ? sk.ty : (cy - 24);
 
             // 1. THAT BAO LUU LY THAP (T1/T2/T3)
             if (vhId == 1)
@@ -263,11 +280,10 @@ namespace Game1
                 if (f > 7) f = 7;
                 Image fr = GetTierFrame(vh1Frames, vh1Loaded, "vh1", sk.evoTier, f);
                 int size = (sk.evoTier == 3) ? 215 : ((sk.evoTier == 2) ? 200 : 185);
-                int dx = cx - size / 2;
-                int dy = cy - size + 24;
-                if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
+                int centerY = cy - size / 2 + 24;
+                DrawCentered(g, fr, cx, centerY, size, size, 0);
                 string label = sk.isCuuBao ? "CỬU BẢO QUANG HOA!" : "THẤT BẢO QUANG HOA!";
-                mFont.tahoma_7b_yellow.drawString(g, label, cx, dy - 8, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, label, cx, centerY - size / 2 - 8, mFont.CENTER);
                 return;
             }
 
@@ -281,7 +297,7 @@ namespace Game1
                 long totalDur = cleaveStart + (waves - 1) * waveGap + 1250L;
                 if (elapsed > totalDur) { activeSkills.Remove(c.charID); return; }
 
-                int faceDir = (sk.tx >= cx) ? 1 : -1;
+                int faceDir = (sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
                 int trans = (faceDir < 0) ? 2 : 0;
 
                 int swordFrame;
@@ -310,16 +326,16 @@ namespace Game1
 
                 Image swFr = GetTierFrame(vh2Frames, vh2Loaded, "vh2", sk.evoTier, swordFrame);
                 int swSize = (sk.evoTier == 3) ? 195 : ((sk.evoTier == 2) ? 182 : 168);
-                int sx = cx + faceDir * 24 - swSize / 2;
-                int sy = cy - 42 - swSize / 2;
-                if (swFr != null) g.drawImageScale(swFr, sx, sy, swSize, swSize, trans);
+                int swCenterX = cx + faceDir * 24;
+                int swCenterY = cy - 42;
+                DrawCentered(g, swFr, swCenterX, swCenterY, swSize, swSize, trans);
 
                 Image qiImg = GetSwordQiImg(sk.evoTier);
                 if (qiImg != null)
                 {
                     int originX = cx + faceDir * 36;
                     int originY = cy - 36;
-                    int qiSize = (sk.evoTier == 3) ? 62 : ((sk.evoTier == 2) ? 54 : 50);
+                    int qiSize = (sk.evoTier == 3) ? 64 : ((sk.evoTier == 2) ? 56 : 52);
                     long flightDur = 460L;
 
                     for (int w = 0; w < waves; w++)
@@ -335,15 +351,15 @@ namespace Game1
                             double spread = (streams > 1) ? (((double)k / (streams - 1)) - 0.5) * 2.0 : 0.0;
                             double arcY = spread * 78.0 * System.Math.Sin(t * 3.1415926);
                             double arcX = -faceDir * System.Math.Abs(spread) * 22.0 * (1.0 - t);
-                            int px = originX + (int)((sk.tx - originX) * t + arcX);
-                            int py = originY + (int)((sk.ty - originY) * t + arcY);
-                            g.drawImageScale(qiImg, px - qiSize / 2, py - qiSize / 2, qiSize, qiSize, trans);
+                            int px = originX + (int)((targetX - originX) * t + arcX);
+                            int py = originY + (int)((targetY - originY) * t + arcY);
+                            DrawCentered(g, qiImg, px, py, qiSize, qiSize, trans);
                         }
                     }
                 }
 
                 string sLabel = "VẠN KIẾM QUY TÔNG (" + (waves * streams) + " KIẾM KHÍ)!";
-                mFont.tahoma_7b_yellow.drawString(g, sLabel, cx, sy - 6, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, sLabel, cx, swCenterY - swSize / 2 - 6, mFont.CENTER);
                 return;
             }
 
@@ -360,10 +376,10 @@ namespace Game1
                     int size = (f < 3) ? (145 + f * 24) : 225;
                     int shakeX = (f == 5 || f == 6) ? (int)(System.Math.Sin(elapsed * 0.09) * 7.0) : 0;
                     int shakeY = (f == 5 || f == 6) ? (int)(System.Math.Cos(elapsed * 0.11) * 5.0) : 0;
-                    int dx = sk.tx - size / 2 + shakeX;
-                    int dy = sk.ty - size + 58 + shakeY;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
-                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", sk.tx, dy - 8, mFont.CENTER);
+                    int centerX = targetX + shakeX;
+                    int centerY = targetY - size / 2 + 58 + shakeY;
+                    DrawCentered(g, fr, centerX, centerY, size, size, 0);
+                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", targetX, centerY - size / 2 - 8, mFont.CENTER);
                     return;
                 }
                 else if (sk.evoTier == 2)
@@ -376,10 +392,8 @@ namespace Game1
                     int f = System.Math.Min(7, (int)((elapsed % spinDur) * 8L / spinDur));
                     Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 2, f);
                     int size = 212;
-                    int dx = cx - size / 2;
-                    int dy = cy - 32 - size / 2;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
-                    mFont.tahoma_7b_yellow.drawString(g, "HẠO THIÊN CỬU TUYỆT (VÒNG " + curSpin + "/" + spins + ")!", cx, dy - 8, mFont.CENTER);
+                    DrawCentered(g, fr, cx, cy - 32, size, size, 0);
+                    mFont.tahoma_7b_yellow.drawString(g, "HẠO THIÊN CỬU TUYỆT (VÒNG " + curSpin + "/" + spins + ")!", cx, cy - 32 - size / 2 - 8, mFont.CENTER);
                     return;
                 }
                 else
@@ -413,13 +427,13 @@ namespace Game1
                         shakeY = (int)(System.Math.Cos(fEl * 0.13) * 8.0 * dec);
                     }
                     Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 3, f);
-                    int dx = sk.tx - size / 2 + shakeX;
-                    int dy = sk.ty - size + 62 + shakeY;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
+                    int centerX = targetX + shakeX;
+                    int centerY = targetY - size / 2 + 62 + shakeY;
+                    DrawCentered(g, fr, centerX, centerY, size, size, 0);
                     if (hitNum >= 81)
-                        mFont.tahoma_7_red.drawString(g, "LOẠN PHI PHONG CHÙY — CHÙY 81/81 (+100% CỘNG DỒN)!", sk.tx, dy - 10, mFont.CENTER);
+                        mFont.tahoma_7_red.drawString(g, "LOẠN PHI PHONG CHÙY — CHÙY 81/81 (+100% CỘNG DỒN)!", targetX, centerY - size / 2 - 10, mFont.CENTER);
                     else
-                        mFont.tahoma_7b_yellow.drawString(g, "LOẠN PHI PHONG CHÙY (" + hitNum + "/81)!", sk.tx, dy - 10, mFont.CENTER);
+                        mFont.tahoma_7b_yellow.drawString(g, "LOẠN PHI PHONG CHÙY (" + hitNum + "/81)!", targetX, centerY - size / 2 - 10, mFont.CENTER);
                     return;
                 }
             }
@@ -435,11 +449,9 @@ namespace Game1
                     if (f > 7) f = 7;
                     Image fr = GetTierFrame(vh4Frames, vh4Loaded, "vh4", 1, f);
                     int size = 155;
-                    int dx = cx - size / 2;
-                    int dy = cy - 32 - size / 2;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
+                    DrawCentered(g, fr, cx, cy - 32, size, size, 0);
                     int rem = System.Math.Max(1, (int)((dur - elapsed + 999L) / 1000L));
-                    mFont.tahoma_7b_yellow.drawString(g, "VÔ ĐỊCH KIM THÂN (MIỄN ST " + rem + "s)!", cx, dy - 8, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, "VÔ ĐỊCH KIM THÂN (MIỄN ST " + rem + "s)!", cx, cy - 32 - size / 2 - 8, mFont.CENTER);
                     return;
                 }
                 else if (sk.evoTier == 2)
@@ -450,11 +462,9 @@ namespace Game1
                     if (f > 7) f = 7;
                     Image fr = GetTierFrame(vh4Frames, vh4Loaded, "vh4", 2, f);
                     int size = 165;
-                    int dx = sk.tx - size / 2;
-                    int dy = sk.ty - 20 - size / 2;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, 0);
+                    DrawCentered(g, fr, targetX, targetY - 20, size, size, 0);
                     int rem = System.Math.Max(1, (int)((dur - elapsed + 999L) / 1000L));
-                    mFont.tahoma_7b_yellow.drawString(g, "NHU CỐT TỎA (TRÓI " + rem + "s)!", sk.tx, dy - 8, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, "NHU CỐT TỎA (TRÓI " + rem + "s)!", targetX, targetY - 20 - size / 2 - 8, mFont.CENTER);
                     return;
                 }
                 else
@@ -462,15 +472,13 @@ namespace Game1
                     long dur = 1850L;
                     if (elapsed > dur) { activeSkills.Remove(c.charID); return; }
                     int f = System.Math.Min(7, (int)(elapsed * 8L / dur));
-                    int faceDir = (sk.tx >= cx) ? 1 : -1;
+                    int faceDir = (sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
                     int trans = (faceDir < 0) ? 2 : 0;
                     Image fr = GetTierFrame(vh4Frames, vh4Loaded, "vh4", 3, f);
                     int size = (f >= 2 && f <= 5) ? 220 : 185;
                     int shakeX = (f >= 2 && f <= 5) ? (int)(System.Math.Sin(elapsed * 0.14) * 8.0) : 0;
-                    int dx = sk.tx - size / 2 + shakeX;
-                    int dy = sk.ty - 24 - size / 2;
-                    if (fr != null) g.drawImageScale(fr, dx, dy, size, size, trans);
-                    mFont.tahoma_7_red.drawString(g, "PHONG MA NHU HOÀN (-30% HP)!", sk.tx, dy - 10, mFont.CENTER);
+                    DrawCentered(g, fr, targetX + shakeX, targetY - 24, size, size, trans);
+                    mFont.tahoma_7_red.drawString(g, "PHONG MA NHU HOÀN (-30% HP)!", targetX, targetY - 24 - size / 2 - 10, mFont.CENTER);
                     return;
                 }
             }
@@ -481,7 +489,6 @@ namespace Game1
                 long dur = (sk.evoTier == 3) ? 18000L : 15000L;
                 if (elapsed > dur) { activeSkills.Remove(c.charID); return; }
 
-                int dir = (c.cdir == 0) ? 1 : c.cdir;
                 long atkCycle = (sk.evoTier == 3) ? 1200L : 1500L;
                 long inCycle = elapsed % atkCycle;
 
@@ -489,36 +496,35 @@ namespace Game1
                 int lungeX = 0;
                 if (elapsed < 480L)
                 {
-                    f = (elapsed < 240L) ? 0 : 1; // f0->f1: vong trieu hoi & Ho nhay vot ra
+                    f = (elapsed < 240L) ? 0 : 1;
                 }
                 else if (elapsed > dur - 420L)
                 {
-                    f = 7; // f7: tan thanh bui sao khi het thoi gian trieu hoi
+                    f = 7;
                 }
                 else
                 {
-                    // Chu ky chien dau 5 tu the that: f2 (dung) -> f3 (lay da/tu luc) -> f4 (lao toi) -> f5 (tat mong/no) -> f6 (tiep dat gam)
                     int step = (int)(inCycle * 5L / atkCycle);
                     if (step > 4) step = 4;
                     f = 2 + step;
                     if (step == 2 || step == 3)
                     {
-                        lungeX = dir * 38;
+                        lungeX = charDir * 38;
                     }
                 }
 
                 Image fr = GetTierFrame(vh5Frames, vh5Loaded, "vh5", sk.evoTier, f);
                 int size = (sk.evoTier == 3) ? 185 : ((sk.evoTier == 2) ? 168 : 155);
                 int bob = (int)(System.Math.Sin(elapsed * 0.006) * 4.0);
-                int trans = (dir < 0) ? 2 : 0;
-                int hx = cx + dir * 56 + lungeX - size / 2;
-                int hy = cy - 16 - size + 36 + bob;
-                if (fr != null) g.drawImageScale(fr, hx, hy, size, size, trans);
+                int trans = (charDir < 0) ? 2 : 0;
+                int centerX = cx + charDir * 58 + lungeX;
+                int centerY = cy - 16 - size / 2 + 36 + bob;
+                DrawCentered(g, fr, centerX, centerY, size, size, trans);
 
                 int rem = System.Math.Max(1, (int)((dur - elapsed + 999L) / 1000L));
                 string tName = (sk.evoTier == 3) ? "THÔN THIÊN HỔ VƯƠNG"
                         : ((sk.evoTier == 2) ? "BẠCH HỔ LIỆT DIỄM" : "KIM CƯƠNG HỔ");
-                mFont.tahoma_7b_yellow.drawString(g, tName + " (" + rem + "s)", hx + size / 2, hy - 8, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, tName + " (" + rem + "s)", centerX, centerY - size / 2 - 8, mFont.CENTER);
             }
         }
 
@@ -619,9 +625,10 @@ namespace Game1
                     int bob = (int)(System.Math.Sin(now * 0.0042 + (c.charID & 7)) * 4.5);
                     int dir = (c.cdir == 0) ? 1 : c.cdir;
                     int size = 38;
-                    int drawX = c.cx - dir * 32 - size / 2;
-                    int drawY = c.cy - 44 - size / 2 + bob;
-                    g.drawImageScale(img, drawX, drawY, size, size, 0);
+                    // Doi vi tri Vo Hon sang ben doi dien voi Linh Thu (+dir * 34 thay vi -dir * 32)
+                    int centerX = c.cx + dir * 34;
+                    int centerY = c.cy - 48 + bob;
+                    DrawCentered(g, img, centerX, centerY, size, size, 0);
                 }
             }
 
