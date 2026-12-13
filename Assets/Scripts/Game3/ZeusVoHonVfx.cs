@@ -69,6 +69,13 @@ namespace Game3
         private static Image vh3S3SwingImg = null;
         private static Image vh3S3BarrageImg = null;
         private static Image vh3S3SkybeamImg = null;
+        private static Image vh1T1PagodaImg = null;
+        private static Image vh1T2PagodaImg = null;
+        private static Image vh1T3CuuBaoImg = null;
+        private static Image vh1PillarImg = null;
+        private static Image vh1BurstImg = null;
+        private static Image vh1ShieldImg = null;
+        private static bool vh1ArtLoaded = false;
         private static bool loaded = false;
         private static bool skillLoaded = false;
         private static bool qiLoaded = false;
@@ -179,6 +186,18 @@ namespace Game3
             vh3S3SwingImg = GameCanvas.loadImage("/VoHon/vh3_s3_swing.png");
             vh3S3BarrageImg = GameCanvas.loadImage("/VoHon/vh3_s3_barrage.png");
             vh3S3SkybeamImg = GameCanvas.loadImage("/VoHon/vh3_s3_skybeam.png");
+        }
+
+        private static void EnsureVh1ArtLoaded()
+        {
+            if (vh1ArtLoaded) return;
+            vh1ArtLoaded = true;
+            vh1T1PagodaImg = GameCanvas.loadImage("/VoHon/vh1_t1_pagoda.png");
+            vh1T2PagodaImg = GameCanvas.loadImage("/VoHon/vh1_t2_pagoda.png");
+            vh1T3CuuBaoImg = GameCanvas.loadImage("/VoHon/vh1_t3_cuubao.png");
+            vh1PillarImg   = GameCanvas.loadImage("/VoHon/vh1_pillar.png");
+            vh1BurstImg    = GameCanvas.loadImage("/VoHon/vh1_burst.png");
+            vh1ShieldImg   = GameCanvas.loadImage("/VoHon/vh1_shield.png");
         }
 
         public static void SetCharVoHon(int charId, int voHonId, int soulLevel)
@@ -587,92 +606,73 @@ namespace Game3
             bool hasLiveEnemy = ResolveLiveTarget(c, sk, out targetX, out targetY);
 
             // =========================================================================
-            // 1. THAT BAO / CUU BAO LUU LY THAP: Cot thanh quang + No AoE + Ho The 12s
+            // 1. THAT BAO / CUU BAO LUU LY THAP (V16 - 100% ANH VE SPRITE, KHONG VFX CODE):
+            //    - Bac 1: That Bao Luu Ly Thap (7 tang ngoc luc bao + vang kim)
+            //    - Bac 2: That Bao Quang Hoa (7 tang pha le cau vong + 7 bao chau)
+            //    - Bac 3: Cuu Bao Luu Ly Thap (9 tang toi thuong vang tim + 9 bao chau)
             // =========================================================================
             if (vhId == 1)
             {
-                long totalDur = 12000L; // Giu Khien Ho The dung 12 giay theo mo ta & server!
+                long totalDur = 12000L; // Khien Ho The 12 giay khop server
                 if (elapsed > totalDur) { activeSkills.Remove(c.charID); return; }
 
-                int priCol = sk.isCuuBao ? 0xF59E0B : ((sk.evoTier >= 2) ? 0x38BDF8 : 0xFACC15);
-                int secCol = sk.isCuuBao ? 0xA855F7 : 0x34D399;
+                EnsureVh1ArtLoaded();
+                bool isCuu = (sk.evoTier == 3 || sk.isCuuBao);
 
-                // Pha 1 (0..2.4s): Cot anh sang chieu tu troi + Thap hien len + No Quang Hoa tai 750ms
+                // Pha 1 (0..2.4s): Cot thanh quang + Thap 7 tang / Cuu Bao 9 tang hien len + No Quang Hoa tai 700ms
                 if (elapsed < 2400L)
                 {
-                    float pillarAlpha = (elapsed < 400L) ? (elapsed / 400f) : System.Math.Max(0f, 1.0f - (elapsed - 1200L) / 1200f);
-                    if (pillarAlpha > 0.02f)
+                    if (vh1PillarImg != null && elapsed < 2100L)
                     {
-                        g.setColor(priCol, pillarAlpha * 0.24f);
-                        g.fillRect(cx - 38, cy - 260, 76, 265);
-                        g.setColor(secCol, pillarAlpha * 0.32f);
-                        g.fillRect(cx - 20, cy - 260, 40, 265);
-                        g.setColor(0xFFFFFF, pillarAlpha * 0.45f);
-                        g.fillRect(cx - 6, cy - 260, 12, 265);
+                        double pGrow = (elapsed < 350L) ? ((double)elapsed / 350.0) : 1.0;
+                        int pw = (int)((isCuu ? 185 : 155) * pGrow);
+                        int ph = (int)(320 * pGrow);
+                        DrawCentered(g, vh1PillarImg, cx, cy - 130, pw, ph, 0);
                     }
 
-                    int f = System.Math.Min(7, (int)(elapsed * 8L / 2400L));
-                    Image fr = GetTierFrame(vh1Frames, vh1Loaded, "vh1", sk.evoTier, f);
-                    int rise = (elapsed < 500L) ? (int)((1.0 - elapsed / 500.0) * 34.0) : 0;
-                    int size = (sk.evoTier == 3 || sk.isCuuBao) ? 205 : ((sk.evoTier == 2) ? 190 : 175);
-                    int centerY = cy - size / 2 + 16 + rise;
-                    DrawCentered(g, fr, cx, centerY, size, size, 0);
-
-                    // Song xung kich Quang Hoa bung rong 280px tai moc 750ms (khop server AoE)
+                    // Song xung kich Quang Hoa bung rong tai moc 700ms (khop server AoE 750ms)
                     if (elapsed >= 700L && elapsed < 1750L)
                     {
-                        TriggerShockOnce(c, sk, 1, 9);
-                        double t = (elapsed - 700L) / 1050.0;
-                        int rad = 24 + (int)(t * 256.0);
-                        float a = (float)(1.0 - t);
-                        DrawEllipseRing(g, cx, cy - 12, rad, (int)(rad * 0.36), priCol, a * 0.95f, 24, t * 2.0);
-                        DrawEllipseRing(g, cx, cy - 12, rad - 10, (int)((rad - 10) * 0.36), 0xFFFFFF, a * 0.85f, 20, -t * 2.5);
-                        DrawEllipseRing(g, cx, cy - 28, (int)(rad * 0.72), (int)(rad * 0.72), secCol, a * 0.55f, 20, t * 3.0);
-
-                        // Tia hoi phuc ban toi dong doi trong map
-                        if (GameScr.vCharInMap != null)
+                        TriggerShockOnce(c, sk, 1, isCuu ? 12 : 9);
+                        if (vh1BurstImg != null)
                         {
-                            for (int i = 0; i < GameScr.vCharInMap.size(); i++)
-                            {
-                                Char other = (Char)GameScr.vCharInMap.elementAt(i);
-                                if (other == null || other.charID == c.charID || other.isDie || other.charID < 0) continue;
-                                if (c.clanID > 0 && other.clanID == c.clanID)
-                                {
-                                    DrawThickBeam(g, cx, cy - 36, other.cx, other.cy - 24, 1, 0x34D399, 0xFFFFFF, a * 0.85f);
-                                }
-                            }
+                            double t = (double)(elapsed - 700L) / 1050.0;
+                            int bSize = 90 + (int)(t * (isCuu ? 270.0 : 230.0));
+                            DrawCentered(g, vh1BurstImg, cx, cy - 26, bSize, bSize, 0);
                         }
                     }
 
-                    string label = sk.isCuuBao ? "CỬU BẢO QUANG HOA!" : "THẤT BẢO QUANG HOA!";
-                    mFont.tahoma_7b_yellow.drawString(g, label, cx, centerY - size / 2 - 8, mFont.CENTER);
+                    Image pagodaImg = isCuu ? vh1T3CuuBaoImg : ((sk.evoTier == 2) ? vh1T2PagodaImg : vh1T1PagodaImg);
+                    if (pagodaImg == null)
+                    {
+                        int f = System.Math.Min(7, (int)(elapsed * 8L / 2400L));
+                        pagodaImg = GetTierFrame(vh1Frames, vh1Loaded, "vh1", sk.evoTier, f);
+                    }
+
+                    int rise = (elapsed < 500L) ? (int)((1.0 - (double)elapsed / 500.0) * 42.0) : 0;
+                    int floatBob = (int)(System.Math.Sin(elapsed * 0.006) * 4.0);
+                    int pw2 = isCuu ? 172 : ((sk.evoTier == 2) ? 156 : 144);
+                    int ph2 = isCuu ? 258 : ((sk.evoTier == 2) ? 234 : 216);
+                    int pCenterY = cy - ph2 / 2 + 12 + rise + floatBob;
+                    DrawCentered(g, pagodaImg, cx, pCenterY, pw2, ph2, 0);
+
+                    string label = isCuu ? "CỬU BẢO LƯU LY THÁP — CỬU BẢO QUANG HOA!" : ((sk.evoTier == 2) ? "THẤT BẢO QUANG HOA!" : "THẤT BẢO LƯU LY THÁP!");
+                    mFont.tahoma_7b_yellow.drawString(g, label, cx, pCenterY - ph2 / 2 - 10, mFont.CENTER);
                 }
 
-                // Pha 2 (suot 12s): Vong Khien Ho The Luu Ly xoay quanh nhan vat + hat hoi mau moi giay
-                double rot = elapsed * 0.0045;
-                int shieldPulse = (int)(System.Math.Sin(elapsed * 0.007) * 3.0);
-                int sr = 34 + shieldPulse;
-                DrawEllipseRing(g, cx, cy - 28, sr, sr + 4, priCol, 0.75f, 18, rot);
-                DrawEllipseRing(g, cx, cy - 28, sr - 4, sr, 0xFFFFFF, 0.42f, 14, -rot * 1.4);
-                DrawEllipseRing(g, cx, cy - 2, 34, 12, secCol, 0.85f, 18, rot * 1.6);
-
-                // Hat linh quang hoi phuc bay len (3 hat xoay quanh)
-                for (int k = 0; k < 4; k++)
+                // Pha 2 (suot 12s): Khien Ho The Luu Ly bang anh sprite pha le boc quanh nhan vat
+                if (vh1ShieldImg != null)
                 {
-                    double phase = ((elapsed + k * 250L) % 1000L) / 1000.0;
-                    double ang = rot * 1.8 + k * 1.5708;
-                    int px = cx + (int)(System.Math.Cos(ang) * 26.0);
-                    int py = cy - 6 - (int)(phase * 56.0);
-                    g.setColor(0x34D399, (float)(1.0 - phase) * 0.9f);
-                    g.fillRect(px - 2, py - 2, 4, 4);
-                    g.setColor(0xFFFFFF, (float)(1.0 - phase));
-                    g.fillRect(px - 1, py - 1, 2, 2);
+                    int pulse = (int)(System.Math.Sin(elapsed * 0.006) * 4.0);
+                    int shSize = (isCuu ? 98 : 88) + pulse;
+                    DrawCentered(g, vh1ShieldImg, cx, cy - 30, shSize, shSize, 0);
                 }
 
                 if (elapsed >= 2400L)
                 {
                     int rem = System.Math.Max(1, (int)((totalDur - elapsed + 999L) / 1000L));
-                    mFont.tahoma_7_green.drawString(g, "HỘ THỂ " + rem + "s", cx, cy - 72, mFont.CENTER);
+                    string sTxt = isCuu ? ("CỬU BẢO HỘ THỂ " + rem + "s") : ("HỘ THỂ " + rem + "s");
+                    mFont.tahoma_7_green.drawString(g, sTxt, cx, cy - 84, mFont.CENTER);
                 }
                 return;
             }
