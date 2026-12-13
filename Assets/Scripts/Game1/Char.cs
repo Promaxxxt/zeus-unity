@@ -5519,6 +5519,7 @@ namespace Game1
                     paintSuperEffFront(g);
                     paintAuraFront(g);
                     ZeusHonHoanVfx.PaintCharRingsFront(g, this);
+                    ZeusVoHonVfx.PaintCharVoHon(g, this);
                     paintEffFront(g);
                     ZeusTitleVfx.PaintCharTitles(g, this);
                     paint_map_line(g);

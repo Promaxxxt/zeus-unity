@@ -547,6 +547,28 @@ public static class ZeusHudTheme
                     }
                 }
             }
+            // 4. Nut Vo Hon (ben trai nut Hon Hoan): hien dung Vo Hon dang so huu & mo giao dien tien do cap bac 1..99
+            int vhX = hhX - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+            if (vhX >= 4)
+            {
+                g.setColor(ZeusVoHonScr.myVoHonId > 0 ? 0x1E3A8A : 0x374151, 0.88f);
+                g.fillRect(vhX, byBot, sz - 2, sz - 2);
+                g.setColor(0xF59E0B, 0.95f);
+                g.drawRect(vhX, byBot, sz - 2, sz - 2);
+                Image vhMini = (ZeusVoHonScr.myVoHonId > 0) ? ZeusVoHonVfx.GetVoHonImg(ZeusVoHonScr.myVoHonId) : null;
+                if (vhMini != null)
+                {
+                    g.drawImageScale(vhMini, vhX + 2, byBot + 2, sz - 6, sz - 6, 0);
+                }
+                else
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, "VH", vhX + (sz - 2) / 2, byBot + 8, mFont.CENTER);
+                }
+                if (ZeusVoHonScr.mySoulLevel > 0)
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, "L" + ZeusVoHonScr.mySoulLevel, vhX + (sz - 2) / 2, byBot + sz - 11, mFont.CENTER);
+                }
+            }
         }
 
         public static bool UpdateExtraSkillButtons()
@@ -597,6 +619,13 @@ public static class ZeusHudTheme
                             drawn++;
                         }
                     }
+                }
+                int vhX = hhX - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+                if (vhX >= 4 && GameCanvas.isPointerHoldIn(vhX - 2, byBot - 2, sz + 4, sz + 4))
+                {
+                    GameCanvas.clearAllPointerEvent();
+                    ZeusVoHonScr.open();
+                    return true;
                 }
             }
             return false;
