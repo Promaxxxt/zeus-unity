@@ -489,26 +489,28 @@ namespace Game1
                 int lungeX = 0;
                 if (elapsed < 480L)
                 {
-                    f = (elapsed < 240L) ? 0 : 1; // Hien ra tu cong hu khong
+                    f = (elapsed < 240L) ? 0 : 1; // f0->f1: vong trieu hoi & Ho nhay vot ra
                 }
-                else if (inCycle < 420L)
+                else if (elapsed > dur - 420L)
                 {
-                    // Nhip lao toi vo cao / gam lua / loi dien!
-                    f = 3 + (int)(inCycle * 3L / 420L);
-                    if (f > 5) f = 5;
-                    lungeX = (int)(dir * 42.0 * System.Math.Sin((double)inCycle / 420.0 * 3.1415926));
+                    f = 7; // f7: tan thanh bui sao khi het thoi gian trieu hoi
                 }
                 else
                 {
-                    f = 2 + (int)(((inCycle - 420L) / 220L) % 2L) * 4; // f2 / f6 luon canh nguoi choi
-                    if (f > 7) f = 7;
+                    // Chu ky chien dau 5 tu the that: f2 (dung) -> f3 (lay da/tu luc) -> f4 (lao toi) -> f5 (tat mong/no) -> f6 (tiep dat gam)
+                    int step = (int)(inCycle * 5L / atkCycle);
+                    if (step > 4) step = 4;
+                    f = 2 + step;
+                    if (step == 2 || step == 3)
+                    {
+                        lungeX = dir * 38;
+                    }
                 }
 
                 Image fr = GetTierFrame(vh5Frames, vh5Loaded, "vh5", sk.evoTier, f);
-                int size = (sk.evoTier == 3) ? 175 : ((sk.evoTier == 2) ? 158 : 145);
-                int bob = (int)(System.Math.Sin(elapsed * 0.006) * 5.0);
-                // T1 nhin sang trai, T2/T3 nhin sang phai -> can chinh lat anh cho khop huong mat
-                int trans = (sk.evoTier == 1) ? ((dir > 0) ? 2 : 0) : ((dir < 0) ? 2 : 0);
+                int size = (sk.evoTier == 3) ? 185 : ((sk.evoTier == 2) ? 168 : 155);
+                int bob = (int)(System.Math.Sin(elapsed * 0.006) * 4.0);
+                int trans = (dir < 0) ? 2 : 0;
                 int hx = cx + dir * 56 + lungeX - size / 2;
                 int hy = cy - 16 - size + 36 + bob;
                 if (fr != null) g.drawImageScale(fr, hx, hy, size, size, trans);
