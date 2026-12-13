@@ -179,6 +179,13 @@ namespace Game2
             SpawnSkillVfx(ownerId, tkId, tx, ty, 10, 6);
         }
 
+        private static void DrawTkCentered(mGraphics g, Image img, int cx, int cy, int w, int h, int trans)
+        {
+            if (img == null) return;
+            int drawX = (trans != 0) ? (cx + w / 2) : (cx - w / 2);
+            g.drawImageScale(img, drawX, cy - h / 2, w, h, trans);
+        }
+
         private static void TriggerTkShock(ActiveVfx e, int phase, int strength)
         {
             if (e.shockPhase == phase) return;
@@ -269,7 +276,7 @@ namespace Game2
                             Char ch = (Char)GameScr.vCharInMap.elementAt(i);
                             if (ch == null || ch.charID == ownerId || ch.isDie || ch.cHP <= 0) continue;
                             if (ch.charID < 0 && ch.clanID == -100) continue;
-                            if (!(ch.charID < 0 || ch.cTypePk == 3 || ch.cTypePk == 5)) continue;
+                            if (!(ch.cTypePk == 3 || ch.cTypePk == 5)) continue;
                             int dx = ch.cx - csx, dy = ch.cy - csy;
                             int d = (int)System.Math.Sqrt(dx * dx + dy * dy);
                             if (d < bestD) { bestD = d; tx = ch.cx; ty = ch.cy; found = true; }
@@ -469,7 +476,7 @@ namespace Game2
                                 if (proj != null)
                                 {
                                     int psz = 112;
-                                    g.drawImageScale(proj, px - psz / 2, py - psz / 2, psz, psz, (e.tx < csx) ? 2 : 0);
+                                    DrawTkCentered(g, proj, px, py, psz, psz, (e.tx < csx) ? 2 : 0);
                                 }
                             }
                             else if (spImg != null)
@@ -541,7 +548,7 @@ namespace Game2
                         if (waveImg != null)
                         {
                             int wsz = (w == 1) ? 124 : 96;
-                            g.drawImageScale(waveImg, wx - wsz / 2, wy - wsz / 2, wsz, wsz, (e.tx < csx) ? 2 : 0);
+                            DrawTkCentered(g, waveImg, wx, wy, wsz, wsz, (e.tx < csx) ? 2 : 0);
                         }
                         if (spImg != null)
                         {

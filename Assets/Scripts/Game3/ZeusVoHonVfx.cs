@@ -274,7 +274,7 @@ namespace Game3
                         }
                     }
                 }
-                else if (sk.targetType == 2 && sk.targetId > 0 && GameScr.vCharInMap != null)
+                else if (sk.targetType == 2 && sk.targetId != 0 && sk.targetId != -1 && GameScr.vCharInMap != null)
                 {
                     for (int i = 0; i < GameScr.vCharInMap.size(); i++)
                     {
@@ -301,7 +301,7 @@ namespace Game3
                         Char ch = (Char)GameScr.vCharInMap.elementAt(i);
                         if (ch == null || ch.charID == c.charID || ch.isDie || ch.cHP <= 0) continue;
                         if (ch.charID < 0 && ch.clanID == -100) continue; // bo qua pet mini
-                        bool isBossOrEnemy = (ch.charID < 0) || (ch.cTypePk == 5 || ch.cTypePk == 3);
+                        bool isBossOrEnemy = (ch.cTypePk == 5 || ch.cTypePk == 3);
                         if (!isBossOrEnemy) continue;
                         int dx = ch.cx - c.cx;
                         int dy = ch.cy - c.cy;
