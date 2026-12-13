@@ -61,10 +61,19 @@ namespace Game1
         private static Image vh2S1HitImg = null;
         private static Image vh2S3GiantImg = null;
         private static Image vh2S3ImpactImg = null;
+        private static Image vh3S1HammerImg = null;
+        private static Image vh3S1CraterImg = null;
+        private static Image vh3S2WhirlImg = null;
+        private static Image vh3S3PhantomImg = null;
+        private static Image vh3S3BurstImg = null;
+        private static Image vh3S3SwingImg = null;
+        private static Image vh3S3BarrageImg = null;
+        private static Image vh3S3SkybeamImg = null;
         private static bool loaded = false;
         private static bool skillLoaded = false;
         private static bool qiLoaded = false;
         private static bool swLoaded = false;
+        private static bool vh3ArtLoaded = false;
 
         private static readonly int[] TIER_COLORS = {
             0xFFFFFF, 0xF8FAFC, 0xFACC15, 0xA855F7, 0x312E81, 0xEF4444, 0xF59E0B
@@ -156,6 +165,20 @@ namespace Game1
             int k = ((idx % 6) + 6) % 6;
             if (swImgs[k] != null) return swImgs[k];
             return GetVoHonImg(2);
+        }
+
+        private static void EnsureVh3ArtLoaded()
+        {
+            if (vh3ArtLoaded) return;
+            vh3ArtLoaded = true;
+            vh3S1HammerImg = GameCanvas.loadImage("/VoHon/vh3_s1_hammer.png");
+            vh3S1CraterImg = GameCanvas.loadImage("/VoHon/vh3_s1_crater.png");
+            vh3S2WhirlImg = GameCanvas.loadImage("/VoHon/vh3_s2_whirl.png");
+            vh3S3PhantomImg = GameCanvas.loadImage("/VoHon/vh3_s3_phantom.png");
+            vh3S3BurstImg = GameCanvas.loadImage("/VoHon/vh3_s3_burst.png");
+            vh3S3SwingImg = GameCanvas.loadImage("/VoHon/vh3_s3_swing.png");
+            vh3S3BarrageImg = GameCanvas.loadImage("/VoHon/vh3_s3_barrage.png");
+            vh3S3SkybeamImg = GameCanvas.loadImage("/VoHon/vh3_s3_skybeam.png");
         }
 
         public static void SetCharVoHon(int charId, int voHonId, int soulLevel)
@@ -940,78 +963,75 @@ namespace Game1
             }
 
             // =========================================================================
-            // 3. HAO THIEN CHUY: Dai Tu Di (roi tu troi) / Cuu Tuyet (bao xoay) / 81 duong chuy
+            // 3. HAO THIEN CHUY (V15 - 100% ANH VE SPRITE, KHONG DUNG VFX CODE):
+            //    - Bac 1: Dai Tu Di Chuy (Bua rong khong lo giang tu troi + Ho no nut dat)
+            //    - Bac 2: Hao Thien Cuu Tuyet (Bao loc xoay ruc lua + 2 bua huyen ao quay quanh)
+            //    - Bac 3: Loan Phi Phong Chuy 81 duong chuy (mua bua lua giang lien tuc + don ket lieu thu 81)
             // =========================================================================
             if (vhId == 3)
             {
+                EnsureVh3ArtLoaded();
+                Image giantHammer = (vh3S1HammerImg != null) ? vh3S1HammerImg : GetTierFrame(vh3Frames, vh3Loaded, "vh3", 1, 3);
+                Image craterImg   = (vh3S1CraterImg != null) ? vh3S1CraterImg : GetTierFrame(vh3Frames, vh3Loaded, "vh3", 1, 5);
+                Image whirlImg    = (vh3S2WhirlImg  != null) ? vh3S2WhirlImg  : GetTierFrame(vh3Frames, vh3Loaded, "vh3", 2, 3);
+                Image phantomImg  = (vh3S3PhantomImg != null) ? vh3S3PhantomImg : GetTierFrame(vh3Frames, vh3Loaded, "vh3", 3, 3);
+                Image burstImg    = (vh3S3BurstImg  != null) ? vh3S3BurstImg  : GetTierFrame(vh3Frames, vh3Loaded, "vh3", 3, 5);
+
                 if (sk.evoTier == 1)
                 {
-                    // BAC 1: DAI TU DI CHUY — Chuy khong lo roi tu troi xuong giang len muc tieu + song no 150px + set!
+                    // BAC 1: DAI TU DI CHUY — Bua rong khong lo giang tu troi xuong (cham dat tai 700ms khop server!)
                     long dur = 1950L;
                     if (elapsed > dur) { activeSkills.Remove(c.charID); return; }
 
-                    int impactGroundY = targetY + 22;
+                    int groundY = targetY + 18;
                     if (elapsed < 700L)
                     {
-                        // Vong canh bao duoi chan muc tieu + Chuy lao tu tren troi xuong
-                        double fallT = System.Math.Max(0.0, (elapsed - 220L) / 480.0);
-                        double ease = fallT * fallT; // roi tang toc
-                        int dropY = (int)((1.0 - ease) * 230.0);
-
-                        int warnR = 26 + (int)(elapsed * 124L / 700L);
-                        DrawEllipseRing(g, targetX, impactGroundY, warnR, (int)(warnR * 0.34), 0xEF4444, 0.85f, 20, elapsed * 0.01);
-                        DrawEllipseRing(g, targetX, impactGroundY, warnR - 14, (int)((warnR - 14) * 0.34), 0xFACC15, 0.65f, 16, -elapsed * 0.012);
-
-                        // Vet gio re may khi chuy roi
-                        if (elapsed >= 220L)
+                        if (elapsed < 240L)
                         {
-                            DrawThickBeam(g, targetX - 18, impactGroundY - dropY - 120, targetX - 18, impactGroundY - dropY - 20, 2, 0xEF4444, 0xFEF08A, 0.7f);
-                            DrawThickBeam(g, targetX + 18, impactGroundY - dropY - 120, targetX + 18, impactGroundY - dropY - 20, 2, 0xEF4444, 0xFEF08A, 0.7f);
+                            // Bua hien hinh va phong to tren khong trung
+                            double gT = (double)elapsed / 240.0;
+                            int hw = 86 + (int)(gT * 114.0);
+                            int hh = 129 + (int)(gT * 171.0);
+                            DrawCentered(g, giantHammer, targetX, groundY - 250, hw, hh, 0);
                         }
-
-                        int f = System.Math.Min(4, (int)(elapsed * 5L / 700L));
-                        Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 1, f);
-                        int size = 165 + (int)(ease * 65.0);
-                        DrawCentered(g, fr, targetX, impactGroundY - size / 2 + 24 - dropY, size, size, 0);
+                        else
+                        {
+                            // Bua lao tang toc giang thang xuong muc tieu
+                            double fallT = (double)(elapsed - 240L) / 460.0;
+                            double ease = fallT * fallT;
+                            int curY = (groundY - 250) + (int)(ease * 172.0);
+                            int hw = 200 + (int)(ease * 20.0);
+                            int hh = 300 + (int)(ease * 30.0);
+                            DrawCentered(g, giantHammer, targetX, curY, hw, hh, 0);
+                        }
                     }
                     else
                     {
-                        // VA CHAM TROI GIANG (700ms -> 1950ms): Rung man hinh + Song xung kich 150px + 4 tia set + vet nut dat
-                        TriggerShockOnce(c, sk, 1, 15);
+                        // VA CHAM TROI GIANG (700..1950ms): Rung man hinh + Ho no nut dat khong lo + Tia set no
+                        TriggerShockOnce(c, sk, 1, 16);
                         long post = elapsed - 700L;
-                        double pT = System.Math.Min(1.0, post / 850.0);
+                        double pT = System.Math.Min(1.0, (double)post / 900.0);
                         float fade = (float)(1.0 - pT);
+                        int shakeX = (post < 420L) ? (int)(System.Math.Sin(post * 0.14) * 8.0 * fade) : 0;
+                        int shakeY = (post < 420L) ? (int)(System.Math.Cos(post * 0.16) * 5.0 * fade) : 0;
 
-                        int waveR = 24 + (int)(pT * 140.0);
-                        DrawEllipseRing(g, targetX, impactGroundY, waveR, (int)(waveR * 0.36), 0xEF4444, fade * 0.95f, 22, pT * 1.5);
-                        DrawEllipseRing(g, targetX, impactGroundY, waveR - 12, (int)((waveR - 12) * 0.36), 0xFACC15, fade * 0.9f, 18, -pT * 2.0);
+                        int cSize = 185 + (int)(pT * 125.0);
+                        DrawCentered(g, craterImg, targetX + shakeX, groundY - 38 + shakeY, cSize, cSize, 0);
 
-                        // Vet nut dat & tia set toa ra xung quanh
-                        if (post < 520L)
+                        if (post < 360L && burstImg != null)
                         {
-                            for (int k = 0; k < 4; k++)
-                            {
-                                double ang = k * 1.5708 + 0.4;
-                                int ex = targetX + (int)(System.Math.Cos(ang) * 115.0);
-                                int ey = impactGroundY + (int)(System.Math.Sin(ang) * 38.0);
-                                DrawJaggedBolt(g, targetX, impactGroundY - 20, ex, ey, tick + k * 17, 0xDC2626, 0xFEF08A, 2);
-                            }
-                            DrawImpactBurst(g, targetX, impactGroundY - 12, 68, 10, tick, 0xEF4444, 0xFFFFFF, fade);
+                            double bT = (double)post / 360.0;
+                            int bSize = 155 + (int)(bT * 115.0);
+                            DrawCentered(g, burstImg, targetX, groundY - 28, bSize, bSize, 0);
                         }
-
-                        int f = (post < 400L) ? 5 : ((post < 820L) ? 6 : 7);
-                        Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 1, f);
-                        int shakeX = (post < 450L) ? (int)(System.Math.Sin(post * 0.12) * 8.0 * fade) : 0;
-                        int shakeY = (post < 450L) ? (int)(System.Math.Cos(post * 0.14) * 5.0 * fade) : 0;
-                        DrawCentered(g, fr, targetX + shakeX, impactGroundY - 92 + shakeY, 228, 228, 0);
                     }
 
-                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", targetX, targetY - 128, mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", targetX, targetY - 148, mFont.CENTER);
                     return;
                 }
                 else if (sk.evoTier == 2)
                 {
-                    // BAC 2: HAO THIEN CUU TUYET — Luot xoay 5 vong bao chuy can quet 240px!
+                    // BAC 2: HAO THIEN CUU TUYET — Luot xoay 5 vong bao loc bua ruc lua can quet 240px!
                     int spins = System.Math.Max(5, sk.waveCount);
                     long spinDur = 360L;
                     long totalDur = spins * spinDur + 300L;
@@ -1020,118 +1040,127 @@ namespace Game1
                     int curSpin = System.Math.Min(spins, (int)(elapsed / spinDur) + 1);
                     TriggerShockOnce(c, sk, 20 + curSpin, 7);
 
-                    double spinPhase = (double)(elapsed % spinDur) / spinDur;
-                    double rot = elapsed * 0.022;
+                    double spinPhase = (double)(elapsed % spinDur) / (double)spinDur;
+                    int flip = (((int)(elapsed / 110L)) % 2 == 0) ? 0 : 2;
+                    int pulse = (int)(System.Math.Sin(spinPhase * 3.1415926) * 34.0);
 
-                    // Vet tan anh luot phia sau nhan vat
-                    int dashDir = (c.cdir == 0) ? 1 : c.cdir;
-                    for (int t = 1; t <= 3; t++)
+                    // Con loc bao chuy ruc lua xoay quanh nhan vat dang luot
+                    int ww = 236 + pulse;
+                    int wh = 136 + (pulse / 2);
+                    DrawCentered(g, whirlImg, cx, cy - 36, ww, wh, flip);
+
+                    // 2 hu anh bua lua quay tron quanh con loc
+                    double rot = elapsed * 0.018;
+                    for (int k = 0; k < 2; k++)
                     {
-                        DrawEllipseRing(g, cx - dashDir * t * 24, cy - 28, 80 - t * 14, 30 - t * 5, 0xDC2626, 0.35f - t * 0.08f, 14, rot - t * 0.5);
+                        double a = rot + k * 3.1415926;
+                        int hx = cx + (int)(System.Math.Cos(a) * 86.0);
+                        int hy = cy - 36 + (int)(System.Math.Sin(a) * 32.0);
+                        int hTrans = (System.Math.Sin(a) >= 0) ? 2 : 0;
+                        DrawCentered(g, phantomImg, hx, hy, 96, 96, hTrans);
                     }
 
-                    // 3 vong bao chuy xoay toc do cao + song can quet 220px
-                    int sweepR = 55 + (int)(spinPhase * 175.0);
-                    DrawEllipseRing(g, cx, cy - 22, sweepR, (int)(sweepR * 0.38), 0xEF4444, (float)(1.0 - spinPhase) * 0.9f, 22, rot);
-                    DrawEllipseRing(g, cx, cy - 28, 95, 36, 0xF59E0B, 0.92f, 18, rot * 1.4);
-                    DrawEllipseRing(g, cx, cy - 28, 72, 26, 0xFEF08A, 0.85f, 14, -rot * 1.8);
-
-                    // 6 tia lua vang ly tam
-                    for (int k = 0; k < 6; k++)
+                    // Tia no sam chop moi khi xoay het 1 vong
+                    if (spinPhase < 0.35 && burstImg != null)
                     {
-                        double a = rot + k * 1.0472;
-                        int x0 = cx + (int)(System.Math.Cos(a) * 48.0);
-                        int y0 = cy - 28 + (int)(System.Math.Sin(a) * 18.0);
-                        int x1 = cx + (int)(System.Math.Cos(a + 0.35) * 112.0);
-                        int y1 = cy - 28 + (int)(System.Math.Sin(a + 0.35) * 42.0);
-                        DrawThickBeam(g, x0, y0, x1, y1, 1, 0xEF4444, 0xFEF08A, 0.85f);
+                        int bSize = 90 + (int)(spinPhase * 220.0);
+                        DrawCentered(g, burstImg, cx, cy - 30, bSize, bSize, 0);
                     }
 
-                    int f = System.Math.Min(7, (int)((elapsed % spinDur) * 8L / spinDur));
-                    Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 2, f);
-                    DrawCentered(g, fr, cx, cy - 32, 212, 212, 0);
-                    mFont.tahoma_7b_yellow.drawString(g, "HẠO THIÊN CỬU TUYỆT (VÒNG " + curSpin + "/" + spins + ")!", cx, cy - 144, mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, "HẠO THIÊN CỬU TUYỆT (" + curSpin + "/" + spins + ")!", cx, cy - 114, mFont.CENTER);
                     return;
                 }
                 else
                 {
-                    // BAC 3: LOAN PHI PHONG CHUY (81 DUONG CHUY — moi cu +5%, cu 81 BAO PHAT!)
-                    long barrageEnd = 2900L;
-                    long totalDur = 4000L;
+                    // BAC 3: LOAN PHI PHONG CHUY (81 DUONG CHUY - V15b):
+                    // Dot 1..4: Vung chuy vong cung 4 tan anh ruc lua trai-phai lien hoan (vh3_s3_swing)
+                    // Dot 5..8: Con bao 81 bua da huong giang ap dao (vh3_s3_barrage)
+                    // Don thu 81: Dai Hao Thien Chuy giang tu troi + cam dat cot set choc troi (vh3_s3_skybeam)
+                    int waves = System.Math.Max(9, sk.waveCount);
+                    long waveDur = 280L;
+                    long totalDur = waves * waveDur + 950L;
                     if (elapsed > totalDur) { activeSkills.Remove(c.charID); return; }
 
-                    int f, hitNum, size, shakeX = 0, shakeY = 0;
-                    int swingOffX = 0;
-                    if (elapsed < 420L)
-                    {
-                        f = (elapsed < 210L) ? 0 : 1;
-                        hitNum = 1; size = 188;
-                        DrawEllipseRing(g, targetX, targetY + 18, 45 + (int)(elapsed * 0.15), 22, 0xF59E0B, 0.85f, 18, elapsed * 0.015);
-                    }
-                    else if (elapsed < barrageEnd)
-                    {
-                        long bEl = elapsed - 420L;
-                        hitNum = System.Math.Min(80, 1 + (int)(bEl * 80L / (barrageEnd - 420L)));
-                        int strikePhase = hitNum / 9;
-                        TriggerShockOnce(c, sk, 30 + strikePhase, 6 + strikePhase / 2);
+                    Image swingImg   = (vh3S3SwingImg   != null) ? vh3S3SwingImg   : phantomImg;
+                    Image barrageImg = (vh3S3BarrageImg != null) ? vh3S3BarrageImg : phantomImg;
+                    Image skybeamImg = (vh3S3SkybeamImg != null) ? vh3S3SkybeamImg : craterImg;
 
-                        f = 2 + (int)((bEl / 85L) % 3L);
-                        size = 196 + (hitNum * 42 / 80);
-                        int side = (hitNum % 2 == 0) ? 1 : -1;
-                        swingOffX = side * (16 + hitNum / 4);
-                        shakeX = (int)(System.Math.Sin(elapsed * 0.16) * (4.0 + hitNum * 0.06));
-                        shakeY = (int)(System.Math.Cos(elapsed * 0.18) * (3.0 + hitNum * 0.04));
+                    long finisherStart = (long)(waves - 1) * waveDur; // 2240ms
+                    int curWave = System.Math.Min(waves, (int)(elapsed / waveDur) + 1);
+                    int hitsShown = System.Math.Min(81, (int)(elapsed * 81L / (finisherStart + 340L)) + 1);
 
-                        int hitCol = (hitNum > 55) ? 0xA855F7 : ((hitNum > 28) ? 0xEF4444 : 0xF59E0B);
-                        // Vet quet chuy lien hoan + tia no moi cu
-                        DrawSlashMark(g, targetX, targetY, 44 + hitNum / 2, side * 0.65, hitCol, 0xFEF08A, 0.92f);
-                        DrawImpactBurst(g, targetX, targetY, 34 + hitNum / 2, 8, hitNum, hitCol, 0xFFFFFF, 0.88f);
-                        DrawJaggedBolt(g, targetX + swingOffX * 2, targetY - 95, targetX, targetY, hitNum * 13, hitCol, 0xFFFFFF, 2);
-                    }
-                    else
+                    // Dot 1..4 (0..1120ms): Vung chuy vong cung 4 tan anh ruc lua trai-phai lien hoan
+                    if (elapsed < 1120L)
                     {
-                        // CU THU 81 BAO PHAT CUC DAI!
-                        hitNum = 81;
-                        TriggerShockOnce(c, sk, 99, 20);
-                        long fEl = elapsed - barrageEnd;
-                        double pT = System.Math.Min(1.0, fEl / 900.0);
-                        float fade = (float)(1.0 - pT);
-                        f = (fEl < 360L) ? 5 : ((fEl < 720L) ? 6 : 7);
-                        size = 256;
-                        shakeX = (int)(System.Math.Sin(fEl * 0.15) * 12.0 * fade);
-                        shakeY = (int)(System.Math.Cos(fEl * 0.16) * 9.0 * fade);
+                        TriggerShockOnce(c, sk, 40 + curWave, 6 + curWave);
+                        long inW = elapsed % waveDur;
+                        double wT = (double)inW / (double)waveDur;
+                        int flip = (curWave % 2 == 0) ? 2 : 0;
+                        int sSize = 188 + curWave * 16 + (int)(wT * 26.0);
+                        DrawCentered(g, swingImg, targetX, targetY - 26, sSize, sSize, flip);
 
-                        // Cot sang huy diet giang tu troi + 2 song no cuc dai + 6 tia set
-                        if (fade > 0.04f)
+                        if (inW >= 120L && burstImg != null)
                         {
-                            g.setColor(0xDC2626, fade * 0.42f);
-                            g.fillRect(targetX - 54, targetY - 280, 108, 305);
-                            g.setColor(0xFACC15, fade * 0.55f);
-                            g.fillRect(targetX - 24, targetY - 280, 48, 305);
-                            g.setColor(0xFFFFFF, fade * 0.75f);
-                            g.fillRect(targetX - 8, targetY - 280, 16, 305);
+                            double bp = (double)(inW - 120L) / (double)(waveDur - 120L);
+                            int bSize = 95 + curWave * 12 + (int)(bp * 65.0);
+                            DrawCentered(g, burstImg, targetX, targetY - 10, bSize, bSize, 0);
+                        }
+                    }
+                    // Dot 5..8 (1120..2240ms): Con bao 81 bua da huong giang ap dao lien tuc
+                    else if (elapsed < finisherStart)
+                    {
+                        TriggerShockOnce(c, sk, 40 + curWave, 9 + (curWave - 4));
+                        long inW = elapsed % waveDur;
+                        double wT = (double)inW / (double)waveDur;
+                        int flip = (((int)(elapsed / 140L)) % 2 == 0) ? 0 : 2;
+                        int bSize = 235 + (curWave - 4) * 18 + (int)(System.Math.Sin(wT * 3.1415926) * 28.0);
+                        DrawCentered(g, barrageImg, targetX, targetY - 34, bSize, bSize, flip);
 
-                            int blastR = 35 + (int)(pT * 210.0);
-                            DrawEllipseRing(g, targetX, targetY + 16, blastR, (int)(blastR * 0.38), 0xEF4444, fade, 24, pT * 2.0);
-                            DrawEllipseRing(g, targetX, targetY + 16, blastR - 20, (int)((blastR - 20) * 0.38), 0xFACC15, fade * 0.9f, 20, -pT * 2.5);
-                            for (int k = 0; k < 6; k++)
+                        if (inW >= 110L && burstImg != null)
+                        {
+                            double bp = (double)(inW - 110L) / (double)(waveDur - 110L);
+                            int fSize = 115 + (int)(bp * 85.0);
+                            DrawCentered(g, burstImg, targetX, targetY - 12, fSize, fSize, 0);
+                        }
+                    }
+
+                    // DON KET LIEU THU 81 (2240..3470ms): Dai Hao Thien Chuy giang thang + Cot set do vang choc troi!
+                    if (elapsed >= finisherStart)
+                    {
+                        long fEl = elapsed - finisherStart;
+                        int groundY = targetY + 18;
+                        if (fEl < 240L)
+                        {
+                            double dropT = (double)fEl / 240.0;
+                            double ease = dropT * dropT;
+                            int curY = (groundY - 270) + (int)(ease * 188.0);
+                            DrawCentered(g, giantHammer, targetX, curY, 228, 342, 0);
+                        }
+                        else
+                        {
+                            TriggerShockOnce(c, sk, 81, 20);
+                            long post = fEl - 240L;
+                            double pT = System.Math.Min(1.0, (double)post / 960.0);
+                            float fade = (float)(1.0 - pT);
+                            int shakeX = (post < 440L) ? (int)(System.Math.Sin(post * 0.15) * 10.0 * fade) : 0;
+                            int shakeY = (post < 440L) ? (int)(System.Math.Cos(post * 0.17) * 6.0 * fade) : 0;
+
+                            int sbSize = 250 + (int)(pT * 95.0);
+                            DrawCentered(g, skybeamImg, targetX + shakeX, groundY - 82 + shakeY, sbSize, sbSize, 0);
+
+                            if (post < 440L && burstImg != null)
                             {
-                                double ang = k * 1.0472 + 0.2;
-                                int ex = targetX + (int)(System.Math.Cos(ang) * 145.0);
-                                int ey = targetY + 12 + (int)(System.Math.Sin(ang) * 52.0);
-                                DrawJaggedBolt(g, targetX, targetY - 30, ex, ey, tick + k * 19, 0xEF4444, 0xFFFFFF, 2);
+                                double bT = (double)post / 440.0;
+                                int fSize = 185 + (int)(bT * 135.0);
+                                DrawCentered(g, burstImg, targetX, groundY - 26, fSize, fSize, 0);
                             }
                         }
                     }
 
-                    Image fr = GetTierFrame(vh3Frames, vh3Loaded, "vh3", 3, f);
-                    int centerX = targetX + swingOffX + shakeX;
-                    int centerY = targetY - size / 2 + 60 + shakeY;
-                    DrawCentered(g, fr, centerX, centerY, size, size, 0);
-                    if (hitNum >= 81)
-                        mFont.tahoma_7_red.drawString(g, "LOẠN PHI PHONG CHÙY — CHÙY 81/81 BẠO PHÁT!", targetX, centerY - size / 2 - 10, mFont.CENTER);
-                    else
-                        mFont.tahoma_7b_yellow.drawString(g, "LOẠN PHI PHONG CHÙY (" + hitNum + "/81)!", targetX, centerY - size / 2 - 10, mFont.CENTER);
+                    string hLabel = (hitsShown >= 81)
+                        ? "LOẠN PHI PHONG CHÙY — ĐÒN THỨ 81!"
+                        : ("LOẠN PHI PHONG CHÙY (" + hitsShown + "/81 CHÙY)!");
+                    mFont.tahoma_7_red.drawString(g, hLabel, targetX, targetY - 160, mFont.CENTER);
                     return;
                 }
             }
