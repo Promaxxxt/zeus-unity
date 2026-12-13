@@ -449,21 +449,21 @@ namespace Game3
                     {
                         double p = u / 0.30;
                         liftBoost = 34.0 * p;
-                        expandW = 80.0 * p;
+                        expandW = 40.0 * p;
                     }
                     else if (u < 0.60)
                     {
                         double p = (u - 0.30) / 0.30;
                         double e = System.Math.Sin(p * 1.5708);
                         liftBoost = 34.0 + 10.0 * e;
-                        expandW = 80.0 + 880.0 * e;
+                        expandW = 40.0 + 440.0 * e;
                     }
                     else
                     {
                         double p = (u - 0.60) / 0.40;
                         double rev = 1.0 - p * p;
                         liftBoost = 44.0 * rev;
-                        expandW = 960.0 * rev;
+                        expandW = 480.0 * rev;
                     }
                     curY -= liftBoost;
                     curW += expandW;
@@ -563,7 +563,7 @@ namespace Game3
                 if (b.skillSlot == 3)
                 {
                     g.setColor(0xFDE047, (float)(1.0 - p));
-                    int rad = (int)(40 + p * 460);
+                    int rad = (int)(20 + p * 230);
                     for (int k = 0; k < 8; k++)
                     {
                         double a = k * 0.785 + p * 3.0;
