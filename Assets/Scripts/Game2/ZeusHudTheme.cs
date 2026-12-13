@@ -490,10 +490,17 @@ public static class ZeusHudTheme
                 mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byTop + 8, mFont.CENTER);
             }
 
-            // 2. Nut Ky nang Hanh Tinh
+            // 2. Nut Ky nang Vo Hon (O Skill 13 - thay the 3 hanh tinh cu)
             if (imgBtnPlanet != null) g.drawImage(imgBtnPlanet, bx - 1, byBot - 1, 0);
-            int pGen = (me != null && me.cgender >= 0 && me.cgender <= 2) ? me.cgender : 0;
-            ZeusThanKhiVfx.DrawPlanetIcon(g, pGen, bx + 13, byBot + 13);
+            Image vhSkImg = (ZeusVoHonScr.myVoHonId > 0) ? ZeusVoHonVfx.GetVoHonImg(ZeusVoHonScr.myVoHonId) : null;
+            if (vhSkImg != null)
+            {
+                g.drawImageScale(vhSkImg, bx + 2, byBot + 2, sz - 6, sz - 6, 0);
+            }
+            else
+            {
+                mFont.tahoma_7b_yellow.drawString(g, "SK", bx + 13, byBot + 8, mFont.CENTER);
+            }
             long pRemMs = planetCdEndMs - mSystem.currentTimeMillis();
             if (pRemMs > 0L)
             {

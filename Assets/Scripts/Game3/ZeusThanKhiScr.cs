@@ -40,6 +40,28 @@ namespace Game3
                 Message m = new Message((sbyte)121);
                 m.writer().writeByte(sub);
                 if (sub == 1) m.writer().writeByte(val);
+                if (sub == 6)
+                {
+                    // Gui muc tieu dang chon (Quai/Boss/PvP) cho Skill 13 Vo Hon
+                    Char meF = Char.myCharz();
+                    sbyte tType = 0;
+                    int tId = -1;
+                    if (meF != null)
+                    {
+                        if (meF.mobFocus != null && meF.mobFocus.status != 0 && meF.mobFocus.hp > 0)
+                        {
+                            tType = 1;
+                            tId = meF.mobFocus.mobId;
+                        }
+                        else if (meF.charFocus != null)
+                        {
+                            tType = 2;
+                            tId = meF.charFocus.charID;
+                        }
+                    }
+                    m.writer().writeByte(tType);
+                    m.writer().writeInt(tId);
+                }
                 Session_ME.gI().sendMessage(m);
                 m.cleanup();
             }
