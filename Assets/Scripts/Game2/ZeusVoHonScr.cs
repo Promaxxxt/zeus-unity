@@ -67,8 +67,8 @@ namespace Game2
             if (lv < 40) return "Map 233: Cày Hồn Lực tới Lv 40";
             if (lv < 45) return "Map 234: Cày Hồn Lực tới Lv 45";
             if (lv < 50) return "Map 235: Cày Hồn Lực tới Lv 50";
-            if (lv < 100) return "Săn Boss Map 237–246 để nhận Hồn Lực lên Lv 100";
-            return "THẦN CẤP ĐẤU LA (Lv 100) — Mở khóa Vòng 10!";
+            if (lv < 100) return "Săn Boss 237–246 hoặc Máy Hút Khí Hồn Map 236";
+            return "THẦN CẤP (Lv 100) — Mở Vòng 10 & Hồn Kỹ Tối Thượng!";
         }
 
         public static void open()
@@ -109,7 +109,8 @@ namespace Game2
         public override void paint(mGraphics g)
         {
             GameScr.gI().paint(g);
-            int pw = 420, ph = 236;
+            // Khop chuan kich thuoc khung rong 440x248 cua ZeusUI.DrawDragonFrame
+            int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
             long now = mSystem.currentTimeMillis();
@@ -120,10 +121,11 @@ namespace Game2
                 : "Chưa Thức Tỉnh Võ Hồn";
             ZeusUI.DrawDragonFrame(g, false, px, py, title, sub);
 
-            int lx = px + 34, ly = py + 48, lw = 112, lh = 132;
-            g.setColor(0x0F172A, 0.85f);
+            // Khung trai: Hinh Vo Hon + ten + cap
+            int lx = px + 36, ly = py + 47, lw = 114, lh = 148;
+            g.setColor(0x0F172A, 0.90f);
             g.fillRect(lx, ly, lw, lh);
-            g.setColor(0xF59E0B, 0.9f);
+            g.setColor(0xF59E0B, 0.95f);
             g.drawRect(lx, ly, lw, lh);
 
             if (myVoHonId >= 1 && myVoHonId <= 5)
@@ -132,28 +134,36 @@ namespace Game2
                 int bob = (int)(System.Math.Sin(now * 0.004) * 3.5);
                 if (vhImg != null)
                 {
-                    g.drawImageScale(vhImg, lx + 12, ly + 10 + bob, 88, 88, 0);
+                    g.drawImageScale(vhImg, lx + 13, ly + 12 + bob, 88, 88, 0);
                 }
-                mFont.tahoma_7b_yellow.drawString(g, VH_NAMES[myVoHonId], lx + lw / 2, ly + 104, mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g, "Lv " + mySoulLevel + " / 100", lx + lw / 2, ly + 117, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, VH_NAMES[myVoHonId], lx + lw / 2, ly + 112, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Lv " + mySoulLevel + " / 100", lx + lw / 2, ly + 127, mFont.CENTER);
             }
             else
             {
-                mFont.tahoma_7b_yellow.drawString(g, "CHƯA THỨC TỈNH", lx + lw / 2, ly + 50, mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g, "NPC Đấu Nats", lx + lw / 2, ly + 66, mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g, "(Map 104)", lx + lw / 2, ly + 79, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, "CHƯA THỨC TỈNH", lx + lw / 2, ly + 52, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "NPC Đấu Nats", lx + lw / 2, ly + 69, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "(Map 104)", lx + lw / 2, ly + 83, mFont.CENTER);
             }
 
-            int rx = lx + lw + 12;
+            // Khung phai: Nen toi sang trong de chu vang/trang/xanh/do cuc sac net
+            int rx = lx + lw + 10;
             int ry = ly;
-            int rw = pw - (rx - px) - 34;
+            int rw = (px + pw - 36) - rx;
+            int rh = lh;
+            g.setColor(0x0F172A, 0.90f);
+            g.fillRect(rx, ry, rw, rh);
+            g.setColor(0xD97706, 0.90f);
+            g.drawRect(rx, ry, rw, rh);
 
-            mFont.tahoma_7b_yellow.drawString(g, (myVoHonId >= 1 && myVoHonId <= 5) ? VH_NAMES[myVoHonId] : "Chưa sở hữu Võ Hồn", rx, ry + 2, mFont.LEFT);
-            mFont.tahoma_7_green.drawString(g, (myVoHonId >= 1 && myVoHonId <= 5) ? VH_ROLES[myVoHonId] : VH_ROLES[0], rx, ry + 16, mFont.LEFT);
+            int tx = rx + 8;
+            int ty = ry + 7;
+            mFont.tahoma_7b_yellow.drawString(g, (myVoHonId >= 1 && myVoHonId <= 5) ? VH_NAMES[myVoHonId] : "Chưa sở hữu Võ Hồn", tx, ty, mFont.LEFT);
+            mFont.tahoma_7_green.drawString(g, (myVoHonId >= 1 && myVoHonId <= 5) ? VH_ROLES[myVoHonId] : VH_ROLES[0], tx, ty + 14, mFont.LEFT);
 
-            mFont.tahoma_7b_white.drawString(g, "Cấp bậc: " + GetRealmName(mySoulLevel) + " (" + mySoulLevel + "/100)", rx, ry + 33, mFont.LEFT);
-            int barX = rx, barY = ry + 47, barW = rw, barH = 13;
-            g.setColor(0x1E293B, 0.95f);
+            mFont.tahoma_7b_white.drawString(g, "Cấp bậc: " + GetRealmName(mySoulLevel) + " (" + mySoulLevel + "/100)", tx, ty + 31, mFont.LEFT);
+            int barX = tx, barY = ty + 46, barW = rw - 16, barH = 14;
+            g.setColor(0x1E293B, 0.96f);
             g.fillRect(barX, barY, barW, barH);
             double pct = 0.0;
             if (mySoulLevel >= 100) pct = 1.0;
@@ -164,27 +174,27 @@ namespace Game2
                 g.setColor(0x38BDF8, 0.95f);
                 g.fillRect(barX + 1, barY + 1, System.Math.Max(1, fillW - 2), barH - 2);
             }
-            g.setColor(0xF59E0B, 0.85f);
+            g.setColor(0xF59E0B, 0.90f);
             g.drawRect(barX, barY, barW, barH);
             string expTxt = (mySoulLevel >= 100) ? "MAX CẤP 100 (THẦN CẤP)" : ("Hồn Lực: " + mySoulExp + " / " + myExpNext);
-            mFont.tahoma_7_white.drawString(g, expTxt, barX + barW / 2, barY + 1, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, expTxt, barX + barW / 2, barY + 2, mFont.CENTER);
 
-            int sy = ry + 68;
-            mFont.tahoma_7b_yellow.drawString(g, "Chỉ số Võ Hồn cộng thêm:", rx, sy, mFont.LEFT);
-            mFont.tahoma_7_white.drawString(g, "+HP: " + myHpPct + "%   •   +KI: " + myMpPct + "%", rx, sy + 14, mFont.LEFT);
+            int sy = ty + 67;
+            mFont.tahoma_7b_yellow.drawString(g, "Chỉ số Võ Hồn cộng thêm:", tx, sy, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "+HP: " + myHpPct + "%   •   +KI: " + myMpPct + "%", tx, sy + 14, mFont.LEFT);
             string dLine = "+Sức Đánh: " + myDamePct + "%" + (myCritAdd > 0 ? ("   •   +Chí Mạng: " + myCritAdd + "%") : "");
-            mFont.tahoma_7_white.drawString(g, dLine, rx, sy + 27, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, dLine, tx, sy + 27, mFont.LEFT);
 
             string hhStatus = (mySoulLevel >= 100)
-                ? "Hồn Hoàn: MỞ VÒNG 10 THẦN CẤP (×100)"
+                ? "Hồn Hoàn: MỞ VÒNG 10 THẦN CẤP (×1.000)"
                 : (mySoulLevel >= 50 ? "Hồn Hoàn: Đã mở Nâng Cấp (Lv 50+)"
                     : (mySoulLevel >= 10 ? "Hồn Hoàn: Đã mở Ghép (Lv 10+)" : "Hồn Hoàn: Cần Hồn Sư cấp 10 để ghép"));
-            (mySoulLevel >= 10 ? mFont.tahoma_7_green : mFont.tahoma_7_red).drawString(g, hhStatus, rx, sy + 44, mFont.LEFT);
-            mFont.tahoma_7_yellow.drawString(g, GetMapHint(mySoulLevel), rx, sy + 58, mFont.LEFT);
+            (mySoulLevel >= 10 ? mFont.tahoma_7_green : mFont.tahoma_7_red).drawString(g, hhStatus, tx, sy + 44, mFont.LEFT);
+            mFont.tahoma_7_yellow.drawString(g, GetMapHint(mySoulLevel), tx, sy + 58, mFont.LEFT);
 
-            int btnY = py + ph - 42;
-            ZeusUI.DrawDragonBtn(g, px + 76, btnY, 124, 24, 1, "HỒN HOÀN");
-            ZeusUI.DrawDragonBtn(g, px + pw - 200, btnY, 124, 24, 0, "ĐÓNG");
+            int btnY = py + 201;
+            ZeusUI.DrawDragonBtn(g, px + 88, btnY, 124, 22, 1, "HỒN HOÀN");
+            ZeusUI.DrawDragonBtn(g, px + pw - 212, btnY, 124, 22, 0, "ĐÓNG");
         }
 
         public override void update()
@@ -194,20 +204,20 @@ namespace Game2
 
         public override void updateKey()
         {
-            int pw = 420, ph = 236;
+            int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            int btnY = py + ph - 42;
+            int btnY = py + 201;
 
             if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
             {
-                if (GameCanvas.isPointerHoldIn(px + 76, btnY, 124, 24))
+                if (GameCanvas.isPointerHoldIn(px + 88, btnY, 124, 22))
                 {
                     GameCanvas.clearAllPointerEvent();
                     ZeusHonHoanScr.open();
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(px + pw - 200, btnY, 124, 24)
+                if (GameCanvas.isPointerHoldIn(px + pw - 212, btnY, 124, 22)
                     || !GameCanvas.isPointerHoldIn(px, py, pw, ph))
                 {
                     GameCanvas.clearAllPointerEvent();

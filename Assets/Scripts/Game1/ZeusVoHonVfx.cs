@@ -84,12 +84,16 @@ namespace Game1
                 anim.startMs = mSystem.currentTimeMillis();
                 activeAbsorbs[charId] = anim;
 
-                // An hanh trang & giao dien chuc nang de nguoi choi xem toan canh hoat anh sam set / thien loi
+                // An hanh trang, menu & giao dien chuc nang de xem toan canh hoat anh sam set / thien loi
                 Char me = Char.myCharz();
                 if (me != null && me.charID == charId)
                 {
                     try
                     {
+                        if (GameCanvas.menu != null)
+                        {
+                            GameCanvas.menu.showMenu = false;
+                        }
                         if (GameCanvas.panel != null)
                         {
                             GameCanvas.panel.isShow = false;
@@ -125,6 +129,10 @@ namespace Game1
                     int jitter = (int)(System.Math.Sin(seed * 1.7 + i * 3.1) * 14.0);
                     nx += jitter;
                 }
+                // Tranh bug zoomLevel^2 cua mGraphics.drawLine khi x1==x2 hoac y1==y2
+                if (nx == px) nx += 1;
+                if (ny == py) ny += 1;
+
                 g.setColor(outerCol, 0.85f);
                 for (int w = -width; w <= width; w++)
                 {

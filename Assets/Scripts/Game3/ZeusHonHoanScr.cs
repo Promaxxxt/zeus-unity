@@ -345,8 +345,9 @@ namespace Game3
             // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
             int by = py + 201;
             int bagTier = FindHighestBagRingTier();
-            string upLbl = (selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < 6) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA");
-            int upStyle = (selTier < 6) ? 1 : 0;
+            int maxTierSlot = (sel <= 4) ? 4 : ((sel <= 7) ? 5 : 6);
+            string upLbl = (sel == 9) ? ((selTier >= 6) ? "ĐÃ TỐI ĐA" : "ĐEO TỪ BOSS") : ((selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < maxTierSlot) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA"));
+            int upStyle = (sel == 9) ? 0 : ((selTier < maxTierSlot) ? 1 : 0);
             if (bagTier > 0)
             {
                 ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
