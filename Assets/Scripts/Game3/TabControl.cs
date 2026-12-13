@@ -25,6 +25,7 @@ namespace Game3
         private static Image imgHudBoss;
         private static Image imgHudVoHon;
         private static int vhX, vhY;
+        private static bool showVhHhMenu = false;
         private static Image imgBossHpFrame;
         private static int bossX, bossY;
 
@@ -196,6 +197,21 @@ namespace Game3
                     int vhDraw = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
                     mFont.tahoma_7b_yellow.drawString(g, "L" + ZeusVoHonScr.mySoulLevel, vhX + vwDraw / 2, vhY + vhDraw - 9, mFont.CENTER);
                 }
+                if (showVhHhMenu)
+                {
+                    int vhDraw = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
+                    int mx = vhX - 18;
+                    if (mx < 4) mx = 4;
+                    int my = vhY + vhDraw + 4;
+                    int mw = 92;
+                    int mh = 54;
+                    g.setColor(0x0B1220, 0.94f);
+                    g.fillRect(mx, my, mw, mh);
+                    g.setColor(0xF59E0B, 0.95f);
+                    g.drawRect(mx, my, mw, mh);
+                    ZeusUI.DrawDragonBtn(g, mx + 4, my + 4, mw - 8, 21, 1, "VÕ HỒN");
+                    ZeusUI.DrawDragonBtn(g, mx + 4, my + 29, mw - 8, 21, 2, "HỒN HOÀN");
+                }
             }
             paintTab(g);
             if (IsInGame())
@@ -247,11 +263,36 @@ namespace Game3
                 }
                 int vw = (imgHudVoHon != null) ? imgHudVoHon.getWidth() : 28;
                 int vh = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
+                if (showVhHhMenu)
+                {
+                    int mx = vhX - 18;
+                    if (mx < 4) mx = 4;
+                    int my = vhY + vh + 4;
+                    int mw = 92;
+                    if (GameCanvas.isPointerHoldIn(mx + 4, my + 4, mw - 8, 21))
+                    {
+                        showVhHhMenu = false;
+                        GameCanvas.isPointerJustRelease = false;
+                        ZeusVoHonScr.open();
+                        return true;
+                    }
+                    if (GameCanvas.isPointerHoldIn(mx + 4, my + 29, mw - 8, 21))
+                    {
+                        showVhHhMenu = false;
+                        GameCanvas.isPointerJustRelease = false;
+                        ZeusHonHoanScr.open();
+                        return true;
+                    }
+                }
                 if (GameCanvas.isPointerHoldIn(vhX, vhY, vw, vh))
                 {
                     GameCanvas.isPointerJustRelease = false;
-                    ZeusVoHonScr.open();
+                    showVhHhMenu = !showVhHhMenu;
                     return true;
+                }
+                if (showVhHhMenu)
+                {
+                    showVhHhMenu = false;
                 }
             }
             if (selectTab)

@@ -187,7 +187,7 @@ namespace Game2
 
         private static bool IsActiveSlot(int idx)
         {
-            return idx == 2 || idx == 5 || idx == 8 || idx == 9;
+            return idx == 9;
         }
 
         private static int CountUnlocked()
@@ -293,9 +293,12 @@ namespace Game2
             }
             mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" " + TIER_SHORT[t10]) : ""), gx + tbw / 2 + 16, y10 + 6, mFont.CENTER);
 
-            // Nut Bat / Tat Hon Hoan
+            // Nut Bat/Tat Hon Hoan + Nut chuyen nhanh sang Vo Hon
             int tby = y10 + 27;
-            ZeusUI.DrawDragonBtn(g, gx, tby, tbw, 22, myEnabled ? 1 : 2, myEnabled ? "TẮT HỒN HOÀN" : "BẬT HỒN HOÀN");
+            int wToggle = 86;
+            int wVh = tbw - wToggle - 4;
+            ZeusUI.DrawDragonBtn(g, gx, tby, wToggle, 22, myEnabled ? 1 : 2, myEnabled ? "TẮT HH" : "BẬT HH");
+            ZeusUI.DrawDragonBtn(g, gx + wToggle + 4, tby, wVh, 22, 1, "VÕ HỒN");
 
             // Cot phai: Khung trung bay vong XOAY 3D LON + Thong tin chi tiet
             int rx = px + 190, ry = py + 45, rw = 212, rh = 152;
@@ -425,10 +428,18 @@ namespace Game2
             }
 
             int tby = y10 + 27;
-            if (GameCanvas.isPointerHoldIn(gx, tby, tbw, 22))
+            int wToggle = 86;
+            int wVh = tbw - wToggle - 4;
+            if (GameCanvas.isPointerHoldIn(gx, tby, wToggle, 22))
             {
                 sendAction(1, 0);
                 GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(gx + wToggle + 4, tby, wVh, 22))
+            {
+                GameCanvas.clearAllPointerEvent();
+                ZeusVoHonScr.open();
                 return;
             }
 

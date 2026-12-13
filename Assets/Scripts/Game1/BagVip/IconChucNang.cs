@@ -12,11 +12,11 @@ namespace Game1.BagVip
         private Image bgSize;
         private Image imgX;
 
-        public static Image[] imgIcon = new Image[16];
+        public static Image[] imgIcon = new Image[15];
 
-        public static string[] namePNG = new string[16] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial", "iconthankhi", "iconhonhoan" };
+        public static string[] namePNG = new string[15] { "menuauto", "tuido", "phucloi", "iconvongquay", "iconcauca", "iconvip", "iconbangtin", "icontaixiu", "iconruong", "iconkhamngoc", "iconptn", "icongiftcode", "iconbxh", "iconsocial", "iconthankhi" };
 
-        public static string[] nameChucNang = new string[16] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Sưu Tầm", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng", "Hồn Kỹ", "Hồn Hoàn" };
+        public static string[] nameChucNang = new string[15] { "Menu Auto", "Túi đồ", "Phúc lợi", "Vòng quay", "Câu Cá", "VIP", "Bảng Tin", "Tài Xỉu", "Sưu Tầm", "Khảm Ngọc", "Phòng TN", "Giftcode", "BXH", "Cộng Đồng", "Hồn Kỹ" };
 
         private float animTime = 0f;
         private bool isClosing = false;
@@ -114,7 +114,7 @@ namespace Game1.BagVip
             {
                 if (!isShow) return;
 
-                List<int> visible = new List<int>(16);
+                List<int> visible = new List<int>(15);
                 for (int i = 0; i < imgIcon.Length; i++)
                 {
                     if ((i == 7 && hideTaiXiu) || imgIcon[i] == null) continue;
@@ -302,7 +302,6 @@ namespace Game1.BagVip
             else if (i == 12) { isShow = false; isClosing = false; ZeusBxhScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
             else if (i == 13) { isShow = false; isClosing = false; ZeusSocialScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
             else if (i == 14) { isShow = false; isClosing = false; ZeusThanKhiScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
-            else if (i == 15) { isShow = false; isClosing = false; ZeusHonHoanScr.open(); ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent(); }
         }
 
         public bool isChucNangShow()

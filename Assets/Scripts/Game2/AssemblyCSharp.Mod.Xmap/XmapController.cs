@@ -137,12 +137,11 @@ namespace Game2.AssemblyCSharp.Mod.Xmap
 
 		public static string get_map_names(int id)
 		{
-			string result = TileMap.mapName;
-			if (id >= 0 && id <= VuDang.MapNames.Length && VuDang.MapNames[id] != null && VuDang.MapNames[id] != string.Empty)
-			{
-				result = VuDang.MapNames[id];
-			}
-			return result;
+			if (id >= 0 && TileMap.mapNames != null && id < TileMap.mapNames.Length && !string.IsNullOrEmpty(TileMap.mapNames[id]))
+                return TileMap.mapNames[id];
+            if (id >= 0 && VuDang.MapNames != null && id < VuDang.MapNames.Length && !string.IsNullOrEmpty(VuDang.MapNames[id]))
+                return VuDang.MapNames[id];
+            return id == TileMap.mapID ? TileMap.mapName : "Map #" + id;
 		}
 
 		public static void ShowPanelXmap(List<int> idMaps)

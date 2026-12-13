@@ -197,12 +197,13 @@ namespace Game1
 					{
 						sbyte b4 = dis.ReadSByte();
 						sbyte b5 = dis.ReadSByte();
-						num = (b4 & 0xFF00) | (b5 & 0xFF);
+						num = ((b4 & 0xFF) << 8) | (b5 & 0xFF);
 					}
 					sbyte[] array = new sbyte[num];
 					int num2 = 0;
 					int num3 = 0;
 					byte[] src = dis.ReadBytes(num);
+					if (src.Length < num) throw new System.IO.IOException("Truncated packet");
 					Buffer.BlockCopy(src, 0, array, 0, num);
 					recvByteCount += 5 + num;
 					int num4 = recvByteCount + sendByteCount;
@@ -343,7 +344,7 @@ namespace Game1
 				{
 					sbyte b4 = (sbyte)wsRx[peekIdx];
 					sbyte b5 = (sbyte)wsRx[peekIdx + 1];
-					payloadLen = (b4 & 0xFF00) | (b5 & 0xFF);
+					payloadLen = ((b4 & 0xFF) << 8) | (b5 & 0xFF);
 					if (avail < hdrLen + payloadLen) break;
 					wsPos += 2;
 				}
