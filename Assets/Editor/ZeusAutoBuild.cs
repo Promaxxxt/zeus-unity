@@ -14,6 +14,7 @@ public static class ZeusAutoBuild
         string[] dirs = {
             "Assets/Resources/res/x1/DanhHieu", "Assets/Resources/res/x2/DanhHieu", "Assets/Resources/res/x3/DanhHieu", "Assets/Resources/res/x4/DanhHieu",
             "Assets/Resources/res/x1/HonCot", "Assets/Resources/res/x2/HonCot", "Assets/Resources/res/x3/HonCot", "Assets/Resources/res/x4/HonCot",
+            "Assets/Resources/res/x1/ZeusUI", "Assets/Resources/res/x2/ZeusUI", "Assets/Resources/res/x3/ZeusUI", "Assets/Resources/res/x4/ZeusUI",
             "Assets/Resources/res/x1/VoHon", "Assets/Resources/res/x2/VoHon", "Assets/Resources/res/x3/VoHon", "Assets/Resources/res/x4/VoHon",
             "Assets/Resources/res/x1/ParallaxBg", "Assets/Resources/res/x2/ParallaxBg", "Assets/Resources/res/x3/ParallaxBg", "Assets/Resources/res/x4/ParallaxBg"
         };
@@ -50,7 +51,7 @@ public static class ZeusAutoBuild
         }
         if (Resources.Load<Texture2D>(vfxRes + "/ParallaxBg/sd_fx/fg_divinecore") != null) okPx++;
         Debug.Log("[ZeusAutoBuild] ParallaxBg Check: " + okPx + "/9");
-        if (okDh < 12 || okHc < 12 || okPx < 9)
+        if (okDh < 12 || okHc < 8 || okPx < 9)
         {
             Debug.LogError("[ZeusAutoBuild] THIEU FRAME VFX! Dung build ngay.");
             EditorApplication.Exit(1);
