@@ -40,7 +40,7 @@ namespace Game2
                 Message m = new Message((sbyte)121);
                 m.writer().writeByte(sub);
                 if (sub == 1) m.writer().writeByte(val);
-                if (sub == 6)
+                if (sub == 4 || sub == 6)
                 {
                     // Gui muc tieu dang chon (Quai/Boss/PvP) cho Skill 13 Vo Hon
                     Char meF = Char.myCharz();

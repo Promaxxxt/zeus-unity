@@ -16,6 +16,7 @@ namespace Game1
             public long durationMs;
             public int ringSlot;
             public int ringTier;
+            public int shockPhase;
         }
 
         private static readonly List<ActiveVfx> effects = new List<ActiveVfx>();
@@ -178,6 +179,68 @@ namespace Game1
             SpawnSkillVfx(ownerId, tkId, tx, ty, 10, 6);
         }
 
+        private static void TriggerTkShock(ActiveVfx e, int phase, int strength)
+        {
+            if (e.shockPhase == phase) return;
+            e.shockPhase = phase;
+            Char me = Char.myCharz();
+            if (me != null && (me.charID == e.ownerId || System.Math.Abs(me.cx - e.tx) < 440))
+            {
+                if (GameScr.shock_scr < strength) GameScr.shock_scr = strength;
+            }
+        }
+
+        private static void DrawTkBolt(mGraphics g, int x0, int y0, int x1, int y1, int seed, int outerCol, int coreCol, int halfW)
+        {
+            int segs = 8;
+            int px = x0, py = y0;
+            for (int i = 1; i <= segs; i++)
+            {
+                double t = (double)i / segs;
+                int nx = x0 + (int)((x1 - x0) * t);
+                int ny = y0 + (int)((y1 - y0) * t);
+                if (i < segs) nx += (int)(System.Math.Sin(seed * 1.9 + i * 3.1) * 14.0);
+                g.setColor(outerCol, 0.85f);
+                for (int w = -halfW; w <= halfW; w++) g.drawLine(px + w, py, nx + w, ny);
+                g.setColor(coreCol, 0.98f);
+                g.drawLine(px, py, nx, ny);
+                px = nx; py = ny;
+            }
+        }
+
+        private static void DrawTkRing(mGraphics g, int cx, int cy, int rx, int ry, int col, float alpha, double rot)
+        {
+            if (rx <= 2 || ry <= 2 || alpha <= 0.02f) return;
+            g.setColor(col, alpha);
+            int segs = 20;
+            double step = 6.2831853 / segs;
+            int px = cx + (int)(System.Math.Cos(rot) * rx);
+            int py = cy + (int)(System.Math.Sin(rot) * ry);
+            for (int i = 1; i <= segs; i++)
+            {
+                double a = rot + i * step;
+                int nx = cx + (int)(System.Math.Cos(a) * rx);
+                int ny = cy + (int)(System.Math.Sin(a) * ry);
+                g.drawLine(px, py, nx, ny);
+                px = nx; py = ny;
+            }
+        }
+
+        private static void DrawTkSlash(mGraphics g, int cx, int cy, int halfLen, double ang, int outerCol, int coreCol, float alpha)
+        {
+            if (alpha <= 0.02f) return;
+            int dx = (int)(System.Math.Cos(ang) * halfLen);
+            int dy = (int)(System.Math.Sin(ang) * halfLen);
+            g.setColor(outerCol, alpha * 0.72f);
+            for (int k = -2; k <= 2; k++)
+            {
+                g.drawLine(cx - dx, cy - dy + k, cx + dx, cy + dy + k);
+                g.drawLine(cx - dx + k, cy - dy, cx + dx + k, cy + dy);
+            }
+            g.setColor(coreCol, System.Math.Min(1.0f, alpha));
+            g.drawLine(cx - dx, cy - dy, cx + dx, cy + dy);
+        }
+
         public static void SpawnSkillVfx(int ownerId, int tkId, int tx, int ty, int ringSlot, int ringTier)
         {
             long now = mSystem.currentTimeMillis();
@@ -191,7 +254,46 @@ namespace Game1
             int csx = tx, csy = ty;
             Char meCk = Char.myCharz();
             Char caster = (meCk != null && meCk.charID == ownerId) ? meCk : GameScr.findCharInMap(ownerId);
-            if (caster != null) { csx = caster.cx; csy = caster.cy; }
+            if (caster != null)
+            {
+                csx = caster.cx;
+                csy = caster.cy;
+                if (System.Math.Abs(tx - csx) < 6 && System.Math.Abs(ty - csy) < 6)
+                {
+                    int bestD = 420;
+                    bool found = false;
+                    if (GameScr.vCharInMap != null)
+                    {
+                        for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                        {
+                            Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+                            if (ch == null || ch.charID == ownerId || ch.isDie || ch.cHP <= 0) continue;
+                            if (ch.charID < 0 && ch.clanID == -100) continue;
+                            if (!(ch.charID < 0 || ch.cTypePk == 3 || ch.cTypePk == 5)) continue;
+                            int dx = ch.cx - csx, dy = ch.cy - csy;
+                            int d = (int)System.Math.Sqrt(dx * dx + dy * dy);
+                            if (d < bestD) { bestD = d; tx = ch.cx; ty = ch.cy; found = true; }
+                        }
+                    }
+                    if (!found && GameScr.vMob != null)
+                    {
+                        for (int i = 0; i < GameScr.vMob.size(); i++)
+                        {
+                            Mob m = (Mob)GameScr.vMob.elementAt(i);
+                            if (m == null || m.isDie || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                            int dx = m.x - csx, dy = m.y - csy;
+                            int d = (int)System.Math.Sqrt(dx * dx + dy * dy);
+                            if (d < bestD) { bestD = d; tx = m.x; ty = m.y; found = true; }
+                        }
+                    }
+                    if (!found)
+                    {
+                        int dir = (caster.cdir == 0) ? 1 : caster.cdir;
+                        tx = csx + dir * 160;
+                        ty = csy;
+                    }
+                }
+            }
             SpawnSkillTitle(ownerId, tkId, rSlot, csx, csy);
             ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId, rSlot, rTier, csx, csy);
             effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, sx = csx, sy = csy, ringSlot = rSlot, ringTier = rTier, startMs = now + 380L, durationMs = dur });
@@ -379,6 +481,7 @@ namespace Game1
                     }
                     if (prog >= 0.40)
                     {
+                        TriggerTkShock(e, 1, 7);
                         double ip = (prog - 0.40) / 0.60;
                         if (ip > 1.0) ip = 1.0;
                         if (ringTex != null)
@@ -450,6 +553,7 @@ namespace Game1
                     // No chan dong ngay tai Muc Tieu
                     if (prog >= 0.46)
                     {
+                        TriggerTkShock(e, 2, 10);
                         double ip = (prog - 0.46) / 0.54;
                         if (ringTex != null)
                         {
@@ -531,6 +635,10 @@ namespace Game1
                                 if (ssz > 8) g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
                             }
                         }
+                        TriggerTkShock(e, 3, (rSlot == 10) ? 10 : 7);
+                        int tR = (rSlot == 10) ? 150 : 115;
+                        DrawTkRing(g, e.tx, e.ty - 24, tR, (int)(tR * 0.40), 0x38BDF8, 0.90f, prog * 4.5);
+                        DrawTkRing(g, e.tx, e.ty - 24, tR - 22, (int)((tR - 22) * 0.40), 0xE0F2FE, 0.78f, -prog * 6.0);
                     }
                     else if (e.tkId == 2104)
                     {
@@ -568,6 +676,15 @@ namespace Game1
                             double sc = (prog > 0.78) ? System.Math.Max(0.2, 1.0 - (prog - 0.78) / 0.22) : (0.75 + 0.35 * dive);
                             int sz = (int)(baseSz * sc);
                             g.drawImageScale(hkImg, e.tx - sz / 2, e.ty - 58 - yOff - sz / 2, sz, sz, 0);
+                        }
+                        TriggerTkShock(e, 4, (rSlot == 10) ? 15 : 10);
+                        if (prog < 0.72)
+                        {
+                            int tk = (int)(dt / 55L);
+                            for (int b = -1; b <= 1; b++)
+                            {
+                                DrawTkBolt(g, e.tx + b * 42, topY, e.tx + b * 16, e.ty - 8, tk + b * 13, 0xFACC15, 0xFFFFFF, (b == 0) ? 2 : 1);
+                            }
                         }
                     }
                     else if (e.tkId == 2105)
@@ -608,6 +725,8 @@ namespace Game1
                                 g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
                             }
                         }
+                        TriggerTkShock(e, 5, (rSlot == 10) ? 13 : 9);
+                        DrawTkRing(g, e.tx, e.ty - 10, (int)(50 + prog * 210), (int)((50 + prog * 210) * 0.36), 0xA855F7, (float)(1.0 - prog) * 0.9f, prog * 5.0);
                     }
                     else if (e.tkId == 2106)
                     {
@@ -654,6 +773,13 @@ namespace Game1
                                 int oy = (e.ty - 26) + (int)(((csy - 26) - (e.ty - 26)) * hp) + (int)(System.Math.Sin(k * 1.1 + prog * 7.0) * 22.0 * (1.0 - hp));
                                 g.drawImageScale(spImg, ox - 9, oy - 9, 18, 18, 0);
                             }
+                        }
+                        TriggerTkShock(e, 6, (rSlot == 10) ? 14 : 10);
+                        if (prog < 0.78)
+                        {
+                            float sa = (float)(1.0 - prog / 0.78);
+                            DrawTkSlash(g, e.tx, e.ty - 24, 72, 0.65, 0xDC2626, 0xFFFFFF, sa);
+                            DrawTkSlash(g, e.tx, e.ty - 24, 72, -0.65, 0xDC2626, 0xFFFFFF, sa);
                         }
                     }
                     else
@@ -710,6 +836,13 @@ namespace Game1
                                 int curBotY = topY + (int)((targetBotY - topY) * ease);
                                 g.drawImageScale(fxImg, e.tx + ox - swW / 2, curBotY - swH, swW, swH, 0);
                             }
+                        }
+                        TriggerTkShock(e, 7, isGodGold10 ? 18 : 13);
+                        int dvR = (int)(45 + prog * (isGodGold10 ? 290 : 220));
+                        DrawTkRing(g, e.tx, e.ty - 10, dvR, (int)(dvR * 0.36), 0xFEF08A, (float)(1.0 - prog) * 0.95f, prog * 4.0);
+                        if (prog < 0.65)
+                        {
+                            DrawTkBolt(g, e.tx, topY, e.tx, e.ty - 16, (int)(dt / 50L), 0xF59E0B, 0xFFFFFF, 2);
                         }
                     }
 
