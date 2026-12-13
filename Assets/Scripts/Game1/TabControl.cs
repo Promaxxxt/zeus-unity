@@ -23,6 +23,8 @@ namespace Game1
         private static sbyte tabIndex = 0;
         private static TabCommand firstCommand;
         private static Image imgHudBoss;
+        private static Image imgHudVoHon;
+        private static int vhX, vhY;
         private static Image imgBossHpFrame;
         private static int bossX, bossY;
 
@@ -46,6 +48,7 @@ namespace Game1
                     TabCommand.menu1 = tIco;
                 }
                 if (imgHudBoss == null) imgHudBoss = GameCanvas.loadImage("/ZeusUI/hud_boss.png");
+                if (imgHudVoHon == null) imgHudVoHon = GameCanvas.loadImage("/ZeusUI/hud_vohon.png");
                 if (imgBossHpFrame == null) imgBossHpFrame = GameCanvas.loadImage("/ZeusUI/boss_hp_frame.png");
             }
             catch { }
@@ -63,6 +66,9 @@ namespace Game1
 
             bossX = x_menu + tabW + 4;
             bossY = 0;
+            int bossW = (imgHudBoss != null) ? imgHudBoss.getWidth() : 28;
+            vhX = bossX + bossW + 4;
+            vhY = 0;
 
             for (int i = 0; i < TransferTab.Length; i++)
             {
@@ -161,7 +167,7 @@ namespace Game1
         public override void paint(mGraphics g)
         {
             if (!isShow) return;
-            if (imgHudBoss == null || imgBossHpFrame == null) LoadDragonHudIcons();
+            if (imgHudBoss == null || imgHudVoHon == null || imgBossHpFrame == null) LoadDragonHudIcons();
             firstCommand.paint(g);
             if (IsInGame())
             {
@@ -172,6 +178,23 @@ namespace Game1
                 else
                 {
                     ZeusUI.DrawDragonBtn(g, bossX, bossY + 2, 28, 24, 1, "BOSS");
+                }
+                int curBossW = (imgHudBoss != null) ? imgHudBoss.getWidth() : 28;
+                vhX = bossX + curBossW + 4;
+                vhY = bossY;
+                if (imgHudVoHon != null)
+                {
+                    g.drawImage(imgHudVoHon, vhX, vhY);
+                }
+                else
+                {
+                    ZeusUI.DrawDragonBtn(g, vhX, vhY + 2, 28, 24, 1, "VH");
+                }
+                if (ZeusVoHonScr.mySoulLevel > 0)
+                {
+                    int vwDraw = (imgHudVoHon != null) ? imgHudVoHon.getWidth() : 28;
+                    int vhDraw = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
+                    mFont.tahoma_7b_yellow.drawString(g, "L" + ZeusVoHonScr.mySoulLevel, vhX + vwDraw / 2, vhY + vhDraw - 9, mFont.CENTER);
                 }
             }
             paintTab(g);
@@ -220,6 +243,14 @@ namespace Game1
                 {
                     GameCanvas.isPointerJustRelease = false;
                     ZeusBossInfoScr.open();
+                    return true;
+                }
+                int vw = (imgHudVoHon != null) ? imgHudVoHon.getWidth() : 28;
+                int vh = (imgHudVoHon != null) ? imgHudVoHon.getHeight() : 28;
+                if (GameCanvas.isPointerHoldIn(vhX, vhY, vw, vh))
+                {
+                    GameCanvas.isPointerJustRelease = false;
+                    ZeusVoHonScr.open();
                     return true;
                 }
             }
