@@ -206,14 +206,6 @@ namespace Game3
 
             if (myVoHonId >= 1 && myVoHonId <= 5)
             {
-                // Vong linh khi nhip dap sau lung Vo Hon
-                int pulse = (int)(System.Math.Sin(now * 0.0045) * 4.0);
-                int auraR = 36 + pulse;
-                g.setColor(realmCol, 0.16f);
-                g.fillRect(leftCx - auraR, py + 94 - auraR, auraR * 2, auraR * 2);
-                g.setColor(realmCol, 0.55f);
-                g.drawRect(leftCx - auraR, py + 94 - auraR, auraR * 2, auraR * 2);
-
                 Image vhImg = ZeusVoHonVfx.GetVoHonImg(myVoHonId);
                 int bob = (int)(System.Math.Sin(now * 0.004) * 4.0);
                 if (vhImg != null)

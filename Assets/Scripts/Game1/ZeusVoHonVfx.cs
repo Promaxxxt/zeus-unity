@@ -1549,6 +1549,8 @@ namespace Game1
                 return;
             }
 
+            EnsureVh1ArtLoaded();
+            EnsureVh3ArtLoaded();
             int col = (anim.tier >= 1 && anim.tier <= 6) ? TIER_COLORS[anim.tier] : 0xF59E0B;
             int cx = c.cx;
             int cy = c.cy;
@@ -1556,12 +1558,13 @@ namespace Game1
 
             if (elapsed < 2400L)
             {
-                int pulse = 18 + (int)(System.Math.Sin(elapsed * 0.015) * 10.0);
-                g.setColor(col, 0.35f);
-                g.fillRect(cx - pulse, cy - 52, pulse * 2, 54);
-                g.setColor(col, 0.95f);
-                g.drawRect(cx - pulse - 4, cy - 54, (pulse + 4) * 2, 58);
-
+                // Bo han o vuong: dung anh vong ho the pha le nhip dap + tia linh luc hoi tu
+                if (vh1ShieldImg != null)
+                {
+                    int pulse = (int)(System.Math.Sin(elapsed * 0.012) * 8.0);
+                    int shSize = 92 + pulse;
+                    DrawCentered(g, vh1ShieldImg, cx, cy - 28, shSize, shSize, 0);
+                }
                 for (int k = 0; k < 4; k++)
                 {
                     double ang = elapsed * 0.008 + k * 1.5708;
@@ -1569,17 +1572,23 @@ namespace Game1
                     int sy = cy - 30 + (int)(System.Math.Sin(ang) * 28.0);
                     DrawJaggedBolt(g, sx, sy, cx, cy - 26, tick + k * 13, col, 0xFFFFFF, 1);
                 }
-                mFont.tahoma_7b_yellow.drawString(g, "ĐANG HẤP THỤ VÒNG " + (anim.slotIdx + 1) + "...", cx, cy - 76, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, "ĐANG HẤP THỤ VÒNG " + (anim.slotIdx + 1) + "...", cx, cy - 78, mFont.CENTER);
             }
             else if (anim.success)
             {
+                // Bo han o vuong: dung cot thanh quang + vong no Quang Hoa ve tay!
                 long e2 = elapsed - 2400L;
-                int r = 16 + (int)(e2 * 0.06);
-                g.setColor(col, 0.45f);
-                g.fillRect(cx - 12, cy - 160, 24, 160);
-                g.setColor(0xFACC15, 0.9f);
-                g.drawRect(cx - r, cy - 28 - r / 2, r * 2, r);
-                mFont.tahoma_7b_yellow.drawString(g, "HẤP THỤ THÀNH CÔNG!", cx, cy - 82 - (int)(e2 * 0.01), mFont.CENTER);
+                double pT = System.Math.Min(1.0, (double)e2 / 1400.0);
+                if (vh1PillarImg != null && e2 < 1400L)
+                {
+                    DrawCentered(g, vh1PillarImg, cx, cy - 120, 145, 280, 0);
+                }
+                if (vh1BurstImg != null && e2 < 1200L)
+                {
+                    int bSize = 80 + (int)(pT * 190.0);
+                    DrawCentered(g, vh1BurstImg, cx, cy - 26, bSize, bSize, 0);
+                }
+                mFont.tahoma_7b_yellow.drawString(g, "HẤP THỤ THÀNH CÔNG!", cx, cy - 86 - (int)(e2 * 0.01), mFont.CENTER);
             }
             else
             {
@@ -1594,19 +1603,17 @@ namespace Game1
                         int offX = (int)(System.Math.Sin(strikeIdx * 2.3) * 14.0);
                         DrawJaggedBolt(g, cx + offX, skyY, cx, cy - 6, strikeIdx * 31 + tick, 0xDC2626, 0xFFFFFF, 3);
                         DrawJaggedBolt(g, cx - offX, skyY + 15, cx, cy - 12, strikeIdx * 17 + tick, 0x9333EA, 0xE0F2FE, 2);
-                        int blast = 20 + (int)(inStrike * 0.18);
-                        g.setColor(0xEF4444, 0.55f);
-                        g.fillRect(cx - blast, cy - 14, blast * 2, 18);
-                        g.setColor(0xFFFFFF, 0.9f);
-                        g.drawRect(cx - blast, cy - 16, blast * 2, 20);
+                        if (vh3S3BurstImg != null)
+                        {
+                            int fSize = 68 + (int)(inStrike * 0.35);
+                            DrawCentered(g, vh3S3BurstImg, cx, cy - 16, fSize, fSize, 0);
+                        }
                     }
-                    mFont.tahoma_7_red.drawString(g, "THIÊN LÔI " + (strikeIdx + 1) + "/10 (-1 CẤP)", cx, cy - 82 - (int)(inStrike * 0.05), mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, "THIÊN LÔI TRỪNG PHẠT! (" + (strikeIdx + 1) + "/10)", cx, cy - 78, mFont.CENTER);
                 }
                 else
                 {
-                    g.setColor(0x991B1B, 0.6f);
-                    g.fillRect(cx - 48, cy - 58, 96, 62);
-                    mFont.tahoma_7_red.drawString(g, "PHẢN PHỆ BẠO THỂ! (-10 CẤP)", cx, cy - 86, mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, "HẤP THỤ THẤT BẠI!", cx, cy - 76, mFont.CENTER);
                 }
             }
         }

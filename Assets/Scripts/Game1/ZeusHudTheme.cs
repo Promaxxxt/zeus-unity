@@ -509,7 +509,7 @@ public static class ZeusHudTheme
                 int drawn = 0;
 
                 // 3 nut Ky Nang Vo Hon 1, 2, 3 (the cho 3 nut Hon Hoan 3, 6, 9)
-                if (ZeusVoHonScr.myVoHonId > 0)
+                if (ZeusHonHoanScr.myEnabled && ZeusVoHonScr.myVoHonId > 0)
                 {
                     int[] vhSlots = { 3, 6, 9 };
                     int[] vhReqLv = { 1, 50, 99 };
@@ -625,7 +625,7 @@ public static class ZeusHudTheme
                     return true;
                 }
                 int drawn = 0;
-                if (ZeusVoHonScr.myVoHonId > 0)
+                if (ZeusHonHoanScr.myEnabled && ZeusVoHonScr.myVoHonId > 0)
                 {
                     int[] vhSlots = { 3, 6, 9 };
                     int[] vhReqLv = { 1, 50, 99 };
