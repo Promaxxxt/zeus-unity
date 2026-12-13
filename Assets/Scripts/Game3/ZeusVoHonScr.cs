@@ -45,7 +45,7 @@ namespace Game3
         private static readonly string[,] SKILL_NAMES = {
             { "Chưa có", "Chưa có", "Chưa có" },
             { "Thất Bảo Quang Hoa I", "Thất Bảo Quang Hoa II", "Cửu Bảo Quang Hoa" },
-            { "Vạn Kiếm Quy Tông (3)", "Vạn Kiếm Quy Tông (10)", "Vạn Kiếm Quy Tông (50)" },
+            { "Vô Tình Nhất Trảm", "Vạn Kiếm Quy Tông (50)", "Hồn Kiếm Trảm" },
             { "Đại Tu Di Chùy", "Hạo Thiên Cửu Tuyệt", "Loạn Phi Phong Chùy" },
             { "Vô Địch Kim Thân", "Nhu Cốt Tỏa", "Phong Ma Nhu Hoàn" },
             { "Hổ Trảo Phá Giáp", "Sư Hống Chấn Thiên", "Thôn Thiên Hổ Vương" }
@@ -54,7 +54,7 @@ namespace Game3
         private static readonly string[,] SKILL_DESCS = {
             { "Thức tỉnh Võ Hồn tại Map 104", "Đạt Hồn Sư Lv 50 mở Bậc 2", "Đạt Cực Hạn Lv 99 mở Bậc 3" },
             { "Hồi HP/KI + Khiên 12s & nổ AoE", "Tăng hồi phục & giảm ST theo mỗi 10 cấp", "Cửu Bảo hộ thể, hồi máu & nổ diện rộng" },
-            { "Phóng 3 luồng Kiếm Khí đuổi mục tiêu", "Phóng 10 luồng Kiếm Khí bạo kích", "5 đợt x 10 = 50 luồng Kiếm Khí hủy diệt" },
+            { "Chém ngang vệt kiếm xuyên 5 địch (+120% dame)", "50 kiếm tứ phương đa sắc đuổi địch (50%/kiếm)", "Hội tụ hồn kiếm ghép Cự Kiếm bổ trời (+200% ST)" },
             { "Chùy khổng lồ giáng trời, gây choáng", "Lướt xoay 5 vòng càn quét xung quanh", "81 đường chùy +5%/cú, cú 81 bạo phát" },
             { "Miễn nhiễm 100% sát thương trong 5s", "Trói cứng mục tiêu không di chuyển 5s", "Hóa thỏ cuồng nộ lao cào lấy 30% HP địch" },
             { "Triệu hồi Kim Cương Hổ chiến đấu 15s", "Bạch Hổ Liệt Diễm gầm choáng AoE 15s", "Thôn Thiên Hổ Vương hút máu & AoE 18s" }
