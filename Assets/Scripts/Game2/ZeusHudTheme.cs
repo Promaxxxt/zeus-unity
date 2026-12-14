@@ -446,9 +446,7 @@ public static class ZeusHudTheme
 
         private static int ownerId, captured=-1;
         private static long lastSync;
-        private static readonly int[] colors20={0x38BDF8,0xD49CFF,0xFFBB40,0x6EF6C0,0xFF7080,0xFFE278};
         private static readonly int[] unlock={1,50,99};
-        private static readonly string[] labels={"I","II","III","HH","HK","X"};
         public static void SyncSoulBar()
         {
             captured=-1;
@@ -464,80 +462,191 @@ public static class ZeusHudTheme
             lastSync=now;
             ZeusHonHoanScr.sendAction(17,0);
         }
-        private static int Equipped()
-        {
-            Char me=Char.myCharz();
-            if(me==null || me.arrItemBody==null || me.arrItemBody.Length<=15 || me.arrItemBody[15]==null || me.arrItemBody[15].template==null)return 0;
-            int id=me.arrItemBody[15].template.id;
-            return id>=2103 && id<=2107?id:0;
-        }
-        private static bool OpenSlot(int k)
-        {
-            if(k<3)return ZeusVoHonScr.myVoHonId>0 && ZeusVoHonScr.mySoulLevel>=unlock[k];
-            if(k==4)return Equipped()!=0;
-            return k==3 || (ZeusHonHoanScr.myEnabled && ZeusHonHoanScr.myRings[9]>0);
-        }
         private static long Left(int k)
         {
             long end=k==0?ZeusHonHoanScr.cd3EndMs:k==1?ZeusHonHoanScr.cd6EndMs:k==2?ZeusHonHoanScr.cd9EndMs:k==4?thanKhiCdEndMs:k==5?ZeusHonHoanScr.cd10EndMs:0;
             return System.Math.Max(0L,(end-mSystem.currentTimeMillis()+999)/1000);
         }
-        private static void Layout20(out int x,out int y,out int size)
+        private static void GetExtraBtnCoords(out int bx, out int byTop, out int byBot, out int sz)
         {
-            size=System.Math.Min(30,System.Math.Max(22,(GameCanvas.w-36)/6));
-            int width=6*(size+4)-4;
-            int top=GameCanvas.h-70;
-            if(GameScr.yS!=null)foreach(int sy in GameScr.yS)if(sy>0)top=System.Math.Min(top,sy);
-            x=System.Math.Max(3,System.Math.Min(GameCanvas.w-width-3,GameScr.xSkill+3*GameScr.wSkill-width/2));
-            y=System.Math.Max(3,top-size-5);
+            sz = 28;
+            int step = (GameScr.wSkill > 0) ? GameScr.wSkill : 32;
+            int minX = 0, minY = GameCanvas.h - 72, maxY = GameCanvas.h - 40;
+            if (GameScr.xS != null && GameScr.xS.Length > 0)
+            {
+                minX = 9999; minY = 9999; maxY = -9999;
+                for (int i = 0; i < GameScr.xS.Length; i++)
+                {
+                    if (GameScr.xS[i] < minX) minX = GameScr.xS[i];
+                    if (GameScr.yS[i] < minY) minY = GameScr.yS[i];
+                    if (GameScr.yS[i] > maxY) maxY = GameScr.yS[i];
+                }
+                if (minY == maxY) minY = maxY - 32;
+            }
+            bx = GameScr.xSkill + minX - step;
+            if (bx < 4) bx = 4;
+            byTop = minY;
+            byBot = maxY;
         }
+
         public static void PaintExtraSkillButtons(mGraphics g)
         {
-            if(!GameCanvas.isTouch || GameScr.gI().isPaintUI() || BagVip.IconChucNang.gI().isChucNangShow() || BagVip.PhucLoi.gI().isShow)return;
-            int x,y,n; Layout20(out x,out y,out n);
-            for(int k=0;k<6;k++,x+=n+4){
-                bool ready=OpenSlot(k);
-                long left=Left(k);
-                int mid=x+n/2;
-                g.setColor(0x081426,0.92f);g.fillRect(x,y,n,n);
-                Image img=k<3?ZeusVoHonVfx.Icon20(ZeusVoHonScr.myVoHonId,k+1):k==3?ZeusHonHoanVfx.GetTex(ZeusHonHoanScr.myEnabled?"btn_hh_on":"btn_hh_off"):k==5?ZeusHonHoanVfx.GetTex("hk_10"):null;
-                if(img!=null)g.drawImageScale(img,x+1,y+1,n-2,n-2,0);
-                if(k==4 && ready)SmallImage.drawSmallImage(g,(short)(32760+Equipped()-2103),mid,y+n/2,0,mGraphics.VCENTER|mGraphics.HCENTER);
-                if(!ready || left>0){g.setColor(0x000000,0.74f);g.fillRect(x,y,n,n);}
-                g.setColor(captured==k?0xFFFFFF:ready?colors20[k]:0x79839B);
-                g.drawRect(x,y,n-1,n-1);
-                string txt=left>0?left.ToString():k<3&&!ready?"L"+unlock[k]:labels[k];
-                bool center=left>0 || !ready || img==null && k!=4;
-                if(!center){g.setColor(0x030911,0.8f);g.fillRect(x+1,y+n-12,n-2,11);}
-                mFont.tahoma_7b_yellow.drawString(g,txt,mid,center?y+n/2-6:y+n-13,mFont.CENTER);
+            EnsureLoaded();
+            if (!GameCanvas.isTouch || GameScr.gI().isPaintUI()) return;
+            int bx, byTop, byBot, sz;
+            GetExtraBtnCoords(out bx, out byTop, out byBot, out sz);
+
+            // 1. Nut Ky nang chu dong Than Khi (dat hang duoi byBot thay vi tri nut skill 13 cu)
+            if (imgBtnTK != null) g.drawImage(imgBtnTK, bx - 1, byBot - 1, 0);
+            Char me = Char.myCharz();
+            if (me != null && me.arrItemBody != null && me.arrItemBody.Length > 15 && me.arrItemBody[15] != null && me.arrItemBody[15].template != null)
+            {
+                int tkId = me.arrItemBody[15].template.id;
+                if (tkId >= 2103 && tkId <= 2107)
+                    SmallImage.drawSmallImage(g, (short)(32760 + (tkId - 2103)), bx + 13, byBot + 13, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+            }
+            long remMs = thanKhiCdEndMs - mSystem.currentTimeMillis();
+            if (remMs > 0L)
+            {
+                g.setColor(0x000000, 0.55f);
+                g.fillRect(bx, byBot, sz - 2, sz - 2);
+                mFont.tahoma_7b_yellow.drawString(g, "" + ((remMs + 999L) / 1000L), bx + 13, byBot + 8, mFont.CENTER);
+            }
+
+            // 2. V18: Bo nut Vo Hon don le cu & bo 3 nut Hon Ky 3/6/9 ->
+            //    Nut Bat/Tat Hon Hoan giu nguyen o (hhX, byBot);
+            //    3 nut Ky Nang Vo Hon 1, 2, 3 the cho chinh xac 3 o tren (slots 3, 6, 9), + Than Ky 10 neu co!
+            int hhX = bx - ((GameScr.wSkill > 0) ? GameScr.wSkill : 32);
+            if (hhX >= 4)
+            {
+                Image hhBtn = ZeusHonHoanVfx.GetTex(ZeusHonHoanScr.myEnabled ? "btn_hh_on" : "btn_hh_off");
+                if (hhBtn != null) g.drawImage(hhBtn, hhX, byBot, 0);
+                else
+                {
+                    g.setColor(ZeusHonHoanScr.myEnabled ? 0xD97706 : 0x374151, 0.85f);
+                    g.fillRect(hhX, byBot, sz - 2, sz - 2);
+                    mFont.tahoma_7b_white.drawString(g, "HH", hhX + 13, byBot + 8, mFont.CENTER);
+                }
+
+                long nowMs = mSystem.currentTimeMillis();
+                int drawn = 0;
+
+                // 3 nut Ky Nang Vo Hon 1, 2, 3 (the cho 3 nut Hon Hoan 3, 6, 9)
+                if (ZeusHonHoanScr.myEnabled && ZeusVoHonScr.myVoHonId > 0)
+                {
+                    int[] vhSlots = { 3, 6, 9 };
+                    int[] vhReqLv = { 1, 50, 99 };
+                    long[] vhCd = { ZeusHonHoanScr.cd3EndMs, ZeusHonHoanScr.cd6EndMs, ZeusHonHoanScr.cd9EndMs };
+                    int[] tierBgCol = { 0x0EA5E9, 0xA855F7, 0xF59E0B };
+                    Image vhSkImg = ZeusVoHonVfx.GetVoHonImg(ZeusVoHonScr.myVoHonId);
+                    int curLv = System.Math.Max(1, ZeusVoHonScr.mySoulLevel);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        if (curLv < vhReqLv[k]) continue;
+                        int kx = hhX;
+                        int ky = byTop - drawn * 28;
+                        if (ky < 4) break;
+
+                        if (imgBtnPlanet != null) g.drawImage(imgBtnPlanet, kx - 1, ky - 1, 0);
+                        else
+                        {
+                            g.setColor(0x0F172A, 0.90f);
+                            g.fillRect(kx, ky, 26, 26);
+                            g.setColor(tierBgCol[k], 0.95f);
+                            g.drawRect(kx, ky, 26, 26);
+                        }
+                        if (vhSkImg != null)
+                        {
+                            g.drawImageScale(vhSkImg, kx + 2, ky + 2, 22, 22, 0);
+                        }
+                        else
+                        {
+                            mFont.tahoma_7b_yellow.drawString(g, "V" + (k + 1), kx + 13, ky + 7, mFont.CENTER);
+                        }
+                        // Nhan so bac skill (1 / 2 / 3) goc phai duoi
+                        g.setColor(0x000000, 0.78f);
+                        g.fillRect(kx + 16, ky + 15, 10, 11);
+                        g.setColor(tierBgCol[k], 0.95f);
+                        g.drawRect(kx + 16, ky + 15, 10, 11);
+                        mFont.tahoma_7b_yellow.drawString(g, "" + (k + 1), kx + 21, ky + 15, mFont.CENTER);
+
+                        long rMs = vhCd[k] - nowMs;
+                        if (rMs > 0L)
+                        {
+                            g.setColor(0x000000, 0.58f);
+                            g.fillRect(kx + 1, ky + 1, 24, 24);
+                            mFont.tahoma_7b_yellow.drawString(g, "" + ((rMs + 999L) / 1000L), kx + 13, ky + 7, mFont.CENTER);
+                        }
+                        drawn++;
+                    }
+                }
+
+                // Giu lai Than Ky 10 (Vong 10 Thanh Than) neu da bat Hon Hoan & co Vong 10
+                if (ZeusHonHoanScr.myEnabled && ZeusHonHoanScr.myRings[9] > 0)
+                {
+                    int kx = hhX;
+                    int ky = byTop - drawn * 28;
+                    if (ky >= 4)
+                    {
+                        Image hkImg = ZeusHonHoanVfx.GetTex("hk_10");
+                        if (hkImg != null) g.drawImage(hkImg, kx + 1, ky + 1, 0);
+                        else
+                        {
+                            g.setColor(0xD97706, 0.90f);
+                            g.fillRect(kx, ky, 24, 24);
+                            mFont.tahoma_7b_yellow.drawString(g, "10", kx + 12, ky + 7, mFont.CENTER);
+                        }
+                        long rMs = ZeusHonHoanScr.cd10EndMs - nowMs;
+                        if (rMs > 0L)
+                        {
+                            g.setColor(0x000000, 0.58f);
+                            g.fillRect(kx + 1, ky + 1, 24, 24);
+                            mFont.tahoma_7b_yellow.drawString(g, "" + ((rMs + 999L) / 1000L), kx + 13, ky + 7, mFont.CENTER);
+                        }
+                    }
+                }
             }
         }
+
+        // Half-open bounds give adjacent rows disjoint touch targets.
+        private static int SoulHit(int px,int py)
+        {
+            int bx,top,bottom,size;
+            GetExtraBtnCoords(out bx,out top,out bottom,out size);
+            int x=bx-(GameScr.wSkill>0?GameScr.wSkill:32);
+            if(py>=bottom && py<bottom+size){
+                if(px>=bx && px<bx+size)return 4;
+                if(x>=4 && px>=x && px<x+size)return 3;
+            }
+            if(x<4 || px<x-1 || px>=x+27 || !ZeusHonHoanScr.myEnabled)return -1;
+            int y=top;
+            if(ZeusVoHonScr.myVoHonId>0){
+                int level=System.Math.Max(1,ZeusVoHonScr.mySoulLevel);
+                for(int k=0;k<3 && level>=unlock[k] && y>=4;k++,y-=28)
+                    if(py>=y-1 && py<y+27)return k;
+            }
+            return y>=4 && py>=y-1 && py<y+27 && ZeusHonHoanScr.myRings[9]>0?5:-1;
+        }
+
         public static bool UpdateExtraSkillButtons()
         {
-            if(!GameCanvas.isTouch || GameScr.gI().isPaintUI()) {captured=-1;return false;}
-            int x,y,n;Layout20(out x,out y,out n);
-            if(GameCanvas.isPointerJustDown || (GameCanvas.isPointerJustRelease && captured<0)){
-                captured=-1;
-                for(int i=0;i<6;i++)if(GameCanvas.isPointerHoldIn(x+i*(n+4),y,n-1,n-1)){captured=i;break;}
-            }
+            EnsureLoaded();
+            if(!GameCanvas.isTouch || GameScr.gI().isPaintUI()){captured=-1;return false;}
+            if(GameCanvas.isPointerJustDown)captured=SoulHit(GameCanvas.pxFirst,GameCanvas.pyFirst);
+            if(!GameCanvas.isPointerDown && !GameCanvas.isPointerJustRelease && !GameCanvas.isPointerJustDown){captured=-1;return false;}
+            if(captured<0 && GameCanvas.isPointerJustRelease)captured=SoulHit(GameCanvas.pxFirst,GameCanvas.pyFirst);
             if(captured<0)return false;
             GameCanvas.isPointerJustDown=false;
             GameScr.gI().isPointerDowning=false;
             if(!GameCanvas.isPointerJustRelease)return true;
-            int k=captured;captured=-1;
-            int bx=x+k*(n+4);
-            bool tap=GameCanvas.isPointerHoldIn(bx,y,n-1,n-1) && GameCanvas.pxFirst>=bx && GameCanvas.pxFirst<bx+n && GameCanvas.pyFirst>=y && GameCanvas.pyFirst<y+n;
+            int slot=captured;
+            captured=-1;
+            bool tap=SoulHit(GameCanvas.pxFirst,GameCanvas.pyFirst)==slot && SoulHit(GameCanvas.px,GameCanvas.py)==slot;
             GameCanvas.clearAllPointerEvent();
-            if(!tap)return true;
-            if(!OpenSlot(k)){
-                if(k<3)ZeusVoHonScr.open();
-                else if(k==4)ZeusThanKhiScr.open();
-                else ZeusHonHoanScr.open();
-            }else if(Left(k)==0){
-                if(k==3)ZeusHonHoanScr.sendAction(1,0);
-                else if(k==4)ZeusThanKhiScr.sendAction(4,0);
-                else ZeusHonHoanScr.sendAction(3,(sbyte)(k==5?10:3*(k+1)));
-            }
+            if(!tap || Left(slot)>0)return true;
+            if(slot==4)ZeusThanKhiScr.sendAction(4,0);
+            else if(slot==3)ZeusHonHoanScr.sendAction(1,0);
+            else ZeusHonHoanScr.sendAction(3,(sbyte)(slot==5?10:3*(slot+1)));
             return true;
         }
 

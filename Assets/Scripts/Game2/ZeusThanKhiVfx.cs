@@ -16,6 +16,7 @@ namespace Game2
             public long durationMs;
             public int ringSlot;
             public int ringTier;
+            public Image castArt;
             public int shockPhase;
         }
 
@@ -77,7 +78,7 @@ namespace Game2
             img = GameCanvas.loadImage("/HonKyTitle/title_" + tkId + "_s" + ringSlot + ".png");
             if (img == null && tkId != 0)
                 img = GameCanvas.loadImage("/HonKyTitle/title_0_s" + ringSlot + ".png");
-            frameCache[key] = img;
+            if(img!=null)frameCache[key] = img;
             return img;
         }
 
@@ -94,7 +95,7 @@ namespace Game2
             string ck = "hk_" + key;
             if (frameCache.TryGetValue(ck, out img)) return img;
             img = GameCanvas.loadImage("/HonKyVfx/" + key + ".png");
-            frameCache[ck] = img;
+            if(img!=null)frameCache[ck] = img;
             return img;
         }
 
@@ -262,11 +263,14 @@ namespace Game2
                 csx = caster.cx;
                 csy = caster.cy;
             }
+            // V20 slot 11 uses the existing s10 artwork, but is a separate action.
+            if(meCk!=null && meCk.charID==ownerId)
+                SpawnSkillTitle(ownerId,tkId,rSlot,csx,csy);
             if(ringSlot==10) {
                 ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId,10,rTier,tx,ty);
                 return;
             }
-            if(meCk!=null && meCk.charID==ownerId)SpawnSkillTitle(ownerId,tkId,rSlot,csx,csy);
+
             effects.Add(new ActiveVfx {ownerId=ownerId,tkId=tkId,tx=tx,ty=ty,sx=csx,sy=csy,ringSlot=ringSlot,ringTier=rTier,startMs=now,durationMs=960L});
             castStartMs[ownerId] = now;
             if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3600L);
@@ -356,7 +360,10 @@ namespace Game2
             effects.Add(new ActiveVfx{ownerId=id,ringSlot=10,tx=x,ty=y,startMs=mSystem.currentTimeMillis(),durationMs=1120L});
             if(effects.Count>24)effects.RemoveAt(0);
             Char me=Char.myCharz();
-            if(me!=null && me.charID==id)ZeusSfx.PlayHonHoanSkill(10);
+            if(me!=null && me.charID==id){
+                SpawnSkillTitle(id,0,10,me.cx,me.cy);
+                ZeusSfx.PlayHonHoanSkill(10);
+            }
         }
         private static void PaintWorldEffects(mGraphics g, long now)
         {
@@ -369,7 +376,16 @@ namespace Game2
                 int index=e.ringSlot==10?5:e.tkId-2103;
                 if(index<0 || index>5)continue;
                 int frame=(int)(16L*dt/e.durationMs);
+                if(e.ringSlot==11 && index<5){
+                    // Keep the original skill illustration visible even if the target is off screen.
+                    if(e.castArt==null)e.castArt=GetHonKyTex("hk_"+e.tkId+"_t"+e.ringTier);
+                    if(e.castArt!=null && dt<620L)
+                        g.drawImage(e.castArt,e.sx,e.sy-34,mGraphics.HCENTER|mGraphics.VCENTER);
+                    if(e.castArt!=null && dt<260L)continue;
+                    if(e.castArt!=null)frame=(int)(16L*(dt-260L)/(e.durationMs-260L));
+                }
                 Image atlas=GetHonKyTex("nats20_"+index);
+                if(atlas==null && e.castArt!=null && dt>=620L)g.drawImage(e.castArt,e.tx,e.ty-24,mGraphics.HCENTER|mGraphics.VCENTER);
                 if(atlas!=null)g.drawRegion(atlas,(frame%4)*128,(frame/4)*128,128,128,0,e.tx-64,e.ty-80,0);
             }
             // ===== V16 ANH TEN SKILL NOI BAT (CUT-IN TREN LOP TREN CUNG) =====
