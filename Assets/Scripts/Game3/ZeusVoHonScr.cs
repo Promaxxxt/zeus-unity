@@ -174,6 +174,54 @@ namespace Game3
             (active ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white).drawString(g, text, x + w / 2, y + 3, mFont.CENTER);
         }
 
+        // V18: Ve cac vong Hon Hoan dang so huu thanh hinh pheu 3D xoay quanh & nang/ha cung Vo Hon thuc tinh
+        private void DrawOwnedHonHoanFunnel(mGraphics g, int cx, int py, long now, int bob, bool drawBack)
+        {
+            int[] ownedSlots = new int[10];
+            int[] ownedTiers = new int[10];
+            int count = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                int t = ZeusHonHoanScr.myRings[i];
+                if (t >= 1 && t <= 6)
+                {
+                    ownedSlots[count] = i;
+                    ownedTiers[count] = t;
+                    count++;
+                }
+            }
+            if (count <= 0) return;
+
+            // Nhip nang len / ha xuong muot ma cua ca khoi pheu Hon Hoan
+            double funnelBreath = (System.Math.Sin(now * 0.0022) + 1.0) * 0.5;
+            int baseBottom = py + 156 - (int)(funnelBreath * 12.0);
+            int spanH = (count == 1) ? 0 : (46 + (int)(funnelBreath * 10.0));
+
+            for (int k = 0; k < count; k++)
+            {
+                int slotIdx = ownedSlots[k];
+                int tier = ownedTiers[k];
+                double frac = (count > 1) ? ((double)k / (double)(count - 1)) : 0.45;
+
+                // Hinh pheu: nho o duoi te dan (54px), loe rong dan len tren bao quanh Vo Hon (120px)
+                int ringW = 54 + (int)(frac * 66.0);
+                int ringH = 18 + (int)(frac * 22.0);
+                int waveOff = (int)(System.Math.Sin(now * 0.0038 + k * 0.55) * 3.0);
+                int ringY = baseBottom - (int)(frac * spanH) + bob + waveOff;
+
+                long periodMs = 68L + (long)slotIdx * 9L;
+                int step = (int)((now / periodMs) % 8L);
+                int frame = (((slotIdx + 1) % 2) == 1) ? ((8 - step) % 8) : step;
+                string prefix = ZeusHonHoanVfx.GetRingPrefix(slotIdx, tier);
+                string texName = prefix + (drawBack ? "_b_" : "_f_") + frame;
+                Image ringImg = ZeusHonHoanVfx.GetTex(texName);
+                if (ringImg != null)
+                {
+                    g.drawImageScale(ringImg, cx - ringW / 2, ringY - ringH / 2, ringW, ringH, 0);
+                }
+            }
+        }
+
         public override void paint(mGraphics g)
         {
             GameScr.gI().paint(g);
@@ -207,11 +255,19 @@ namespace Game3
             if (myVoHonId >= 1 && myVoHonId <= 5)
             {
                 Image vhImg = ZeusVoHonVfx.GetVoHonImg(myVoHonId);
-                int bob = (int)(System.Math.Sin(now * 0.004) * 4.0);
+                int bob = (int)(System.Math.Sin(now * 0.0032) * 5.0);
+
+                // Lop 1 (Phia sau Vo Hon): nua sau cac vong Hon Hoan hinh pheu xoay & nang/ha
+                DrawOwnedHonHoanFunnel(g, leftCx, py, now, bob, true);
+
+                // Lop 2: Vo Hon thuc tinh lo lung giua long pheu Hon Hoan
                 if (vhImg != null)
                 {
-                    g.drawImageScale(vhImg, leftCx - 42, py + 52 + bob, 84, 84, 0);
+                    g.drawImageScale(vhImg, leftCx - 42, py + 48 + bob, 84, 84, 0);
                 }
+
+                // Lop 3 (Phia truoc Vo Hon): nua truoc cac vong Hon Hoan om tron 3D quanh Vo Hon
+                DrawOwnedHonHoanFunnel(g, leftCx, py, now, bob, false);
 
                 // Khung ten Vo Hon + Canh Gioi ben duoi te dan
                 g.setColor(0x091120, 0.86f);
