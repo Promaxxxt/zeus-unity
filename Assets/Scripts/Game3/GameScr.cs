@@ -1575,6 +1575,7 @@ namespace Game3
             isLoadAllData = true;
             isPaintOther = false;
             base.switchToMe();
+            ZeusHudTheme.SyncSoulBar();
         }
 
         public static int getMaxExp(int level)
@@ -4771,7 +4772,6 @@ namespace Game3
         private void updateKeyTouchControl()
         {
             if (BagVip.PhucLoi.gI().isShow) return;
-            if (ZeusHudTheme.UpdateExtraSkillButtons()) return;
             if (IconChucNang.gI().isChucNangShow())
             {
                 return;
@@ -4780,6 +4780,7 @@ namespace Game3
             {
                 return;
             }
+            if (ZeusHudTheme.UpdateExtraSkillButtons()) return;
             mScreen.keyTouch = -1;
             int x_Menu = 160;
             bool isTouchControl = GameCanvas.isTouchControl;

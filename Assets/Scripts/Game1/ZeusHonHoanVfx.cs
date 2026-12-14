@@ -146,31 +146,11 @@ namespace Game1
         public static void SpawnSkillVfx(int ownerId, int skillSlot, int tier, int tx, int ty)
         {
             long now = mSystem.currentTimeMillis();
-            SkillBurst b = new SkillBurst();
-            b.ownerId = ownerId;
-            b.skillSlot = skillSlot;
-            b.tier = (tier < 1 || tier > 6) ? 1 : tier;
-            b.tx = tx;
-            b.ty = ty;
-            b.startMs = now;
-            b.durationMs = (skillSlot == 10) ? 1400L : 1150L;
-            activeBursts.Add(b);
-            ZeusThanKhiVfx.SpawnSkillTitle(ownerId, 0, skillSlot, tx, ty);
-
             RingState st;
-            if (playerRings.TryGetValue(ownerId, out st))
-            {
-                st.activeSkillSlotIdx = (skillSlot == 3) ? 2 : ((skillSlot == 6) ? 5 : ((skillSlot == 9) ? 8 : 9));
-                st.activeSkillStartMs = now;
-                Char meSfx = Char.myCharz();
-                if (meSfx != null && meSfx.charID == ownerId) ZeusSfx.PlayHonHoanSkill(skillSlot);
-
-                if (skillSlot == 6)
-                {
-                    long durMs = (8 + b.tier) * 1000L;
-                    st.buff6EndMs = now + durMs;
-                }
+            if(playerRings.TryGetValue(ownerId,out st) && st.enabled && skillSlot>=1 && skillSlot<=10 && st.tiers[skillSlot-1]>0){
+                st.activeSkillSlotIdx=skillSlot-1; st.activeSkillStartMs=now;
             }
+            if(skillSlot==10)ZeusThanKhiVfx.PlayRing20(ownerId,tx,ty);
         }
 
         private static float ComputeLiftProgress(RingState st, long now)
@@ -352,7 +332,7 @@ namespace Game1
             }
 
             float lift = ComputeLiftProgress(st, now);
-            if (lift <= 0.01f && isFront) return;
+
 
             bool fastSpin;
             double moveScale = ComputeMoveBurstFactor(st, now, out fastSpin);
@@ -378,8 +358,8 @@ namespace Game1
                     double pulse = 1.0 + System.Math.Sin(tSec * 1.8 + idx * 0.6) * 0.018;
                     double baseFlat = (slotIdx == 9) ? 152.0 : (fewRings ? (56.0 + idx * 14.5) : (48.0 + idx * 11.2));
                     if (isOuter && cnt >= 2) baseFlat *= 1.12;
-                    double flatW = baseFlat * pulse * moveScale;
-                    double flatH = flatW * 0.34;
+                    double flatW = baseFlat;
+                    double flatH = flatW * 32.0/84;
                     int drawW = (int)flatW;
                     int drawH = (int)flatH;
                     int ringCenterY = c.cy + 2;
@@ -392,8 +372,8 @@ namespace Game1
                     string prefix = GetRingPrefix(slotIdx, tier);
                     Image bk = GetTex(prefix + "_b_" + frame);
                     Image fr = GetTex(prefix + "_f_" + frame);
-                    if (bk != null) g.drawImageScale(bk, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
-                    if (fr != null) g.drawImageScale(fr, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
+                    if (!isFront && bk != null) g.drawImageScale(bk, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
+                    if (isFront && fr != null) g.drawImageScale(fr, c.cx - drawW / 2, ringCenterY - drawH / 2, drawW, drawH, 0);
                 }
                 return;
             }
@@ -431,7 +411,7 @@ namespace Game1
                 {
                     flatW *= 1.14;
                 }
-                double curW = flatW * pulse * moveScale * snapScale;
+                double curW = flatW;
 
                 double flatY = c.cy + 2.0;
                 double curY = flatY + dropY * 0.72;
@@ -443,34 +423,11 @@ namespace Game1
                 if (isThisSkillRing)
                 {
                     double u = skEl / 1150.0;
-                    double liftBoost;
-                    double expandW;
-                    if (u < 0.30)
-                    {
-                        double p = u / 0.30;
-                        liftBoost = 34.0 * p;
-                        expandW = 40.0 * p;
-                    }
-                    else if (u < 0.60)
-                    {
-                        double p = (u - 0.30) / 0.30;
-                        double e = System.Math.Sin(p * 1.5708);
-                        liftBoost = 34.0 + 10.0 * e;
-                        expandW = 40.0 + 440.0 * e;
-                    }
-                    else
-                    {
-                        double p = (u - 0.60) / 0.40;
-                        double rev = 1.0 - p * p;
-                        liftBoost = 44.0 * rev;
-                        expandW = 480.0 * rev;
-                    }
-                    curY -= liftBoost;
-                    curW += expandW;
+                    curY-=20.0*System.Math.Sin(u*System.Math.PI);
                     periodMs = 24L;
                 }
 
-                double curH = curW * (0.34 + 0.03 * lift);
+                double curH = curW * 32.0/84;
                 int drawW = (int)curW;
                 int drawH = (int)curH;
                 if (drawW >= 4 && drawH >= 2)
@@ -491,19 +448,11 @@ namespace Game1
                             if (meSfx != null && meSfx.charID == c.charID) ZeusSfx.PlayHonHoanLock(order);
                         }
 
-                        // Vong ngoai cung luon co lop hao quang phu noi bat hon
-                        if (isOutermost && totalUnlocked >= 2)
-                        {
-                            int ow = drawW + 10;
-                            int oh = drawH + 4;
-                            g.drawImageScale(rImg, c.cx - ow / 2, (int)curY - oh / 2, ow, oh, 0);
-                        }
-
                         g.drawImageScale(rImg, c.cx - drawW / 2, (int)curY - drawH / 2, drawW, drawH, 0);
 
                         if (isThisSkillRing || justLocked)
                         {
-                            Image glowImg = GetTex("sp10" + halfTag + frame);
+                            Image glowImg = GetTex("sp" + (slotIdx==9?10:slotIdx>=6?9:slotIdx>=3?8:7) + halfTag + frame);
                             if (glowImg != null)
                             {
                                 g.drawImageScale(glowImg, c.cx - (drawW + 14) / 2, (int)curY - (drawH + 6) / 2, drawW + 14, drawH + 6, 0);

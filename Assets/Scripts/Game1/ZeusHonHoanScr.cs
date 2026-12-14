@@ -64,6 +64,7 @@ namespace Game1
         {
             ZeusUI.Load();
             sendAction(0, 0);
+            gI().choice=-1;
             gI().scrollY = 0;
             gI().switchToMe();
         }
@@ -121,6 +122,8 @@ namespace Game1
             try
             {
                 sbyte sub = msg.reader().readByte();
+                if(sub==18){ZeusVoHonVfx.Retarget20(msg);return;}
+                if(sub==16){ZeusVoHonVfx.Bite20(msg.reader().readInt(),msg.reader().readByte(),msg.reader().readShort(),msg.reader().readShort());return;}
                 if (sub == 10) { ZeusVoHonScr.onSyncData(msg); return; }
                 if (sub == 11) { ZeusVoHonVfx.onSyncMapChar(msg); return; }
                 if (sub == 13) { ZeusVoHonVfx.onAbsorbCeremony(msg); return; }
@@ -142,6 +145,9 @@ namespace Game1
                         ringNames[i] = msg.reader().readUTF();
                         ringDetails[i] = msg.reader().readUTF();
                     }
+                    bool ratesReady=msg.reader().available()>=60;
+                    for(int i=0;i<10;i++)for(int t=1;t<=6;t++)rates[i,t]=ratesReady?(int)msg.reader().readByte():0;
+                    gI().choice=-1;
                     Char me0 = Char.myCharz();
                     if (me0 != null) ZeusHonHoanVfx.SetPlayerRings(me0.charID, myEnabled, myRings, false);
                     return;
@@ -346,21 +352,45 @@ namespace Game1
                 ZeusUI.DrawDragonBtn(g, rx + rw - 20, ry + rh - 18, 15, 14, 0, "v");
             }
 
-            // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
-            int by = py + 201;
-            int bagTier = FindHighestBagRingTier();
-            int maxTierSlot = (sel <= 4) ? 4 : ((sel <= 7) ? 5 : 6);
-            string upLbl = (sel == 9) ? ((selTier >= 6) ? "ĐÃ TỐI ĐA" : "ĐEO TỪ BOSS") : ((selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < maxTierSlot) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA"));
-            int upStyle = (sel == 9) ? 0 : ((selTier < maxTierSlot) ? 1 : 0);
-            if (bagTier > 0)
-            {
-                ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
-                ZeusUI.DrawDragonBtn(g, rx + 108, by, 104, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
+            int by=py+201;
+            ZeusUI.DrawDragonBtn(g,rx,by,104,22,CanUpgrade()?1:0,sel==9?"VÒNG BOSS":ZeusVoHonScr.mySoulLevel<50?"CẦN CẤP 50":selTier>=Limit()?"TỐI ĐA":selTier==0?"MỞ VÒNG":"NÂNG VÒNG");
+            ZeusUI.DrawDragonBtn(g,rx+108,by,104,22,2,"CHỌN VÒNG");
+            if(choice>=0)Picker(g);
+        }
+        private static int[,] rates=new int[10,7];
+        private int choice=-1;
+        private int Limit(){return sel<=4?4:sel<=7?5:6;}
+        private bool Previous(){return sel==0 || myRings[sel-1]>0;}
+        private bool CanUpgrade(){return sel<9 && Previous() && myRings[sel]<Limit() && ZeusVoHonScr.mySoulLevel>=50;}
+        private void Picker(mGraphics g)
+        {
+            int x=GameCanvas.w/2-120,y=GameCanvas.h/2-100;
+            int req=sel==9?100:System.Math.Min(50,(sel+1)*10);
+            bool ok=Previous() && ZeusVoHonScr.mySoulLevel>=req;
+            if(g!=null){
+                g.setColor(0,0.74f);g.fillRect(0,0,GameCanvas.w,GameCanvas.h);
+                g.setColor(0x132035);g.fillRect(x,y,240,200);
+                g.setColor(0xE2B969);g.drawRect(x,y,240,200);
+                mFont.tahoma_7b_yellow.drawString(g,!Previous()?"Mở vòng trước đã":!ok?"Cần Hồn Sư cấp "+req:"Hấp thụ vào vòng "+(sel+1),x+120,y+5,mFont.CENTER);
             }
-            else
-            {
-                ZeusUI.DrawDragonBtn(g, rx, by, rw, 22, upStyle, upLbl);
+            if(choice==0){
+                for(int t=1;t<=6;t++){
+                    int yy=y+22+(t-1)*25;
+                    bool valid=ok && rates[sel,t]>0 && myBagRings[t-1]>0 && t>myRings[sel];
+                    if(g!=null)ZeusUI.DrawDragonBtn(g,x+8,yy,224,22,valid?2:0,TIER_LABEL[t]+"  x"+myBagRings[t-1]+"   "+(rates[sel,t]==0?"--":rates[sel,t]+"%"));
+                    else if(valid && GameCanvas.isPointerHoldIn(x+8,yy,224,22)){choice=t;return;}
+                }
+            }else if(g!=null){
+                mFont.tahoma_7b_yellow.drawString(g,TIER_LABEL[choice]+" • "+rates[sel,choice]+"%",x+120,y+43,mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g,"Tiêu hao 1 vòng kể cả khi thất bại.",x+120,y+69,mFont.CENTER);
+                if(rates[sel,choice]<100)mFont.tahoma_7_white.drawString(g,"Thất bại sẽ chết và mất 10 cấp Hồn Sư.",x+120,y+91,mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g,x+8,y+129,224,27,2,"XÁC NHẬN HẤP THỤ");
+            }else if(GameCanvas.isPointerHoldIn(x+8,y+129,224,27)){
+                if(ok && choice>myRings[sel] && myBagRings[choice-1]>0 && rates[sel,choice]>0)sendAbsorb((sbyte)sel,(sbyte)choice);
+                choice=-1;return;
             }
+            if(g!=null)ZeusUI.DrawDragonBtn(g,x+8,y+173,224,22,1,"HỦY");
+            else if(GameCanvas.isPointerHoldIn(x+8,y+173,224,22))choice=-1;
         }
 
         public override void updateKey()
@@ -388,6 +418,7 @@ namespace Game1
                 return;
             }
             if (!ZeusUI.IsTap()) return;
+            if(choice>=0){Picker(null);GameCanvas.clearAllPointerEvent();return;}
 
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -458,28 +489,9 @@ namespace Game1
             }
 
             int by = py + 201;
-            int bagTier = FindHighestBagRingTier();
-            if (bagTier > 0)
-            {
-                if (GameCanvas.isPointerHoldIn(rx, by, 104, 22))
-                {
-                    sendAction(2, (sbyte)sel);
-                    GameCanvas.clearAllPointerEvent();
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(rx + 108, by, 104, 22))
-                {
-                    sendAbsorb((sbyte)sel, (sbyte)bagTier);
-                    GameCanvas.clearAllPointerEvent();
-                    return;
-                }
-            }
-            else if (GameCanvas.isPointerHoldIn(rx, by, rw, 22))
-            {
-                sendAction(2, (sbyte)sel);
-                GameCanvas.clearAllPointerEvent();
-                return;
-            }
+            if(GameCanvas.isPointerHoldIn(rx,by,104,22) && CanUpgrade())sendAction(2,(sbyte)sel);
+            if(GameCanvas.isPointerHoldIn(rx+108,by,104,22))choice=0;
+            GameCanvas.clearAllPointerEvent();
         }
     }
 }

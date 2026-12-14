@@ -9,6 +9,7 @@ namespace Game2
         private static ZeusThanKhiScr _instance;
         public static ZeusThanKhiScr gI() { if (_instance == null) _instance = new ZeusThanKhiScr(); return _instance; }
 
+        public static int soulLv;
         public static int bacHv = 0;
         public static int activeTkId = 0;
         public static int ownedMask = 0;
@@ -155,6 +156,7 @@ namespace Game2
                 {
                     details[i] = msg.reader().readUTF();
                 }
+                soulLv = msg.reader().available()>0 ? (msg.reader().readByte() & 255) : ZeusVoHonScr.mySoulLevel;
             }
             catch (Exception) { }
         }
@@ -251,9 +253,9 @@ namespace Game2
             bool selOwned = (ownedMask & (1 << sel)) != 0;
             string mainLbl;
             int mainStyle = 2;
-            if (bacHv < 10)
+            if (bacHv < 10 || soulLv < 100)
             {
-                mainLbl = "CẦN HV BẬC 10 (" + bacHv + "/10)";
+                mainLbl = bacHv >= 10 ? "CẦN HỒN SƯ 100" : "CẦN HV BẬC 10 (" + bacHv + "/10)";
                 mainStyle = 0;
             }
             else if (!selOwned)

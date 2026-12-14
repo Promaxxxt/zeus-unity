@@ -11,6 +11,7 @@ namespace Game3
             return _instance;
         }
 
+        public static bool hasUltimate;
         public static int myVoHonId = 0;
         public static int mySoulLevel = 0;
         public static long mySoulExp = 0L;
@@ -44,20 +45,20 @@ namespace Game3
 
         private static readonly string[,] SKILL_NAMES = {
             { "Chưa có", "Chưa có", "Chưa có" },
-            { "Thất Bảo Quang Hoa I", "Thất Bảo Quang Hoa II", "Cửu Bảo Quang Hoa" },
+            { "Thất Bảo Quang Hoa I", "Thất Bảo Lưu Ly Tăng Phúc", "Cửu Bảo Quang Hoa" },
             { "Vô Tình Nhất Trảm", "Vạn Kiếm Quy Tông (50)", "Hồn Kiếm Trảm" },
             { "Đại Tu Di Chùy", "Hạo Thiên Cửu Tuyệt", "Loạn Phi Phong Chùy" },
             { "Vô Địch Kim Thân", "Nhu Cốt Tỏa", "Phong Ma Nhu Hoàn" },
-            { "Hổ Trảo Phá Giáp", "Sư Hống Chấn Thiên", "Thôn Thiên Hổ Vương" }
+            { "Bạch Hổ Liệt Quang Ba", "Bạch Hổ Lưu Tinh Vũ", "Thôn Thiên Hổ Vương Trảm" }
         };
 
         private static readonly string[,] SKILL_DESCS = {
             { "Thức tỉnh Võ Hồn tại Map 104", "Đạt Hồn Sư Lv 50 mở Bậc 2", "Đạt Cực Hạn Lv 99 mở Bậc 3" },
-            { "Hồi HP/KI + Khiên 12s & nổ AoE", "Tăng hồi phục & giảm ST theo mỗi 10 cấp", "Cửu Bảo hộ thể, hồi máu & nổ diện rộng" },
-            { "Chém ngang vệt kiếm xuyên 5 địch (+120% dame)", "50 kiếm tứ phương đa sắc đuổi địch (50%/kiếm)", "Hội tụ hồn kiếm ghép Cự Kiếm bổ trời (+200% ST)" },
-            { "Chùy khổng lồ giáng trời, gây choáng", "Lướt xoay 5 vòng càn quét xung quanh", "81 đường chùy +5%/cú, cú 81 bạo phát" },
-            { "Miễn nhiễm 100% sát thương trong 5s", "Trói cứng mục tiêu không di chuyển 5s", "Hóa thỏ cuồng nộ lao cào lấy 30% HP địch" },
-            { "Triệu hồi Kim Cương Hổ chiến đấu 15s", "Bạch Hổ Liệt Diễm gầm choáng AoE 15s", "Thôn Thiên Hổ Vương hút máu & AoE 18s" }
+            { "Hồi HP/KI và tạo khiên", "Tăng hồi phục và giảm sát thương", "Cửu Bảo hộ thể, nổ diện rộng" },
+            { "220% SĐ, xuyên tối đa 5 địch", "10 đợt × 5 kiếm × 50% SĐ", "300% SĐ, lan 150%, choáng 1,2s" },
+            { "Chùy giáng, choáng chính 2,5s", "Xoay 5 vòng đánh diện rộng", "81 chùy, +5% mỗi cú, cú cuối nổ" },
+            { "Miễn sát thương 5s", "Trói mục tiêu 5s", "3 lần × 10% HP tối đa mục tiêu" },
+            { "Hổ 15s • Xuyên 250%, cắn 50%", "Hổ 15s • 4 đợt 115%, cắn 65%", "Hổ 18s • 3 trảo, kết liễu, hút HP" }
         };
 
         private static Image GetBg()
@@ -113,9 +114,45 @@ namespace Game3
             return "MAX THẦN CẤP (Lv 100) • Mở Vòng 10!";
         }
 
+        private int detail20=-1;
+        private static readonly string[,] notes20={
+          {"","",""},
+          {"","",""},
+          {"220% SĐ mỗi địch, tối đa 5 địch gần nhất~Phạm vi 540 px.",
+           "10 đợt, cách nhau 0,35s.~Mỗi đợt gộp 5 kiếm × 50% SĐ.~Đủ 50 kiếm lên một địch = 2.500% SĐ.",
+           "Đòn chính 300% SĐ, lan 150% SĐ.~Mục tiêu chính choáng 1,2s."},
+          {"Đòn chính 28 × B, lan 15 × B.~Choáng 2,5s ở tâm, 1,5s xung quanh.~Tăng 40% sát thương đánh thường 10s.",
+           "5 vòng × 10 × B trong 240 px.~Giảm 35% sát thương nhận trong 2,4s.~Tăng 50% sát thương đánh thường 10s.",
+           "9 đợt, mỗi đợt gộp 9 chùy.~Cú đầu 45% B, mỗi cú sau tăng 5%.~Cú 81 nhân đôi rồi cộng tổng 80 cú đầu.~Tăng 65% sát thương đánh thường 12s."},
+          {"Miễn sát thương trong 5s.",
+           "18 × B và khống chế 5s.",
+           "3 đòn cách nhau 0,82s.~Mỗi đòn tính trên 10% HP tối đa của địch.~Tăng 45% sát thương đánh thường 8s."},
+          {"Triệu hồi 15s. Đánh xuyên 250% SĐ.~Cắn 50% SĐ mỗi 2s.~10s đầu tăng 25% SĐ, giảm 20% ST nhận.",
+           "Triệu hồi 15s. Cắn 65% SĐ mỗi 2s.~4 đợt × 115% SĐ trong 320 px.~Đợt đầu gây choáng 1,5s.~10s đầu tăng 35% SĐ, giảm 30% ST nhận.",
+           "Triệu hồi 18s. Cắn 80% SĐ mỗi 2s.~Hồi 10% HP theo sát thương cắn thực tế.~3 trảo × 110% SĐ. Kết liễu 350%, lan 175%.~Tăng 50% SĐ 12s, giảm 40% ST nhận 10s."}
+        };
+        private void Detail20(mGraphics g){
+            int v=myVoHonId,k=detail20;
+            if(v<1 || v>5 || k<0 || k>2)return;
+            int x=GameCanvas.w/2,y=GameCanvas.h/2;
+            int step=System.Math.Max(0,mySoulLevel/10-1);
+            bool cuu=v==1 && k==2 && hasUltimate;
+            string note=notes20[v,k];
+            if(v==1)note="Hồi "+(25+5*step+(cuu?15:0))+"% HP/KI, đệ và bang "+(15+3*step+(cuu?10:0))+"%.~Khiên 12s giảm "+(45+2*step)+"% sát thương.~Hồi thêm "+((50+5*step+(cuu?10:0))/10.0)+"% HP/KI mỗi giây khi có khiên.~Nổ "+(cuu?18:12)+" × B trong 280 px.";
+            g.setColor(0x02081A,.86f);g.fillRect(0,0,GameCanvas.w,GameCanvas.h);
+            g.setColor(0x10203A);g.fillRect(x-145,y-88,290,176);
+            g.setColor(0xE7BB67);g.drawRect(x-145,y-88,290,176);
+            mFont.tahoma_7b_yellow.drawString(g,v==1&&k==2&&!cuu?"Thất Bảo Quang Hoa III":SKILL_NAMES[v,k],x,y-78,mFont.CENTER);
+            int yy=y-55;
+            foreach(string line in note.Split('~')){mFont.tahoma_7_white.drawString(g,line,x,yy,mFont.CENTER);yy+=15;}
+            if(v==1||v==3||v==4&&k==1)mFont.tahoma_7_yellow.drawString(g,"B = SĐ × (2,5 + cấp Hồn Sư × 0,1)",x,y+9,mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g,"Sát thương hiển thị trước giảm trừ của mục tiêu.",x,y+27,mFont.CENTER);
+            ZeusUI.DrawDragonBtn(g,x-55,y+49,110,23,1,"ĐÓNG");
+        }
         public static void open()
         {
             ZeusUI.Load();
+            gI().detail20=-1;
             ZeusHonHoanScr.sendAction(12, 0);
             gI().switchToMe();
         }
@@ -132,18 +169,10 @@ namespace Game3
                 myMpPct = msg.reader().readInt();
                 myDamePct = msg.reader().readInt();
                 myCritAdd = msg.reader().readInt();
-                bool openUi = msg.reader().readByte() != 0;
-
+                msg.reader().readByte();
+                hasUltimate = msg.reader().available()>0 && msg.reader().readByte()!=0;
                 Char me = Char.myCharz();
-                if (me != null)
-                {
-                    ZeusVoHonVfx.SetCharVoHon(me.charID, myVoHonId, mySoulLevel);
-                }
-                if (openUi)
-                {
-                    ZeusUI.Load();
-                    gI().switchToMe();
-                }
+                if(me!=null) ZeusVoHonVfx.SetCharVoHon(me.charID,myVoHonId,mySoulLevel);
             }
             catch (Exception) { }
         }
@@ -296,7 +325,7 @@ namespace Game3
             // Thanh Tab: TONG QUAN | KY NANG (3 BAC)
             int tabY = py + 25;
             DrawTabBtn(g, rx, tabY, 112, 19, "TỔNG QUAN", activeTab == 0);
-            DrawTabBtn(g, rx + 118, tabY, 112, 19, "KỸ NĂNG (3 BẬC)", activeTab == 1);
+            DrawTabBtn(g, rx + 118, tabY, 112, 19, "CHẠM XEM CHIÊU", activeTab == 1);
 
             if (activeTab == 0)
             {
@@ -357,7 +386,7 @@ namespace Game3
                 // TAB 1: Hien thi 3 bac tien hoa ky nang Vo Hon
                 int vhIdx = (myVoHonId >= 1 && myVoHonId <= 5) ? myVoHonId : 0;
                 int curTier = (mySoulLevel >= 99) ? 2 : ((mySoulLevel >= 50) ? 1 : 0);
-                string[] tierReq = { "Lv 1–49", "Lv 50–98", "Lv 99+" };
+                string[] tierReq = { "Lv 1+", "Lv 50+", "Lv 99+" };
                 int cardY = py + 50;
 
                 for (int t = 0; t < 3; t++)
@@ -376,10 +405,10 @@ namespace Game3
                         g.fillRect(rx, cy, 3, 42);
                     }
 
-                    string badge = isActive ? "[ĐANG DÙNG]" : (unlocked ? "[ĐÃ MỞ]" : "[" + tierReq[t] + "]");
-                    mFont.tahoma_7b_yellow.drawString(g, "Bậc " + (t + 1) + ": " + SKILL_NAMES[vhIdx, t], rx + 7, cy + 5, mFont.LEFT);
+                    string badge = unlocked ? (t==0?"20s":t==1?"35s":"55s") : tierReq[t];
+                    mFont.tahoma_7b_yellow.drawString(g, "Bậc " + (t + 1) + ": " + (vhIdx==1 && t==2 && !hasUltimate ? "Thất Bảo Quang Hoa III" : SKILL_NAMES[vhIdx, t]), rx + 7, cy + 5, mFont.LEFT);
                     (isActive ? mFont.tahoma_7_green : (unlocked ? mFont.tahoma_7_white : mFont.tahoma_7_red)).drawString(g, badge, rx + rw - 6, cy + 5, mFont.RIGHT);
-                    mFont.tahoma_7_white.drawString(g, SKILL_DESCS[vhIdx, t], rx + 7, cy + 22, mFont.LEFT);
+                    mFont.tahoma_7_white.drawString(g, (vhIdx==1 && t==2 && !hasUltimate ? "Có Hồn Kỹ để lên Cửu Bảo" : SKILL_DESCS[vhIdx, t]), rx + 7, cy + 22, mFont.LEFT);
                 }
             }
 
@@ -387,6 +416,7 @@ namespace Game3
             int btnY = py + 198;
             ZeusUI.DrawDragonBtn(g, rx, btnY, 112, 22, 1, "HỒN HOÀN");
             ZeusUI.DrawDragonBtn(g, rx + 118, btnY, 112, 22, 0, "ĐÓNG");
+            if(detail20>=0)Detail20(g);
         }
 
         public override void update()
@@ -403,8 +433,12 @@ namespace Game3
             int tabY = py + 25;
             int btnY = py + 198;
 
-            if (GameCanvas.isPointerJustRelease && GameCanvas.isPointerClick)
+            if (ZeusUI.IsTap())
             {
+                if(detail20>=0){detail20=-1;GameCanvas.clearAllPointerEvent();return;}
+                if(activeTab==1 && myVoHonId>0)for(int i=0;i<3;i++){
+                    if(GameCanvas.isPointerHoldIn(rx,py+50+i*47,230,42)){detail20=i;GameCanvas.clearAllPointerEvent();return;}
+                }
                 if (GameCanvas.isPointerHoldIn(rx, tabY, 112, 19))
                 {
                     GameCanvas.clearAllPointerEvent();
