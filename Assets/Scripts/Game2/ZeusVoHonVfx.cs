@@ -298,6 +298,7 @@ namespace Game2
                     foreach(long key in old)activeSkills.Remove(key);
                 }
                 activeSkills[(long)charId*4+anim.evoTier]=anim;
+                ZeusThanKhiVfx.ShowCastName(charId,ZeusVoHonScr.CastName(vhId,anim.evoTier,isCuuBao));
             }
             catch (Exception) { }
         }

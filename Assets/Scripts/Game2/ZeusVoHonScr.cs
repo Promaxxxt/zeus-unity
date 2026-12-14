@@ -45,13 +45,18 @@ namespace Game2
 
         private static readonly string[,] SKILL_NAMES = {
             { "Chưa có", "Chưa có", "Chưa có" },
-            { "Thất Bảo Quang Hoa I", "Thất Bảo Lưu Ly Tăng Phúc", "Cửu Bảo Quang Hoa" },
-            { "Vô Tình Nhất Trảm", "Vạn Kiếm Quy Tông (50)", "Hồn Kiếm Trảm" },
+            { "Thất Bảo Quang Hoa", "Thất Bảo Lưu Ly Tăng Phúc", "Cửu Bảo Quang Hoa" },
+            { "Vô Tình Nhất Trảm", "Vạn Kiếm Quy Tông", "Hồn Kiếm Trảm" },
             { "Đại Tu Di Chùy", "Hạo Thiên Cửu Tuyệt", "Loạn Phi Phong Chùy" },
             { "Vô Địch Kim Thân", "Nhu Cốt Tỏa", "Phong Ma Nhu Hoàn" },
             { "Bạch Hổ Liệt Quang Ba", "Bạch Hổ Lưu Tinh Vũ", "Thôn Thiên Hổ Vương Trảm" }
         };
 
+        internal static string CastName(int id,int tier,bool cuu){
+            if(id<1 || id>5 || tier<1 || tier>3)return "";
+            if(id==1 && tier==3 && !cuu)return "Thất Bảo Quang Hoa III";
+            return SKILL_NAMES[id,tier-1];
+        }
         private static readonly string[,] SKILL_DESCS = {
             { "Thức tỉnh Võ Hồn tại Map 104", "Đạt Hồn Sư Lv 50 mở Bậc 2", "Đạt Cực Hạn Lv 99 mở Bậc 3" },
             { "Hồi HP/KI và tạo khiên", "Tăng hồi phục và giảm sát thương", "Cửu Bảo hộ thể, nổ diện rộng" },
@@ -385,8 +390,8 @@ namespace Game2
             {
                 // TAB 1: Hien thi 3 bac tien hoa ky nang Vo Hon
                 int vhIdx = (myVoHonId >= 1 && myVoHonId <= 5) ? myVoHonId : 0;
-                int curTier = (mySoulLevel >= 99) ? 2 : ((mySoulLevel >= 50) ? 1 : 0);
-                string[] tierReq = { "Lv 1+", "Lv 50+", "Lv 99+" };
+                int curTier = mySoulLevel<10 ? -1 : (mySoulLevel >= 99) ? 2 : ((mySoulLevel >= 50) ? 1 : 0);
+                string[] tierReq = { "Lv 10+", "Lv 50+", "Lv 99+" };
                 int cardY = py + 50;
 
                 for (int t = 0; t < 3; t++)

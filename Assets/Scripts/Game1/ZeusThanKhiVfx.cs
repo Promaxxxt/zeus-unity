@@ -32,6 +32,14 @@ namespace Game1
         private static readonly Dictionary<int, long> planetAuraUntil = new Dictionary<int, long>();
         private static readonly Dictionary<int, int> planetAuraGender = new Dictionary<int, int>();
 
+        private static string castName;
+        private static int castOwner;
+        private static long castUntil;
+        internal static void ShowCastName(int id,string name){
+            Char me=Char.myCharz();
+            if(me==null || id!=me.charID || string.IsNullOrEmpty(name))return;
+            castOwner=id;castName=name;castUntil=mSystem.currentTimeMillis()+1500L;
+        }
         private class TitleBanner
         {
             public int ownerId;
@@ -76,8 +84,7 @@ namespace Game1
             Image img;
             if (frameCache.TryGetValue(key, out img)) return img;
             img = GameCanvas.loadImage("/HonKyTitle/title_" + tkId + "_s" + ringSlot + ".png");
-            if (img == null && tkId != 0)
-                img = GameCanvas.loadImage("/HonKyTitle/title_0_s" + ringSlot + ".png");
+
             if(img!=null)frameCache[key] = img;
             return img;
         }
@@ -264,7 +271,7 @@ namespace Game1
                 csy = caster.cy;
             }
             // V20 slot 11 uses the existing s10 artwork, but is a separate action.
-            if(meCk!=null && meCk.charID==ownerId)
+            if(ringSlot==11 && meCk!=null && meCk.charID==ownerId)
                 SpawnSkillTitle(ownerId,tkId,rSlot,csx,csy);
             if(ringSlot==10) {
                 ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId,10,rTier,tx,ty);
@@ -361,7 +368,7 @@ namespace Game1
             if(effects.Count>24)effects.RemoveAt(0);
             Char me=Char.myCharz();
             if(me!=null && me.charID==id){
-                SpawnSkillTitle(id,0,10,me.cx,me.cy);
+                ShowCastName(id,"Thần Giới Hàng Lâm");
                 ZeusSfx.PlayHonHoanSkill(10);
             }
         }
@@ -424,7 +431,15 @@ namespace Game1
                 // V16 Anime HD: giu nguyen net ve tay khong de vach chu nhat tho
                 g.drawImageScale(tImg, cx - dw / 2, cy - dh / 2, dw, dh, 0);
             }
-            // ===== END V16 ANH TEN SKILL =====
+            if(now<castUntil){
+                Char casterMe=Char.myCharz();
+                if(casterMe!=null && casterMe.charID==castOwner){
+                    int half=mFont.tahoma_7b_yellow.getWidth(castName)/2+4;
+                    int cx=System.Math.Max(GameScr.cmx+half,System.Math.Min(casterMe.cx,GameScr.cmx+GameCanvas.w-half));
+                    int cy=System.Math.Max(GameScr.cmy+20,casterMe.cy-(titleBanners.Count>0?151:99));
+                    mFont.tahoma_7b_yellow.drawString2(g,castName,cx,cy,mFont.CENTER,mFont.tahoma_7_red);
+                }
+            }
 
             // 1. Giai doan 1 (Tu luc / Trieu hoi) & Giai doan 2 (No trung tam HOANH TRANG 2.3x CA 3 HANH TINH)
             for (int i = planetEffects.Count - 1; i >= 0; i--)
