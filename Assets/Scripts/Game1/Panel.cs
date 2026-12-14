@@ -550,6 +550,14 @@ namespace Game1
 
         private int currentButtonPress;
 
+        private static long ArmorPrice(BigDouble value, int count)
+        {
+            double raw = (double)value;
+            if (raw > int.MaxValue) return long.MaxValue;
+            long d = (long)System.Math.Round(System.Math.Max(0d, raw));
+            return (long)count * (2L * (d + 5L) + count - 1L) * 50000L;
+        }
+
         public static long[] t_tiemnang = new long[14]
         {
         50000000L, 250000000L, 1250000000L, 5000000000L, 15000000000L, 30000000000L, 45000000000L, 60000000000L, 75000000000L, 90000000000L,
@@ -4974,10 +4982,7 @@ namespace Game1
                     string st5 = mResources.critical + " " + mResources.root + ": " + Char.myPetz().cCriticalGoc + "%";
                     long num9 = 50000000L;
                     int num10 = Char.myPetz().cCriticalGoc;
-                    for (int j = 0; j < num10; j++)
-                    {
-                        num9 *= 5L;
-                    }
+                    num9 = t_tiemnang[System.Math.Max(0, System.Math.Min(num10, t_tiemnang.Length - 1))];
                     mFont.tahoma_7b_blue.drawString(g, st5, num2 + 5, num3 + 3, 0);
                     long number = num9;
                     mFont.tahoma_7_green2.drawString(g, NinjaUtil.NumberText(number) + " " + mResources.potential + ": " + mResources.increase + " 1", num2 + 5, num3 + 15, 0);
@@ -6700,7 +6705,7 @@ namespace Game1
                         g.fillRect(num6, num7, num8, num9);
                         if (item == null && num == 16)
                         {
-                            mFont.tahoma_7_grey.drawString(g, "Ô 17: Hồn Cốt", num2 + 5, num3 + 6, 0);
+                            mFont.tahoma_7_grey.drawString(g, NatsText.Get("hc.slot"), num2 + 5, num3 + 6, 0);
                         }
                     if (item != null) ZeusSlotBg.DrawSlotBg(g, item, num6, num7, num8, num9);
                         if (item != null)
@@ -8603,16 +8608,16 @@ namespace Game1
                 }
                 if (selected == 3)
                 {
-                    if (Char.myPetz().cTiemNang < 50000 + Char.myPetz().cDefGoc * 1000)
+                    if (Char.myPetz().cTiemNang < ArmorPrice(cDefGoc, 1))
                     {
-                        GameCanvas.startOKDlg(mResources.not_enough_potential_point1 + NinjaUtil.getMoneys(Char.myPetz().cTiemNang) + mResources.not_enough_potential_point2 + NinjaUtil.getMoneys(50000 + Char.myPetz().cDefGoc * 1000));
+                        GameCanvas.startOKDlg(mResources.not_enough_potential_point1 + NinjaUtil.getMoneys(Char.myPetz().cTiemNang) + mResources.not_enough_potential_point2 + NinjaUtil.getMoneys(ArmorPrice(cDefGoc, 1)));
                         return;
                     }
                     mResources.use_potential_point_for1 = mResources.increase_upper;
                     MyVector myVector7 = new MyVector(string.Empty);
-                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n1 " + mResources.armor, this, 9900, null));
-                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n10 " + mResources.armor, this, 9906, null));
-                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n100 " + mResources.armor, this, 9907, null));
+                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n1 " + mResources.armor + "\n" + Res.formatNumber2(ArmorPrice(cDefGoc, 1)), this, 9900, null));
+                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n10 " + mResources.armor + "\n" + Res.formatNumber2(ArmorPrice(cDefGoc, 10)), this, 9906, null));
+                    myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n100 " + mResources.armor + "\n" + Res.formatNumber2(ArmorPrice(cDefGoc, 100)), this, 9907, null));
                     GameCanvas.menu.startAt(myVector7, X, (selected + 1) * ITEM_HEIGHT - cmy + yScroll);
                     addSkillDetailPet(selected);
                 }
@@ -8620,10 +8625,7 @@ namespace Game1
                 {
                     long num3 = 50000000L;
                     int num4 = Char.myPetz().cCriticalGoc;
-                    for (int i = 0; i < num4; i++)
-                    {
-                        num3 *= 5L;
-                    }
+                    num3 = t_tiemnang[System.Math.Max(0, System.Math.Min(num4, t_tiemnang.Length - 1))];
                     if (Char.myPetz().cTiemNang < num3)
                     {
                         GameCanvas.startOKDlg(mResources.not_enough_potential_point1 + Res.formatNumber2(Char.myPetz().cTiemNang) + mResources.not_enough_potential_point2 + Res.formatNumber2(num3));
@@ -10067,14 +10069,14 @@ namespace Game1
                 }
                 if (selected == 3)
                 {
-                    if (Char.myCharz().cTiemNang < 50000 + Char.myCharz().cDefGoc * 1000)
+                    if (Char.myCharz().cTiemNang < ArmorPrice(cDefGoc, 1))
                     {
-                        GameCanvas.startOKDlg(mResources.not_enough_potential_point1 + NinjaUtil.getMoneys(Char.myCharz().cTiemNang) + mResources.not_enough_potential_point2 + NinjaUtil.getMoneys(50000 + Char.myCharz().cDefGoc * 1000));
+                        GameCanvas.startOKDlg(mResources.not_enough_potential_point1 + NinjaUtil.getMoneys(Char.myCharz().cTiemNang) + mResources.not_enough_potential_point2 + NinjaUtil.getMoneys(ArmorPrice(cDefGoc, 1)));
                         return;
                     }
-                    long number = (long)(2 * (cDefGoc + 5)) / 2L * 100000;
-                    long number2 = 10L * (long)(2 * (cDefGoc + 5) + 9) / 2 * 100000;
-                    long number3 = 100L * (long)(2 * (cDefGoc + 5) + 99) / 2 * 100000;
+                    long number = ArmorPrice(cDefGoc, 1);
+                    long number2 = ArmorPrice(cDefGoc, 10);
+                    long number3 = ArmorPrice(cDefGoc, 100);
                     mResources.use_potential_point_for1 = mResources.increase_upper;
                     MyVector myVector7 = new MyVector(string.Empty);
                     myVector7.addElement(new Command(mResources.use_potential_point_for1 + "\n1 " + mResources.armor + "\n" + Res.formatNumber2(number), this, 9000, null));

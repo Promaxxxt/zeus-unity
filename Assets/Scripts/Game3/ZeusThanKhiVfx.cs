@@ -368,7 +368,7 @@ namespace Game3
             if(effects.Count>24)effects.RemoveAt(0);
             Char me=Char.myCharz();
             if(me!=null && me.charID==id){
-                ShowCastName(id,"Thần Giới Hàng Lâm");
+                ShowCastName(id,NatsText.Get("hh.10.cast"));
                 ZeusSfx.PlayHonHoanSkill(10);
             }
         }
@@ -404,8 +404,12 @@ namespace Game3
                 long dt = now - tb.startMs;
                 if (dt < 0L) continue;
                 if (dt >= tb.durationMs) { titleBanners.RemoveAt(i); continue; }
-                Image tImg = GetTitleTex(tb.tkId, tb.ringSlot);
-                if (tImg == null) continue;
+                Image tImg = NatsText.Get("art."+tb.tkId,"0")=="1" ? GetTitleTex(tb.tkId, tb.ringSlot) : null;
+                if (tImg == null) {
+                    int xx=System.Math.Max(GameScr.cmx+90,System.Math.Min(tb.tx,GameScr.cmx+GameCanvas.w-90));
+                    mFont.tahoma_7b_yellow.drawString2(g,NatsText.Get("hk."+tb.tkId+".name"),xx,System.Math.Max(GameScr.cmy+20,tb.ty-96),mFont.CENTER,mFont.tahoma_7_red);
+                    continue;
+                }
 
                 double prog = (double)dt / (double)tb.durationMs;
                 int dw=System.Math.Min(186,GameCanvas.w-12);
@@ -603,6 +607,15 @@ namespace Game3
                     if (tkHit != null) g.drawImageScale(tkHit, s.tx - 82, s.ty - 92, 164, 164, 0);
                 }
             }
+        }
+        internal static void SetUiSizes(System.Collections.Generic.Dictionary<string,string> cfg){
+            int value; string raw;
+            if(cfg.TryGetValue("size.hk.2103",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[0]=value;
+            if(cfg.TryGetValue("size.hk.2104",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[1]=value;
+            if(cfg.TryGetValue("size.hk.2105",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[2]=value;
+            if(cfg.TryGetValue("size.hk.2106",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[3]=value;
+            if(cfg.TryGetValue("size.hk.2107",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[4]=value;
+            if(cfg.TryGetValue("size.hh.10",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)ImpactSize[5]=value;
         }
     }
 }

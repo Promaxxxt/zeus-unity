@@ -52,6 +52,7 @@ namespace Game1
 
         public static void open()
         {
+            NatsText.Request();
             LoadAssets();
             sendAction(0, 0);
             gI().switchToMe();
@@ -215,7 +216,7 @@ namespace Game1
             g.drawRect(ix + 4, iy + 3, badgeW - 1, hdrH - 7);
             g.setColor(0x78501A);
             g.drawRect(ix + 5, iy + 4, badgeW - 3, hdrH - 9);
-            mFont.tahoma_7b_yellow.drawString(g, "VIP " + vipLevel, ix + 4 + badgeW / 2, iy + 5, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("vip.ui.1") + vipLevel, ix + 4 + badgeW / 2, iy + 5, mFont.CENTER);
             mFont.tahoma_7_white.drawString(g, NinjaUtil.getMoneys(vipPoints) + "đ", ix + 4 + badgeW / 2, iy + 16, mFont.CENTER);
 
             // Nut Diem danh ben phai header
@@ -224,7 +225,7 @@ namespace Game1
             int ciX = ix + iw - ciW - 5;
             int ciY = iy + (hdrH - ciH) / 2;
             bool canCheckin = (vipLevel >= 5 && !checkedToday);
-            string ciLabel = (vipLevel < 5) ? "TỪ VIP 5" : (checkedToday ? "ĐÃ NHẬN" : ("ĐIỂM DANH +" + nextDailyPts));
+            string ciLabel = (vipLevel < 5) ? NatsText.Get("vip.ui.2") : (checkedToday ? NatsText.Get("vip.ui.3") : (NatsText.Get("vip.ui.4") + nextDailyPts));
             DrawStyledBtn(g, ciX, ciY, ciW, ciH,
                 canCheckin ? 0x16A34A : 0x3B282C,
                 canCheckin ? 0x14532D : 0x241418,
@@ -258,8 +259,8 @@ namespace Game1
             g.setColor(0xEAB308);
             g.drawRect(pbX, pbY, pbW - 1, pbH - 1);
             string progTxt = (vipLevel >= 20)
-                ? "VIP TỐI ĐA (20/20)"
-                : (NinjaUtil.getMoneys(vipPoints) + " / " + NinjaUtil.getMoneys(nextThreshold) + " điểm");
+                ? NatsText.Get("vip.ui.5")
+                : (NinjaUtil.getMoneys(vipPoints) + " / " + NinjaUtil.getMoneys(nextThreshold) + NatsText.Get("vip.ui.6"));
             mFont.tahoma_7_yellow.drawString(g, progTxt, pbX + pbW / 2, pbY + pbH + 2, mFont.CENTER);
 
             // ===== MAIN 2-CARD BODY (iy + 36 .. iy + ih - 17) =====
@@ -285,7 +286,7 @@ namespace Game1
             g.setColor(0xC8962E);
             g.fillRect(leftX + 1, bodyY + 20, leftW - 2, 1);
             DrawStyledBtn(g, leftX + 4, bodyY + 3, 20, 15, 0xF59E0B, 0xB45309, 0xFEF08A, "<", false, animTick);
-            mFont.tahoma_7b_yellow.drawString(g, "QUYỀN LỢI VIP " + viewLevel, leftX + leftW / 2, bodyY + 5, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("vip.ui.7") + viewLevel, leftX + leftW / 2, bodyY + 5, mFont.CENTER);
             DrawStyledBtn(g, leftX + leftW - 24, bodyY + 3, 20, 15, 0xF59E0B, 0xB45309, 0xFEF08A, ">", false, animTick);
 
             // Khung showcase danh hieu dong VIP 1..20 (sach dep, khong trung chu)
@@ -352,7 +353,7 @@ namespace Game1
             g.fillRect(rightX + 1, bodyY + 1, rightW - 2, 9);
             g.setColor(0xC8962E);
             g.fillRect(rightX + 1, bodyY + 20, rightW - 2, 1);
-            mFont.tahoma_7b_yellow.drawString(g, "QUÀ MỐC VIP " + viewLevel, rightX + rightW / 2, bodyY + 5, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("vip.ui.8") + viewLevel, rightX + rightW / 2, bodyY + 5, mFont.CENTER);
 
             int rows = (rewardItems.Count > 6) ? 3 : 2;
             int cols = 3;
@@ -413,7 +414,7 @@ namespace Game1
             int clX = rightX + 8;
             int clY = bodyY + bodyH - clH - 4;
             bool canClaim = (vipLevel >= viewLevel) && !claimedView;
-            string claimLbl = claimedView ? "ĐÃ NHẬN QUÀ" : (vipLevel >= viewLevel ? ("NHẬN VIP " + viewLevel) : ("CHƯA ĐẠT VIP " + viewLevel));
+            string claimLbl = claimedView ? NatsText.Get("vip.ui.9") : (vipLevel >= viewLevel ? (NatsText.Get("vip.ui.10") + viewLevel) : (NatsText.Get("vip.ui.11") + viewLevel));
             DrawStyledBtn(g, clX, clY, clW, clH,
                 canClaim ? 0xF59E0B : 0x3B282C,
                 canClaim ? 0xB45309 : 0x241418,
@@ -435,13 +436,13 @@ namespace Game1
                 VipRewardItem sel = rewardItems[selectedItemIdx];
                 g.setColor(0xF59E0B);
                 g.drawRect(ix, barY, iw - 1, 13);
-                mFont.tahoma_7_yellow.drawString(g, sel.name + " x" + NinjaUtil.getMoneys(sel.qty), ix + iw / 2, barY + 2, mFont.CENTER);
+                mFont.tahoma_7_yellow.drawString(g, sel.name + NatsText.Get("vip.ui.12") + NinjaUtil.getMoneys(sel.qty), ix + iw / 2, barY + 2, mFont.CENTER);
             }
             else
             {
                 g.setColor(0x7A5920);
                 g.drawRect(ix, barY, iw - 1, 13);
-                mFont.tahoma_7_white.drawString(g, "Chạm vào ô quà để xem tên vật phẩm • Chuỗi điểm danh: " + loginStreak + " ngày", ix + iw / 2, barY + 2, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, NatsText.Get("vip.ui.13") + loginStreak + NatsText.Get("vip.ui.14"), ix + iw / 2, barY + 2, mFont.CENTER);
             }
         }
 

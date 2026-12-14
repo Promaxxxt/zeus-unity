@@ -725,7 +725,7 @@ namespace Game1
                     int sy = cy - 30 + (int)(System.Math.Sin(ang) * 28.0);
                     DrawJaggedBolt(g, sx, sy, cx, cy - 26, tick + k * 13, col, 0xFFFFFF, 1);
                 }
-                mFont.tahoma_7b_yellow.drawString(g, "ĐANG HẤP THỤ VÒNG " + (anim.slotIdx + 1) + "...", cx, cy - 78, mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("hh.notice.1") + (anim.slotIdx + 1) + "...", cx, cy - 78, mFont.CENTER);
             }
             else if (anim.success)
             {
@@ -741,7 +741,7 @@ namespace Game1
                     int bSize = 80 + (int)(pT * 190.0);
                     DrawCentered(g,Pose(1,3,(int)((elapsed-2400)/200)),cx,cy-26,136,136,0);
                 }
-                mFont.tahoma_7b_yellow.drawString(g, "HẤP THỤ THÀNH CÔNG!", cx, cy - 86 - (int)(e2 * 0.01), mFont.CENTER);
+                mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("hh.notice.2"), cx, cy - 86 - (int)(e2 * 0.01), mFont.CENTER);
             }
             else
             {
@@ -762,11 +762,11 @@ namespace Game1
                             DrawCentered(g,Pose(3,3,(int)(inStrike/25)),cx,cy-16,fSize,fSize,0);
                         }
                     }
-                    mFont.tahoma_7_red.drawString(g, "THIÊN LÔI TRỪNG PHẠT! (" + (strikeIdx + 1) + "/10)", cx, cy - 78, mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, NatsText.Get("hh.notice.3") + (strikeIdx + 1) + "/10)", cx, cy - 78, mFont.CENTER);
                 }
                 else
                 {
-                    mFont.tahoma_7_red.drawString(g, "HẤP THỤ THẤT BẠI!", cx, cy - 76, mFont.CENTER);
+                    mFont.tahoma_7_red.drawString(g, NatsText.Get("hh.notice.4"), cx, cy - 76, mFont.CENTER);
                 }
             }
         }
@@ -802,6 +802,24 @@ namespace Game1
 
             PaintVoHonSkill(g, c, now);
             PaintAbsorbCeremony(g, c, now);
+        }
+        internal static void SetUiSizes(System.Collections.Generic.Dictionary<string,string> cfg){
+            int value; string raw;
+            if(cfg.TryGetValue("size.vh.1.1",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[0]=value;
+            if(cfg.TryGetValue("size.vh.1.2",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[1]=value;
+            if(cfg.TryGetValue("size.vh.1.3",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[2]=value;
+            if(cfg.TryGetValue("size.vh.2.1",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[3]=value;
+            if(cfg.TryGetValue("size.vh.2.2",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[4]=value;
+            if(cfg.TryGetValue("size.vh.2.3",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[5]=value;
+            if(cfg.TryGetValue("size.vh.3.1",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[6]=value;
+            if(cfg.TryGetValue("size.vh.3.2",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[7]=value;
+            if(cfg.TryGetValue("size.vh.3.3",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[8]=value;
+            if(cfg.TryGetValue("size.vh.4.1",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[9]=value;
+            if(cfg.TryGetValue("size.vh.4.2",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[10]=value;
+            if(cfg.TryGetValue("size.vh.4.3",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[11]=value;
+            if(cfg.TryGetValue("size.vh.5.1",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[12]=value;
+            if(cfg.TryGetValue("size.vh.5.2",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[13]=value;
+            if(cfg.TryGetValue("size.vh.5.3",out raw) && int.TryParse(raw,out value) && value>=48 && value<=600)CastSizes[14]=value;
         }
     }
 }

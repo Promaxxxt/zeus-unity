@@ -19,7 +19,7 @@ namespace Game3
         public static int bossPts = 0;
         public static string[] details = new string[5] { "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải..." };
 
-        private static readonly string[] NAMES = { "Thời Không Ngưng Đọng", "Lôi Long Phá Thiên", "Vạn Thương Trảm Diệt", "Huyết Hải Tu La", "Đế Vương Phán Quyết" };
+
         private static readonly int[] IDS = { 2103, 2104, 2105, 2106, 2107 };
         private static readonly short[] ICONS = { 32760, 32761, 32762, 32763, 32764 };
 
@@ -28,6 +28,7 @@ namespace Game3
 
         public static void open()
         {
+            NatsText.Request();
             ZeusUI.Load();
             sendAction(0, 0);
             gI().scrollY = 0;
@@ -198,8 +199,8 @@ namespace Game3
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
 
-            string sub = "Học Viện: Bậc " + bacHv + "/10 • Phí: " + NinjaUtil.getMoneys(feeXu) + " Xu ZEUS + Xu Vàng";
-            ZeusUI.DrawDragonFrame(g, false, px, py, "HỒN KỸ TỐI THƯỢNG", sub);
+            string sub = NatsText.Get("hk.ui.1") + bacHv + NatsText.Get("hk.fee") + NinjaUtil.getMoneys(feeXu) + NatsText.Get("hk.ui.2");
+            ZeusUI.DrawDragonFrame(g, false, px, py, NatsText.Get("hk.ui.3"), sub);
 
             // Cot trai: 5 mon Than Khi
             int lx = px + 44, ly = py + 47, lw = 114;
@@ -211,8 +212,8 @@ namespace Game3
                 bool isAct = (activeTkId == IDS[i]);
                 ZeusUI.DrawDragonBtn(g, lx, iy, lw, 31, isSel ? 1 : (owned ? 2 : 0), "");
                 ZeusThanKhiVfx.DrawUiWeaponSpin(g, IDS[i], lx + 15, iy + 15);
-                mFont.tahoma_7b_white.drawString(g, NAMES[i], lx + 29, iy + 4, mFont.LEFT);
-                string tag = isAct ? "[Đang chọn]" : (owned ? "[Đã sở hữu]" : "[Chưa có]");
+                mFont.tahoma_7b_white.drawString(g, NatsText.Get("hk."+(2103+i)+".name"), lx + 29, iy + 4, mFont.LEFT);
+                string tag = isAct ? NatsText.Get("hk.ui.4") : (owned ? NatsText.Get("hk.ui.5") : NatsText.Get("hk.ui.6"));
                 mFont tagF = isAct ? mFont.tahoma_7_yellow : (owned ? mFont.tahoma_7_green : mFont.tahoma_7_grey);
                 tagF.drawString(g, tag, lx + 29, iy + 16, mFont.LEFT);
             }
@@ -221,8 +222,8 @@ namespace Game3
             int rx = px + 162, ry = py + 47, rw = 234, rh = 148;
             ZeusUI.DrawParchmentBox(g, rx, ry, rw, rh);
             ZeusThanKhiVfx.DrawUiWeaponSpin(g, IDS[sel], rx + 18, ry + 16);
-            mFont.tahoma_7b_red.drawString(g, NAMES[sel].ToUpper(), rx + 34, ry + 5, mFont.LEFT);
-            string cdTxt = (cdHours > 0) ? ("Đổi sau: " + (cdHours / 24) + "n " + (cdHours % 24) + "g") : ("Giá: " + NinjaUtil.getMoneys(feeXu) + " Xu Z + Xu V");
+            mFont.tahoma_7b_red.drawString(g, NatsText.Get("hk."+(2103+sel)+".name").ToUpper(), rx + 34, ry + 5, mFont.LEFT);
+            string cdTxt = (cdHours > 0) ? (NatsText.Get("hk.ui.7") + (cdHours / 24) + NatsText.Get("hk.ui.8") + (cdHours % 24) + NatsText.Get("hk.ui.9")) : (NatsText.Get("hk.ui.10") + NinjaUtil.getMoneys(feeXu) + NatsText.Get("hk.ui.11"));
             mFont.tahoma_7b_dark.drawString(g, cdTxt, rx + 34, ry + 17, mFont.LEFT);
             g.setColor(0xC99945);
             g.fillRect(rx + 6, ry + 30, rw - 12, 1);
@@ -255,24 +256,24 @@ namespace Game3
             int mainStyle = 2;
             if (bacHv < 10 || soulLv < 100)
             {
-                mainLbl = bacHv >= 10 ? "CẦN HỒN SƯ 100" : "CẦN HV BẬC 10 (" + bacHv + "/10)";
+                mainLbl = bacHv >= 10 ? NatsText.Get("hk.ui.12") : NatsText.Get("hk.ui.13") + bacHv + "/10)";
                 mainStyle = 0;
             }
             else if (!selOwned)
             {
-                mainLbl = (ownedMask == 0 ? "CHỌN (" : "ĐỔI (") + NinjaUtil.getMoneys(feeXu) + " XU)";
+                mainLbl = (ownedMask == 0 ? NatsText.Get("hk.ui.14") : NatsText.Get("hk.ui.15")) + NinjaUtil.getMoneys(feeXu) + NatsText.Get("hk.ui.16");
                 mainStyle = 1;
             }
             else
             {
-                mainLbl = (sel == 2) ? "BAY MAP / KÍCH HOẠT" : "XEM / KÍCH HOẠT";
+                mainLbl = (sel == 2) ? NatsText.Get("hk.ui.17") : NatsText.Get("hk.ui.18");
                 mainStyle = 2;
             }
 
             if (sel == 3 && csbdClaimed)
             {
                 ZeusUI.DrawDragonBtn(g, rx, by, 114, 22, mainStyle, mainLbl);
-                ZeusUI.DrawDragonBtn(g, rx + 118, by, 116, 22, 1, "TẾ 100Đ BOSS");
+                ZeusUI.DrawDragonBtn(g, rx + 118, by, 116, 22, 1, NatsText.Get("hk.ui.19"));
             }
             else
             {

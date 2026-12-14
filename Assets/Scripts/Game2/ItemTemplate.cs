@@ -12,7 +12,11 @@ namespace Game2
 
 		public string[] subName;
 
-		public string description;
+		private string baseDescription;
+        public string description {
+            get { return (id>=2200 && id<=2209 || id>=2103 && id<=2107 || id>=2145 && id<=2155 || id==2210) ? NatsText.Get("item."+id,baseDescription) : baseDescription; }
+            set { baseDescription=value; }
+        }
 
 		public sbyte level;
 
@@ -36,7 +40,7 @@ namespace Game2
 			this.name = name;
 			this.name = Res.changeString(this.name);
 			this.description = description;
-			this.description = Res.changeString(this.description);
+			this.description = Res.changeString(baseDescription);
 			this.level = level;
 			this.strRequire = strRequire;
 			this.iconID = iconID;
