@@ -372,6 +372,7 @@ namespace Game2
                 ZeusSfx.PlayHonHoanSkill(10);
             }
         }
+        private static readonly int[] ImpactSize={258,286,274,262,296,320};
         private static void PaintWorldEffects(mGraphics g, long now)
         {
             for (int i = effects.Count - 1; i >= 0; i--)
@@ -387,13 +388,14 @@ namespace Game2
                     // Keep the original skill illustration visible even if the target is off screen.
                     if(e.castArt==null)e.castArt=GetHonKyTex("hk_"+e.tkId+"_t"+e.ringTier);
                     if(e.castArt!=null && dt<620L)
-                        g.drawImage(e.castArt,e.sx,e.sy-34,mGraphics.HCENTER|mGraphics.VCENTER);
+                        ZeusVoHonVfx.CastCell(g,e.castArt,0,0,1,e.sx,e.sy-34,ZeusVoHonVfx.FitCast(166),false);
                     if(e.castArt!=null && dt<260L)continue;
                     if(e.castArt!=null)frame=(int)(16L*(dt-260L)/(e.durationMs-260L));
                 }
                 Image atlas=GetHonKyTex("nats20_"+index);
-                if(atlas==null && e.castArt!=null && dt>=620L)g.drawImage(e.castArt,e.tx,e.ty-24,mGraphics.HCENTER|mGraphics.VCENTER);
-                if(atlas!=null)g.drawRegion(atlas,(frame%4)*128,(frame/4)*128,128,128,0,e.tx-64,e.ty-80,0);
+                if(atlas==null && e.castArt!=null && dt>=620L)ZeusVoHonVfx.CastCell(g,e.castArt,0,0,1,e.tx,e.ty-24,ZeusVoHonVfx.FitCast(210),false);
+                int impactSize=ZeusVoHonVfx.FitCast(ImpactSize[index]);
+                if(atlas!=null)ZeusVoHonVfx.CastCell(g,atlas,frame%4,frame/4,4,e.tx,e.ty-16,impactSize,false);
             }
             // ===== V16 ANH TEN SKILL NOI BAT (CUT-IN TREN LOP TREN CUNG) =====
             for (int i = titleBanners.Count - 1; i >= 0; i--)

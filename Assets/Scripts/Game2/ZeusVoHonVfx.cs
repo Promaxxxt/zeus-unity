@@ -596,6 +596,23 @@ namespace Game2
                 sk.bite=mSystem.currentTimeMillis();sk.bx=x;sk.by=y;
             }
         }
+        // Stable logical size for a whole animation. Never resize the source texture.
+        private static readonly int[] CastSizes={224,250,282, 232,254,310, 300,264,310, 174,186,238, 220,252,284};
+        internal static int FitCast(int size){
+            int limit=System.Math.Min(GameCanvas.w*7/10,GameCanvas.h*9/10);
+            return System.Math.Min(size,System.Math.Max(128,limit)) & ~1;
+        }
+        internal static void CastCell(mGraphics g,Image img,int col,int row,int cells,int x,int y,int size,bool flip){
+            if(img==null || img.texture==null)return;
+            int z=mGraphics.zoomLevel;
+            int left=x+g.getTranslateX()-size/2,top=y+g.getTranslateY()-size/2;
+            if(left>=GameCanvas.w || top>=GameCanvas.h || left+size<=0 || top+size<=0)return;
+            float step=1f/cells;
+            float px=0.5f/img.texture.width,py=0.5f/img.texture.height;
+            float width=step-2*px;
+            var uv=new UnityEngine.Rect(col*step+px+(flip?width:0f),1f-(row+1)*step+py,flip?-width:width,step-2*py);
+            UnityEngine.Graphics.DrawTexture(new UnityEngine.Rect(left*z,top*z,size*z,size*z),img.texture,uv,0,0,0,0);
+        }
         private static void PaintVoHonSkill(mGraphics g,Char c,long now)
         {
             for(int t=1;t<=3;t++){
@@ -607,6 +624,8 @@ namespace Game2
                 if(c.isDie || age<0 || age>=(id==5?(t==3?18000:15000):6000)){activeSkills.Remove(key);continue;}
                 int x,y; ResolveLiveTarget(c,sk,out x,out y);
                 int face=x<c.cx?2:0,dir=face==2?-1:1;
+                if(id<1 || id>5)continue;
+                int mainSize=FitCast(CastSizes[(id-1)*3+t-1]);
                 int art=id==1 && t==3 && !sk.isCuuBao?2:t;
                 if(id==1 && sk.startX<0){sk.startX=c.cx;sk.startY=c.cy-24;}
                 if(id==3 && t==2 || id==4 && t==1 || id==5 && t==2){x=c.cx;y=c.cy-24;face=0;}
@@ -614,19 +633,20 @@ namespace Game2
                 if(id==5){
                     long b=now-sk.bite;
                     bool biting=sk.bite!=0 && b>=0 && b<480;
-                    int sx=c.cx+dir*(32+21*t),sy=c.cy-15-(t-1)*16;
+                    int petSize=FitCast(120+12*t);
+                    int sx=c.cx+dir*(petSize/2+12+16*(t-1)),sy=c.cy-petSize/5-(t-1)*16;
                     if(biting){
                         double u=b/480.0;
                         int side=sk.bx<c.cx?-1:1;
                         double a=u<.28?u/.28:(1-u)/.72;
-                        sx+=(int)((sk.bx-side*18-sx)*a);
+                        sx+=(int)((sk.bx-side*(petSize/5)-sx)*a);
                         sy+=(int)((sk.by-sy)*a-18*System.Math.Sin(a*System.Math.PI));
-                        DrawCentered(g,Pose(5,t,2+(int)(b/96)),sx,sy,84,84,side<0?2:0);
+                        CastCell(g,Pose(5,t,2+(int)(b/96)),0,0,1,sx,sy,petSize,(side<0?2:0)!=0);
                         DrawClawTriple(g,sk.bx,sk.by,42,side*.69,0xFE8B30,0xFFFFFF,(float)(1-u));
                     }else if(age>700){
                         int phase=(int)((age/145)%6);
                         int stance=phase<=3?phase:6-phase;
-                        DrawCentered(g,Pose(5,t,1+stance),sx,sy,76,76,dir<0?2:0);
+                        CastCell(g,Pose(5,t,1+stance),0,0,1,sx,sy,petSize,(dir<0?2:0)!=0);
                     }
                 }
                 int onset=id==1?750:id==2?(t==1?380:t==2?1000:3250):id==3?(t==1?1250:t==2?220:420):id==4?(t==1?0:t==2?520:350):(t==1?620:t==2?1020:1360);
@@ -640,20 +660,21 @@ namespace Game2
                 int post=wave+1==count?480:gap/2;
                 if(id==4 && t<3 && d>=0 && d<5000){
                     int guard=d<350?d/90:d>=4700?6+(d-4700)/150:2+(d/125)%4;
-                    DrawCentered(g,Pose(id,t,guard),x,y,112,112,0);continue;
+                    CastCell(g,Pose(id,t,guard),0,0,1,x,y,mainSize,(0)!=0);continue;
                 }
                 if(id==4 && t<3 && d>=5000)continue;
                 if(d>=post || d< -pre)continue;
                 int f=d<0?4*(d+pre)/pre:4+4*d/post;
                 if(id==2 && t==2 || id==3 && t==3 || id==5 && t==2){
+                    int minor=FitCast(id==5?112:id==3?96:88);
                     int rays=id==2?5:id==3?9:3;
                     for(int i=0;i<rays;i++){
                         double angle=(i+wave*.35)*6.283185/rays;
                         double travel=d<0?-d/(double)pre:0;
-                        int dx=(int)(System.Math.Cos(angle)*(13+88*travel));
-                        int dy=(int)(System.Math.Sin(angle)*(10+57*travel));
-                        if(id==5){dx=(i-1)*48;dy=-(int)(travel*106);}
-                        if(d<0)DrawCentered(g,Pose(id,art,f),x+dx,y+dy,48,48,dx>0?2:0);
+                        int dx=(int)(System.Math.Cos(angle)*(19+mainSize*.44*travel));
+                        int dy=(int)(System.Math.Sin(angle)*(13+mainSize*.30*travel));
+                        if(id==5){dx=(i-1)*mainSize/3;dy=-(int)(travel*mainSize*.47);}
+                        if(d<0)CastCell(g,Pose(id,art,f),0,0,1,x+dx,y+dy,minor,(dx>0?2:0)!=0);
                         else if(d<110)DrawSlashMark(g,x+dx,y+dy,26,angle,0xFFBC67,0xFFFFFF,.7f);
                     }
                 }
@@ -663,7 +684,8 @@ namespace Game2
                 }
                 if(id==3 && t==1 && d<0)y-=(int)(80.0*d*d/(pre*pre));
                 if(id==2 && t==3 && d<0)y+=(int)(d*.028);
-                DrawCentered(g,Pose(id,art,f),x,y,128,128,face);
+                int lift=(id==1 || (id==3 && t==1) || (id==2 && t==3))?(mainSize-128)/4:0;
+                CastCell(g,Pose(id,art,f),0,0,1,x,y-lift,mainSize,(face)!=0);
                 if(d>=0 && d<100 && wave==count-1)TriggerShockOnce(c,sk,1,2);
             }
         }
