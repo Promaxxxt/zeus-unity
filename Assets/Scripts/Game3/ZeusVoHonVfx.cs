@@ -2924,13 +2924,13 @@ namespace Game3
 
                     EnsureVh5S4ArtLoaded();
 
-                    int faceDir = (c.cdir >= 0) ? 1 : -1;
+                    int umFaceDir = (c.cdir >= 0) ? 1 : -1;
                     int tx, ty;
                     if (ResolveLiveTarget(c, sk, out tx, out ty))
                     {
-                        faceDir = (tx >= cx) ? 1 : -1;
+                        umFaceDir = (tx >= cx) ? 1 : -1;
                     }
-                    bool mirror = (faceDir < 0);
+                    bool mirror = (umFaceDir < 0);
                     int centerX = cx;
                     int centerY = cy - 68;
 
@@ -3011,7 +3011,7 @@ namespace Game3
                         double wp = (cEl - wave * 600L) / 600.0;
 
                         // U Minh Bach Ho lao vo ve truoc khi cao
-                        double lunge = System.Math.Sin(wp * 3.14159) * 34.0 * faceDir;
+                        double lunge = System.Math.Sin(wp * 3.14159) * 34.0 * umFaceDir;
                         Image umImg = (wp < 0.72) ? vh5S4UmFrames[2] : vh5S4UmFrames[1];
                         if (umImg != null)
                         {
@@ -3030,7 +3030,7 @@ namespace Game3
                         if (vh5S4ClawSlashImg != null && clawAlpha > 0.02)
                         {
                             double cSz = 168.0 + wp * 64.0;
-                            g.drawSkill(vh5S4ClawSlashImg, centerX + faceDir * 115, centerY + 12, cSz, cSz, 1, 0, clawAng, clawAlpha, .5, .5, mirror);
+                            g.drawSkill(vh5S4ClawSlashImg, centerX + umFaceDir * 115, centerY + 12, cSz, cSz, 1, 0, clawAng, clawAlpha, .5, .5, mirror);
                         }
                         for (int ei = 0; ei < eCnt; ei++)
                         {
@@ -3055,7 +3055,7 @@ namespace Game3
                         g.drawSkill(fireImg, centerX, centerY - 6 - (1.0 - endFade) * 20.0, 246.0, 246.0, 1, 0, 0, endFade, .5, .5, mirror);
                     }
 
-                    int mouthX = centerX + faceDir * 72;
+                    int mouthX = centerX + umFaceDir * 72;
                     int mouthY = centerY + 12;
 
                     if (elapsed < BEAM_START_MS)
@@ -3081,7 +3081,7 @@ namespace Game3
                         if (vh5S4BeamImg != null && bAlpha > 0.02)
                         {
                             // Pivot 0.04 theo chieu ngang de goc phao dinh chat vao mieng ho va phong dai ra 560px!
-                            g.drawSkill(vh5S4BeamImg, mouthX, mouthY, bw, bh, faceDir, 0, 0, bAlpha, 0.04, 0.50, false);
+                            g.drawSkill(vh5S4BeamImg, mouthX, mouthY, bw, bh, umFaceDir, 0, 0, bAlpha, 0.04, 0.50, false);
                         }
 
                         // No xung kich lien hoan tren tat ca muc tieu trong tam 650px
@@ -3101,8 +3101,8 @@ namespace Game3
                 }
 
                 EnsureVh5ArtLoaded();
-                int faceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
-                int faceTrans = (faceDir < 0) ? 2 : 0;
+                int umFaceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
+                int faceTrans = (umFaceDir < 0) ? 2 : 0;
 
                 if (sk.evoTier == 1)
                 {
