@@ -19,6 +19,7 @@ namespace Game3
         public static int myMpPct = 0;
         public static int myDamePct = 0;
         public static int myCritAdd = 0;
+        public static bool myCanUseSkill4 = false;
 
         private static Image imgBg;
         private static bool bgTried = false;
@@ -133,6 +134,13 @@ namespace Game3
                 myDamePct = msg.reader().readInt();
                 myCritAdd = msg.reader().readInt();
                 bool openUi = msg.reader().readByte() != 0;
+                try
+                {
+                    if (msg.reader().available() >= 1) msg.reader().readByte(); // hasUltimateHonKy
+                    if (msg.reader().available() >= 1) myCanUseSkill4 = msg.reader().readByte() != 0;
+                    else myCanUseSkill4 = false;
+                }
+                catch (Exception) { myCanUseSkill4 = false; }
 
                 Char me = Char.myCharz();
                 if (me != null)

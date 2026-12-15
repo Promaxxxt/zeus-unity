@@ -546,7 +546,7 @@ public static class ZeusHudTheme
         private static readonly string[] ringIcons={"hk_3","hk_6","hk_9","hk_10"};
         private static bool Visible(int k){
             if(!ZeusHonHoanScr.myEnabled || ZeusVoHonScr.mySoulLevel<unlock[k])return false;
-            if(k==3)return ZeusHonHoanScr.myRings[9]>0;
+            if(k==3)return ZeusVoHonScr.myVoHonId>=1 && ZeusVoHonScr.myVoHonId<=5 && ZeusHonHoanScr.myRings[9]>=6 && ZeusVoHonScr.myCanUseSkill4;
             return ZeusVoHonScr.myVoHonId>=1 && ZeusVoHonScr.myVoHonId<=5;
         }
         private static int SoulHit(int px,int py){

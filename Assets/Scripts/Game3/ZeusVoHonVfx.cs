@@ -79,6 +79,13 @@ namespace Game3
         private static Image vh1BurstImg = null;
         private static Image vh1ShieldImg = null;
         private static bool vh1ArtLoaded = false;
+        private static readonly Image[] vh1S4TowerFrames = new Image[8];
+        private static Image vh1S4AngelFlyImg = null;
+        private static Image vh1S4AngelAimImg = null;
+        private static Image vh1S4ArrowImg = null;
+        private static Image vh1S4OrbImg = null;
+        private static Image vh1S4HitImg = null;
+        private static bool vh1S4ArtLoaded = false;
         private static Image vh5T1TigerImg = null;
         private static Image vh5T2TigerImg = null;
         private static Image vh5T3KingImg = null;
@@ -221,6 +228,21 @@ namespace Game3
             vh1ShieldImg   = GameCanvas.loadImage("/VoHon/vh1_shield.png");
         }
 
+        private static void EnsureVh1S4ArtLoaded()
+        {
+            if (vh1S4ArtLoaded) return;
+            vh1S4ArtLoaded = true;
+            for (int i = 0; i < 8; i++)
+            {
+                vh1S4TowerFrames[i] = GameCanvas.loadImage("/VoHon/vh1_s4_tower_f" + i + ".png");
+            }
+            vh1S4AngelFlyImg = GameCanvas.loadImage("/VoHon/vh1_s4_angel_fly.png");
+            vh1S4AngelAimImg = GameCanvas.loadImage("/VoHon/vh1_s4_angel_aim.png");
+            vh1S4ArrowImg    = GameCanvas.loadImage("/VoHon/vh1_s4_arrow.png");
+            vh1S4OrbImg      = GameCanvas.loadImage("/VoHon/vh1_s4_orb.png");
+            vh1S4HitImg      = GameCanvas.loadImage("/VoHon/vh1_s4_hit.png");
+        }
+
         private static void EnsureVh5ArtLoaded()
         {
             if (vh5ArtLoaded) return;
@@ -290,7 +312,7 @@ namespace Game3
                 VoHonSkillAnim anim = new VoHonSkillAnim();
                 anim.charId = charId;
                 anim.voHonId = vhId;
-                anim.evoTier = (evoTier >= 1 && evoTier <= 3) ? evoTier : 1;
+                anim.evoTier = (evoTier >= 1 && evoTier <= 4) ? evoTier : 1;
                 anim.waveCount = (waveCount > 0) ? waveCount : 1;
                 anim.streamsPerWave = streamsPerWave;
                 anim.isCuuBao = isCuuBao;
@@ -310,7 +332,7 @@ namespace Game3
                         if (anim.startMs - pair.Value.startMs > 18000) stale.Add(pair.Key);
                     foreach (long key in stale) activeSkills.Remove(key);
                 }
-                activeSkills[(long)charId * 4 + anim.evoTier] = anim;
+                activeSkills[(long)charId * 5 + anim.evoTier] = anim;
             }
             catch (Exception) { }
         }
@@ -647,7 +669,7 @@ namespace Game3
             int kind = msg.reader().readByte(), id = msg.reader().readInt();
             int x = msg.reader().readShort(), y = msg.reader().readShort();
             VoHonSkillAnim sk;
-            if (tier < 1 || tier > 3 || !activeSkills.TryGetValue((long)owner * 4 + tier, out sk)) return;
+            if (tier < 1 || tier > 4 || !activeSkills.TryGetValue((long)owner * 5 + tier, out sk)) return;
             sk.targetType = kind;
             sk.targetId = id;
             if (x >= 0 && y >= 0) { sk.tx = x; sk.ty = y; }
@@ -783,9 +805,9 @@ namespace Game3
         private static void PaintVoHonSkill(mGraphics g, Char c, long now)
         {
             VoHonSkillAnim sk;
-            for (int tier = 1; tier <= 3; tier++)
+            for (int tier = 1; tier <= 4; tier++)
             {
-                long key = (long)c.charID * 4 + tier;
+                long key = (long)c.charID * 5 + tier;
                 if (activeSkills.TryGetValue(key, out sk))
                     PaintCast(g, c, now, key, sk);
             }
@@ -819,6 +841,290 @@ namespace Game3
             //    - Bac 2: That Bao Quang Hoa (7 tang pha le cau vong + 7 bao chau)
             //    - Bac 3: Cuu Bao Luu Ly Thap (9 tang toi thuong vang tim + 9 bao chau)
             // =========================================================================
+            if (vhId == 1 && sk.evoTier == 4)
+            {
+                long totalDur = 6400L;
+                if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
+                EnsureVh1S4ArtLoaded();
+
+                // 1. Cuu Bao Luu Ly Thap xoay 3D phia sau nhan vat (khong dung do)
+                int towerX = cx - charDir * 36;
+                int towerBaseY = cy + 6;
+                double towerAlpha = 1.0;
+                double towerScale = 1.0;
+                int towerRise = 0;
+                if (elapsed < 550L)
+                {
+                    double p = (double)elapsed / 550.0;
+                    double ease = 1.0 - (1.0 - p) * (1.0 - p);
+                    towerAlpha = ease;
+                    towerScale = 0.55 + 0.45 * ease;
+                    towerRise = (int)((1.0 - ease) * 34.0);
+                }
+                else if (elapsed >= 5450L)
+                {
+                    double p = System.Math.Min(1.0, (double)(elapsed - 5450L) / 850.0);
+                    towerAlpha = System.Math.Max(0.0, 1.0 - p);
+                    towerScale = 1.0 - 0.25 * p;
+                }
+
+                int tw = (int)(152.0 * towerScale);
+                int th = (int)(224.0 * towerScale);
+                int bob = (int)(System.Math.Sin(elapsed * 0.0045) * 4.0);
+                int towerCenterY = towerBaseY - th / 2 + towerRise + bob;
+
+                int tf = (int)((elapsed / 95L) % 8L);
+                Image tFrame = vh1S4TowerFrames[tf];
+                if (tFrame == null)
+                {
+                    for (int fi = 0; fi < 8; fi++) if (vh1S4TowerFrames[fi] != null) { tFrame = vh1S4TowerFrames[fi]; break; }
+                }
+                if (tFrame != null && towerAlpha > 0.01)
+                {
+                    g.drawSkill(tFrame, towerX, towerCenterY, tw, th, 1, 0, 0, towerAlpha);
+                }
+
+                // Gom tat ca muc tieu song tren man hinh (Quai + Boss + PvP dich trong 620px)
+                int[] eXs = new int[24];
+                int[] eYs = new int[24];
+                int enemyCount = CollectNearestEnemies(c, 24, 620, eXs, eYs);
+
+                // Cac moc ban 3 loat ten: 2850ms, 3500ms, 4150ms (bay 260ms -> cham dich 3110/3760/4410ms khop server)
+                long[] fireMs = { 2850L, 3500L, 4150L };
+                const long ARROW_FLIGHT = 260L;
+
+                // 2. 9 Thien Than Cam Cung bay ra tu 9 tang thap -> luon xoay vong -> giuong cung ban 3 loat -> hoa anh sang thu ve thap
+                double[] angelX = new double[9];
+                double[] angelY = new double[9];
+                bool[] angelMirror = new bool[9];
+
+                for (int i = 0; i < 9; i++)
+                {
+                    // Toa do tang thu i (0 = tang 1 duoi -> 8 = tang 9 dinh)
+                    double tierX = towerX;
+                    double tierY = towerCenterY + (th * 0.34) - i * (th * 0.085);
+                    long emergeStart = 220L + i * 55L;
+                    long emergeEnd = emergeStart + 560L;
+                    if (elapsed < emergeStart) continue;
+
+                    // Quyet dinh vi tri luon xoay vong 3D (elip quanh thap/nhan vat)
+                    double baseAng = i * (6.2831853 / 9.0);
+                    double orbitSpd = (i % 2 == 0) ? 0.0029 : -0.0025;
+                    double orbAng = baseAng + (elapsed - emergeStart) * orbitSpd;
+                    double radX = 82.0 + (i % 3) * 28.0;
+                    double radY = 36.0 + (i % 3) * 14.0;
+                    double orbX = towerX + System.Math.Cos(orbAng) * radX;
+                    double orbY = towerCenterY - 12.0 + System.Math.Sin(orbAng) * radY - (i - 4) * 9.0;
+
+                    // Vi tri dan doi hinh vong cung tren cao khi giuong cung nham ban
+                    double aimSpan = -2.55 + (i / 8.0) * 1.96; // vong cung phia tren thap (-146 deg -> -34 deg)
+                    double aimX = towerX + System.Math.Cos(aimSpan) * 118.0;
+                    double aimY = towerCenterY - 26.0 + System.Math.Sin(aimSpan) * 76.0 + System.Math.Sin(elapsed * 0.007 + i) * 3.0;
+
+                    double ax = orbX;
+                    double ay = orbY;
+                    double aAlpha = 1.0;
+                    bool isAiming = false;
+                    bool mirror = false;
+
+                    if (elapsed < emergeEnd)
+                    {
+                        // Pha 1: Bay ra tu tang thu i cua thap
+                        double p = (double)(elapsed - emergeStart) / (double)(emergeEnd - emergeStart);
+                        double ease = 1.0 - (1.0 - p) * (1.0 - p);
+                        ax = tierX + (orbX - tierX) * ease;
+                        ay = tierY + (orbY - tierY) * ease - System.Math.Sin(p * 3.14159) * 18.0;
+                        aAlpha = System.Math.Min(1.0, p * 2.2);
+                        mirror = (orbX < tierX);
+                        if (vh1S4OrbImg != null && p < 0.55)
+                        {
+                            double op = 1.0 - p / 0.55;
+                            double osz = 26.0 + p * 34.0;
+                            g.drawSkill(vh1S4OrbImg, tierX, tierY, osz, osz, 1, 0, i * 40, op * 0.9);
+                        }
+                    }
+                    else if (elapsed < 2450L)
+                    {
+                        // Pha 2: Bay luon xoay vong ~2 giay quanh thap
+                        ax = orbX;
+                        ay = orbY;
+                        double vx = -System.Math.Sin(orbAng) * orbitSpd;
+                        mirror = (vx < 0);
+                    }
+                    else if (elapsed < 2750L)
+                    {
+                        // Chuyen muot tu bay luon sang vi tri giuong cung
+                        double p = (double)(elapsed - 2450L) / 300.0;
+                        double ease = p * p * (3.0 - 2.0 * p);
+                        ax = orbX + (aimX - orbX) * ease;
+                        ay = orbY + (aimY - orbY) * ease;
+                        isAiming = (p >= 0.45);
+                        int txAim = (enemyCount > 0) ? eXs[i % enemyCount] : (cx + charDir * 240);
+                        mirror = (txAim < ax);
+                    }
+                    else if (elapsed < 4620L)
+                    {
+                        // Pha 3: Giuong cung nham tat ca muc tieu tren man hinh & ban 3 loat ten
+                        ax = aimX;
+                        ay = aimY;
+                        isAiming = true;
+                        int txAim = (enemyCount > 0) ? eXs[i % enemyCount] : (cx + charDir * 240);
+                        mirror = (txAim < ax);
+                    }
+                    else if (elapsed < 5560L)
+                    {
+                        // Pha 4: Bien thanh anh sang thu ve dung 9 tang thap
+                        double p = (double)(elapsed - 4620L) / 940.0;
+                        if (p < 0.28)
+                        {
+                            // Thien than mo dan thanh qua cau anh sang
+                            double fadeA = 1.0 - p / 0.28;
+                            ax = aimX;
+                            ay = aimY;
+                            aAlpha = fadeA;
+                            isAiming = true;
+                            int txAim = (enemyCount > 0) ? eXs[i % enemyCount] : (cx + charDir * 240);
+                            mirror = (txAim < ax);
+                            if (vh1S4OrbImg != null)
+                            {
+                                double osz = 22.0 + (p / 0.28) * 36.0;
+                                g.drawSkill(vh1S4OrbImg, aimX, aimY, osz, osz, 1, 0, elapsed * 0.25 + i * 40, p / 0.28);
+                            }
+                        }
+                        else
+                        {
+                            // Qua cau anh sang bay xoan cong thu ve tang thu i cua thap
+                            aAlpha = 0.0;
+                            double rp = (p - 0.28) / 0.72;
+                            double ease = rp * rp;
+                            double bend = ((i % 2 == 0) ? 1.0 : -1.0) * 34.0 * System.Math.Sin(rp * 3.14159);
+                            double lx = aimX + (tierX - aimX) * ease + bend;
+                            double ly = aimY + (tierY - aimY) * ease - 22.0 * System.Math.Sin(rp * 3.14159);
+                            if (vh1S4OrbImg != null)
+                            {
+                                double trailRp = System.Math.Max(0.0, rp - 0.12);
+                                double te = trailRp * trailRp;
+                                double tb = ((i % 2 == 0) ? 1.0 : -1.0) * 34.0 * System.Math.Sin(trailRp * 3.14159);
+                                double tlx = aimX + (tierX - aimX) * te + tb;
+                                double tly = aimY + (tierY - aimY) * te - 22.0 * System.Math.Sin(trailRp * 3.14159);
+                                double oAlpha = (rp > 0.85) ? (1.0 - (rp - 0.85) / 0.15) : 1.0;
+                                double osz = 44.0 * (1.0 - rp * 0.45);
+                                g.drawSkill(vh1S4OrbImg, tlx, tly, osz * 0.72, osz * 0.72, 1, 0, elapsed * 0.3 + i * 30, oAlpha * 0.45);
+                                g.drawSkill(vh1S4OrbImg, lx, ly, osz, osz, 1, 0, elapsed * 0.35 + i * 40, oAlpha);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        aAlpha = 0.0;
+                    }
+
+                    angelX[i] = ax;
+                    angelY[i] = ay;
+                    angelMirror[i] = mirror;
+
+                    if (aAlpha > 0.02)
+                    {
+                        Image aImg = isAiming ? (vh1S4AngelAimImg ?? vh1S4AngelFlyImg) : (vh1S4AngelFlyImg ?? vh1S4AngelAimImg);
+                        if (aImg != null)
+                        {
+                            double aSz = isAiming ? 60.0 : 54.0;
+                            g.drawSkill(aImg, ax, ay, aSz, aSz, 1, 0, 0, aAlpha, .5, .5, mirror);
+                        }
+                    }
+                }
+
+                // 3. Ve 3 loat ten than quang bay tu 9 Thien Than -> TAT CA muc tieu tren man hinh + hieu ung no trung don!
+                for (int v = 0; v < 3; v++)
+                {
+                    long dtV = elapsed - fireMs[v];
+                    if (dtV < 0L || dtV > ARROW_FLIGHT + 360L) continue;
+
+                    int shotCount = (enemyCount > 9) ? enemyCount : 9;
+                    if (dtV <= ARROW_FLIGHT)
+                    {
+                        double fp = (double)dtV / (double)ARROW_FLIGHT;
+                        double ease = fp * (0.45 + 0.55 * fp);
+                        for (int s = 0; s < shotCount; s++)
+                        {
+                            int ai = s % 9;
+                            double sx = angelX[ai] + (angelMirror[ai] ? -14.0 : 14.0);
+                            double sy = angelY[ai] - 4.0;
+                            double txS, tyS;
+                            if (enemyCount > 0)
+                            {
+                                int ei = (s + v * 3) % enemyCount;
+                                txS = eXs[ei];
+                                tyS = eYs[ei];
+                            }
+                            else
+                            {
+                                double fanAng = -0.35 + (s / 8.0) * 0.70;
+                                txS = cx + charDir * (220.0 + (s % 3) * 55.0) * System.Math.Cos(fanAng);
+                                tyS = cy - 24.0 + 110.0 * System.Math.Sin(fanAng);
+                            }
+
+                            // Lo sang o dau cung luc vua ban
+                            if (vh1S4OrbImg != null && dtV < 120L && s < 9)
+                            {
+                                double mp = 1.0 - (double)dtV / 120.0;
+                                g.drawSkill(vh1S4OrbImg, sx, sy, 32.0 * mp + 10.0, 32.0 * mp + 10.0, 1, 0, s * 45, mp * 0.85);
+                            }
+
+                            if (vh1S4ArrowImg != null)
+                            {
+                                double dx = txS - sx;
+                                double dy = tyS - sy;
+                                double px = sx + dx * ease;
+                                double py = sy + dy * ease;
+                                // Tan anh duoi mui ten
+                                if (ease > 0.14)
+                                {
+                                    double p2 = ease - 0.14;
+                                    g.drawSkill(vh1S4ArrowImg, sx + dx * p2, sy + dy * p2, 54, 24, dx, dy, 0, 0.35);
+                                }
+                                g.drawSkill(vh1S4ArrowImg, px, py, 66, 28, dx, dy, 0, 1.0);
+                            }
+                        }
+                    }
+
+                    // Hieu ung trung don no tung tren TAT CA muc tieu khi ten cham dich
+                    if (dtV >= ARROW_FLIGHT - 20L)
+                    {
+                        TriggerShockOnce(c, sk, 40 + v, (v == 2) ? 10 : 6);
+                        double hp = System.Math.Min(1.0, (double)(dtV - (ARROW_FLIGHT - 20L)) / 360.0);
+                        if (vh1S4HitImg != null && hp < 1.0)
+                        {
+                            int hitTargets = (enemyCount > 0) ? enemyCount : 9;
+                            double hAlpha = 1.0 - hp * hp;
+                            double hSz = 44.0 + hp * 72.0;
+                            for (int hIdx = 0; hIdx < hitTargets; hIdx++)
+                            {
+                                double hx, hy;
+                                if (enemyCount > 0)
+                                {
+                                    hx = eXs[hIdx];
+                                    hy = eYs[hIdx];
+                                }
+                                else
+                                {
+                                    double fanAng = -0.35 + (hIdx / 8.0) * 0.70;
+                                    hx = cx + charDir * (220.0 + (hIdx % 3) * 55.0) * System.Math.Cos(fanAng);
+                                    hy = cy - 24.0 + 110.0 * System.Math.Sin(fanAng);
+                                }
+                                g.drawSkill(vh1S4HitImg, hx, hy, hSz, hSz, 1, 0, v * 45 + hIdx * 23, hAlpha);
+                            }
+                        }
+                    }
+                }
+
+                if (elapsed < 5200L)
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, "CỬU BẢO THẦN VỰC — CỬU THIÊN THẦN TIỄN!", towerX, towerCenterY - th / 2 - 12, mFont.CENTER);
+                }
+                return;
+            }
+
             if (vhId == 1)
             {
                 long totalDur = 12000L; // Khien Ho The 12 giay khop server
