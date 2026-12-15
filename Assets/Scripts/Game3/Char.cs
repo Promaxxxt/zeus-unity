@@ -5429,6 +5429,11 @@ namespace Game3
             {
                 return;
             }
+            if (ZeusVoHonVfx.IsCharHiddenBySkill(this.charID))
+            {
+                ZeusVoHonVfx.PaintCharVoHon(g, this);
+                return;
+            }
             ZeusThanKhiVfx.PaintCharAura(g, this);
             if (isMafuba)
             {

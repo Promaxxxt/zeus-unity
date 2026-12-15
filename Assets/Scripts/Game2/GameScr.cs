@@ -2378,6 +2378,16 @@ namespace Game2
             {
                 return;
             }
+            int vfxCamX, vfxCamY;
+            if (Char.myCharz() != null && ZeusVoHonVfx.TryGetCameraOverride(Char.myCharz().charID, out vfxCamX, out vfxCamY))
+            {
+                cmtoX = vfxCamX - gW2;
+                cmtoY = vfxCamY - gH23;
+                if (cmtoX < 24) cmtoX = 24;
+                if (cmtoX > cmxLim) cmtoX = cmxLim;
+                if (cmtoY < 0) cmtoY = 0;
+                if (cmtoY > cmyLim) cmtoY = cmyLim;
+            }
             if (cmx != cmtoX || cmy != cmtoY)
             {
                 cmvx = cmtoX - cmx << 2;

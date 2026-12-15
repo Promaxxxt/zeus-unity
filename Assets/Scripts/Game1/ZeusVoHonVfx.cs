@@ -49,6 +49,14 @@ namespace Game1
             public int apeHitX, apeHitY;
             public int[] boundTypes, boundIds;
             public int boundCount;
+            // Vo Tinh Kiem Skill 4 (Vo Anh Than Long Tram - 15 dashes + camera follow)
+            public bool shActive;
+            public int shCamX, shCamY;
+            public int shLastDashIdx;
+            public double shRetX, shRetY;
+            public int[] shP0X, shP0Y, shP1X, shP1Y, shTX, shTY;
+            public double[] shAng;
+            public long[] shDashMs;
             public long startMs;
         }
 
@@ -104,6 +112,19 @@ namespace Game1
         private static Image vh4S4BindImg = null;
         private static Image vh4S4HitImg = null;
         private static bool vh4S4ArtLoaded = false;
+        private static readonly Image[] vh2S4MorphFrames = new Image[4];
+        private static readonly Image[] vh2S4DashFrames = new Image[4];
+        private static readonly Image[] vh2S4SheatheFrames = new Image[4];
+        private static Image vh2S4SlashImg = null;
+        private static Image vh2S4KengImg = null;
+        private static Image vh2S4HitImg = null;
+        private static bool vh2S4ArtLoaded = false;
+        // 15 goc luot chem da dang (ngang, cheo xuong, cheo len, bo doc, cheo nguoc...)
+        private static readonly double[] VH2_S4_ANGLES = {
+            0.0, 2.65, -0.58, 3.14159, 0.72,
+            -2.42, 1.52, -0.95, 2.25, 0.28,
+            -2.85, 1.18, -1.48, 2.02, -0.35
+        };
         private static Image vh5T1TigerImg = null;
         private static Image vh5T2TigerImg = null;
         private static Image vh5T3KingImg = null;
@@ -274,6 +295,43 @@ namespace Game1
             }
             vh4S4BindImg = GameCanvas.loadImage("/VoHon/vh4_s4_bind.png");
             vh4S4HitImg  = GameCanvas.loadImage("/VoHon/vh4_s4_hit.png");
+        }
+
+        private static void EnsureVh2S4ArtLoaded()
+        {
+            if (vh2S4ArtLoaded) return;
+            vh2S4ArtLoaded = true;
+            for (int i = 0; i < 4; i++)
+            {
+                vh2S4MorphFrames[i]   = GameCanvas.loadImage("/VoHon/vh2_s4_morph_f" + i + ".png");
+                vh2S4DashFrames[i]    = GameCanvas.loadImage("/VoHon/vh2_s4_dash_f" + i + ".png");
+                vh2S4SheatheFrames[i] = GameCanvas.loadImage("/VoHon/vh2_s4_sheathe_f" + i + ".png");
+            }
+            vh2S4SlashImg = GameCanvas.loadImage("/VoHon/vh2_s4_slash.png");
+            vh2S4KengImg  = GameCanvas.loadImage("/VoHon/vh2_s4_keng.png");
+            vh2S4HitImg   = GameCanvas.loadImage("/VoHon/vh2_s4_hit.png");
+        }
+
+        public static bool IsCharHiddenBySkill(int charId)
+        {
+            VoHonSkillAnim sk;
+            if (!activeSkills.TryGetValue((long)charId * 5 + 4, out sk)) return false;
+            if (sk.voHonId != 2 || sk.evoTier != 4) return false;
+            long el = mSystem.currentTimeMillis() - sk.startMs;
+            return el >= 0L && el < 5150L;
+        }
+
+        public static bool TryGetCameraOverride(int charId, out int camX, out int camY)
+        {
+            camX = 0; camY = 0;
+            VoHonSkillAnim sk;
+            if (!activeSkills.TryGetValue((long)charId * 5 + 4, out sk)) return false;
+            if (sk.voHonId != 2 || sk.evoTier != 4 || !sk.shActive) return false;
+            long el = mSystem.currentTimeMillis() - sk.startMs;
+            if (el < 0L || el >= 5150L) return false;
+            camX = sk.shCamX;
+            camY = sk.shCamY;
+            return true;
         }
 
         private static void EnsureVh5ArtLoaded()
@@ -1261,6 +1319,229 @@ namespace Game1
             // =========================================================================
             if (vhId == 2)
             {
+                if (sk.evoTier == 4)
+                {
+                    // BAC 4: VO TINH KIEM — VO ANH THAN LONG TRAM (HOA THAN BONG ANH + 15 LAN LUOT + TRA KIEM + CAMERA LIA THEO)
+                    const long MORPH_MS = 550L;
+                    const long DASH_STEP_MS = 220L;
+                    const int DASH_COUNT = 15;
+                    const long DASH_END_MS = MORPH_MS + DASH_COUNT * DASH_STEP_MS; // 3850ms
+                    const long RETURN_END_MS = DASH_END_MS + 300L;                  // 4150ms
+                    const long TOTAL_DUR_MS = 5150L;                                // 4150..5150ms tra kiem + bien tro lai
+
+                    if (elapsed > TOTAL_DUR_MS) { sk.shActive = false; activeSkills.Remove(castKey); return; }
+
+                    EnsureVh2S4ArtLoaded();
+
+                    if (!sk.shActive)
+                    {
+                        sk.shActive = true;
+                        sk.shCamX = sk.startX;
+                        sk.shCamY = sk.startY;
+                        sk.shLastDashIdx = -1;
+                        sk.shRetX = sk.startX;
+                        sk.shRetY = sk.startY;
+                        sk.shP0X = new int[DASH_COUNT];
+                        sk.shP0Y = new int[DASH_COUNT];
+                        sk.shP1X = new int[DASH_COUNT];
+                        sk.shP1Y = new int[DASH_COUNT];
+                        sk.shTX = new int[DASH_COUNT];
+                        sk.shTY = new int[DASH_COUNT];
+                        sk.shAng = new double[DASH_COUNT];
+                        sk.shDashMs = new long[DASH_COUNT];
+                        for (int i = 0; i < DASH_COUNT; i++) sk.shDashMs[i] = -9999L;
+                    }
+
+                    const double SH_SZ = 118.0;
+                    const double SH_Y_OFF = 52.0;
+
+                    // 1) Giai doan 0: Hoa than bong anh cam kiem (0..550ms)
+                    if (elapsed < MORPH_MS)
+                    {
+                        sk.shCamX = sk.startX;
+                        sk.shCamY = sk.startY;
+                        int mf = (int)(elapsed * 4L / MORPH_MS);
+                        if (mf > 3) mf = 3;
+                        if (mf >= 2) TriggerShockOnce(c, sk, 2401, 5);
+                        Image mImg = vh2S4MorphFrames[mf];
+                        if (mImg != null)
+                        {
+                            g.drawSkill(mImg, sk.startX, sk.startY - SH_Y_OFF, SH_SZ, SH_SZ, 1, 0, 0, 1.0, .5, .5, c.cdir < 0);
+                        }
+                        return;
+                    }
+
+                    // 2) Giai doan 1: 15 lan luot bong anh ngang/doc/cheo lien hoan (550..3850ms)
+                    if (elapsed < DASH_END_MS)
+                    {
+                        long dEl = elapsed - MORPH_MS;
+                        int dIdx = (int)(dEl / DASH_STEP_MS);
+                        if (dIdx >= DASH_COUNT) dIdx = DASH_COUNT - 1;
+                        double localT = (dEl - dIdx * DASH_STEP_MS) / (double)DASH_STEP_MS;
+                        if (localT < 0.0) localT = 0.0;
+                        if (localT > 1.0) localT = 1.0;
+
+                        // Khoi tao muc tieu & goc chem cho cu luot dIdx
+                        if (dIdx != sk.shLastDashIdx)
+                        {
+                            sk.shLastDashIdx = dIdx;
+                            int[] exs = new int[24];
+                            int[] eys = new int[24];
+                            int eCnt = CollectNearestEnemies(c, 24, 620, exs, eys);
+                            int tx = sk.startX + (c.cdir >= 0 ? 140 : -140);
+                            int ty = sk.startY - 24;
+                            if (eCnt > 0)
+                            {
+                                int pick = dIdx % eCnt;
+                                tx = exs[pick];
+                                ty = eys[pick];
+                            }
+                            else if (sk.tx >= 0 && sk.ty >= 0)
+                            {
+                                tx = sk.tx;
+                                ty = sk.ty - 20;
+                            }
+
+                            double ang = VH2_S4_ANGLES[dIdx % VH2_S4_ANGLES.Length];
+                            double ca = System.Math.Cos(ang);
+                            double sa = System.Math.Sin(ang);
+                            double span = 148.0;
+                            sk.shTX[dIdx] = tx;
+                            sk.shTY[dIdx] = ty;
+                            sk.shP0X[dIdx] = tx - (int)(ca * span);
+                            sk.shP0Y[dIdx] = ty - (int)(sa * span);
+                            sk.shP1X[dIdx] = tx + (int)(ca * span);
+                            sk.shP1Y[dIdx] = ty + (int)(sa * span);
+                            sk.shAng[dIdx] = ang;
+                            sk.shDashMs[dIdx] = now;
+                            sk.shRetX = sk.shP1X[dIdx];
+                            sk.shRetY = sk.shP1Y[dIdx];
+                            TriggerShockOnce(c, sk, 2410 + dIdx, (dIdx == DASH_COUNT - 1) ? 7 : 4);
+                        }
+
+                        // Ve vet chem rong & X-slash ton du cua cac cu luot gan nhat (luu lai 460ms)
+                        for (int k = 0; k <= dIdx; k++)
+                        {
+                            long age = now - sk.shDashMs[k];
+                            if (age < 0L || age > 460L) continue;
+                            double fade = 1.0 - (age / 460.0);
+                            double vx = sk.shP1X[k] - sk.shP0X[k];
+                            double vy = sk.shP1Y[k] - sk.shP0Y[k];
+                            double midX = (sk.shP0X[k] + sk.shP1X[k]) * 0.5;
+                            double midY = (sk.shP0Y[k] + sk.shP1Y[k]) * 0.5;
+                            if (vh2S4SlashImg != null)
+                            {
+                                g.drawSkill(vh2S4SlashImg, midX, midY, 290.0, 118.0, vx, vy, 0, fade * 0.92);
+                            }
+                            if (vh2S4HitImg != null && age >= 55L && age <= 340L)
+                            {
+                                double hp = (age - 55L) / 285.0;
+                                double hSz = 78.0 + hp * 48.0;
+                                g.drawSkill(vh2S4HitImg, sk.shTX[k], sk.shTY[k], hSz, hSz, 1, 0, (k * 37) % 360, (1.0 - hp) * 0.95);
+                            }
+                        }
+
+                        // Vi tri bong anh hien tai (ease-out sieu toc) + cap nhat camera lia theo!
+                        double ease = 1.0 - (1.0 - localT) * (1.0 - localT);
+                        double curX = sk.shP0X[dIdx] + (sk.shP1X[dIdx] - sk.shP0X[dIdx]) * ease;
+                        double curY = sk.shP0Y[dIdx] + (sk.shP1Y[dIdx] - sk.shP0Y[dIdx]) * ease;
+                        sk.shCamX = (int)curX;
+                        sk.shCamY = (int)(curY + 24.0);
+                        sk.shRetX = curX;
+                        sk.shRetY = curY;
+
+                        double dvx = sk.shP1X[dIdx] - sk.shP0X[dIdx];
+                        double dvy = sk.shP1Y[dIdx] - sk.shP0Y[dIdx];
+                        bool mirror = (dvx < 0.0);
+
+                        // Chon pose bong anh khop huong luot (ngang / cheo xuong / cheo len)
+                        int poseIdx;
+                        if (dvy > 55.0) poseIdx = 2;       // bo cheo xuong / doc xuong
+                        else if (dvy < -55.0) poseIdx = 3; // vut cheo len / doc len
+                        else poseIdx = (localT < 0.45) ? 0 : 1; // luot ngang + chem ngang
+
+                        Image dashImg = vh2S4DashFrames[poseIdx];
+                        if (dashImg != null)
+                        {
+                            // 3 tan anh mo dan phia sau bong anh
+                            for (int tr = 3; tr >= 1; tr--)
+                            {
+                                double trT = ease - tr * 0.14;
+                                if (trT < 0.0) continue;
+                                double ax = sk.shP0X[dIdx] + dvx * trT;
+                                double ay = sk.shP0Y[dIdx] + dvy * trT;
+                                g.drawSkill(dashImg, ax, ay, SH_SZ, SH_SZ, 1, 0, 0, 0.42 - tr * 0.10, .5, .5, mirror);
+                            }
+                            g.drawSkill(dashImg, curX, curY, SH_SZ, SH_SZ, 1, 0, 0, 1.0, .5, .5, mirror);
+                        }
+                        return;
+                    }
+
+                    // 3) Giai doan 2: Bong anh lao nguoc ve vi tri cu (3850..4150ms)
+                    if (elapsed < RETURN_END_MS)
+                    {
+                        double rt = (elapsed - DASH_END_MS) / (double)(RETURN_END_MS - DASH_END_MS);
+                        double rease = 1.0 - (1.0 - rt) * (1.0 - rt);
+                        double rx = sk.shRetX + (sk.startX - sk.shRetX) * rease;
+                        double ry = sk.shRetY + ((sk.startY - SH_Y_OFF) - sk.shRetY) * rease;
+                        sk.shCamX = (int)rx;
+                        sk.shCamY = (int)(ry + SH_Y_OFF);
+
+                        double rvx = sk.startX - sk.shRetX;
+                        double rvy = (sk.startY - SH_Y_OFF) - sk.shRetY;
+                        bool rmirror = (rvx < 0.0);
+
+                        if (vh2S4SlashImg != null)
+                        {
+                            g.drawSkill(vh2S4SlashImg, rx, ry, 230.0, 92.0, rvx, rvy, 0, (1.0 - rt * 0.5) * 0.85);
+                        }
+                        Image retImg = vh2S4DashFrames[0];
+                        if (retImg != null)
+                        {
+                            for (int tr = 2; tr >= 1; tr--)
+                            {
+                                double trT = rease - tr * 0.15;
+                                if (trT < 0.0) continue;
+                                double ax = sk.shRetX + rvx * trT;
+                                double ay = sk.shRetY + rvy * trT;
+                                g.drawSkill(retImg, ax, ay, SH_SZ, SH_SZ, 1, 0, 0, 0.36 - tr * 0.10, .5, .5, rmirror);
+                            }
+                            g.drawSkill(retImg, rx, ry, SH_SZ, SH_SZ, 1, 0, 0, 1.0, .5, .5, rmirror);
+                        }
+                        return;
+                    }
+
+                    // 4) Giai doan 3: Tra kiem vao vo ngau det + KENG loe sang -> bien tro lai nhan vat (4150..5150ms)
+                    sk.shCamX = sk.startX;
+                    sk.shCamY = sk.startY;
+                    long sEl = elapsed - RETURN_END_MS; // 0..1000ms
+                    int shFrame;
+                    if (sEl < 250L) shFrame = 0;
+                    else if (sEl < 500L) shFrame = 1;
+                    else if (sEl < 770L) shFrame = 2; // KENG!
+                    else shFrame = 3;                 // tan bien thanh suong rong -> nhan vat hien lai
+
+                    double shAlpha = (sEl > 770L) ? System.Math.Max(0.0, 1.0 - (sEl - 770L) / 230.0) : 1.0;
+                    Image shImg = vh2S4SheatheFrames[shFrame];
+                    if (shImg != null && shAlpha > 0.02)
+                    {
+                        g.drawSkill(shImg, sk.startX, sk.startY - SH_Y_OFF, SH_SZ, SH_SZ, 1, 0, 0, shAlpha, .5, .5, c.cdir < 0);
+                    }
+
+                    // Hieu ung loe sang KENG tai chuoi kiem (500..840ms)
+                    if (sEl >= 500L && sEl <= 840L && vh2S4KengImg != null)
+                    {
+                        TriggerShockOnce(c, sk, 2499, 6);
+                        double kp = (sEl - 500L) / 340.0;
+                        double kSz = 56.0 + System.Math.Sin(kp * 3.14159) * 118.0;
+                        double kAlpha = 1.0 - kp * kp;
+                        int hiltX = sk.startX + (c.cdir >= 0 ? 12 : -12);
+                        int hiltY = sk.startY - 38;
+                        g.drawSkill(vh2S4KengImg, hiltX, hiltY, kSz, kSz, 1, 0, kp * 45.0, kAlpha);
+                    }
+                    return;
+                }
+
                 EnsureVh2ArtLoaded();
                 int faceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
                 int faceTrans = (faceDir < 0) ? 2 : 0;
