@@ -132,7 +132,7 @@ namespace Game1
             GameObject gameObject = new GameObject();
 			gameObject.name = "Audio Player 1";
 			gameObject.transform.position = Vector3.zero;
-			gameObject.AddComponent<AudioListener>();
+			if (UnityEngine.Object.FindObjectOfType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
 			SoundBGLoop = gameObject.AddComponent<AudioSource>();
             MonoBehaviour.DontDestroyOnLoad(gameObject);
         }
@@ -208,6 +208,7 @@ namespace Game1
 
 		public static void play(int id, float volume)
 		{
+			if (TabManagement.tab != TabType.Tab1) return;
 			if (!isNotPlay && GameCanvas.isPlaySound)
 			{
 				start(volume, id);
@@ -216,6 +217,7 @@ namespace Game1
 
 		public static void playSoundRun(int id, float volume)
 		{
+			if (TabManagement.tab != TabType.Tab1) return;
 			if (GameCanvas.isPlaySound && !(SoundRun == null))
 			{
 				SoundRun.GetComponent<AudioSource>().loop = true;
@@ -227,7 +229,7 @@ namespace Game1
 
 		public static void sTopSoundRun()
 		{
-			SoundRun.GetComponent<AudioSource>().Stop();
+			if (SoundRun != null) SoundRun.GetComponent<AudioSource>().Stop();
 		}
 
 		public static bool isPlayingSound()
@@ -241,6 +243,7 @@ namespace Game1
 
 		public static void playSoundNatural(int id, float volume, bool isLoop)
 		{
+			if (TabManagement.tab != TabType.Tab1) return;
 			if (GameCanvas.isPlaySound && !(SoundBGLoop == null))
 			{
 				SoundWater.GetComponent<AudioSource>().loop = isLoop;
@@ -252,7 +255,7 @@ namespace Game1
 
 		public static void stopSoundNatural(int id)
 		{
-			SoundWater.GetComponent<AudioSource>().Stop();
+			if (SoundWater != null) SoundWater.GetComponent<AudioSource>().Stop();
 		}
 
 		public static bool isPlayingSoundatural(int id)
@@ -266,6 +269,7 @@ namespace Game1
 
 		public static void playMus(int type, float vl, bool loop)
 		{
+			if (TabManagement.tab != TabType.Tab1) return;
 			if (!isNotPlay)
 			{
 				UnityEngine.AudioListener.volume = 1f; if (vl < 0.45f) vl = 0.45f;
@@ -275,6 +279,7 @@ namespace Game1
 
 		public static void playSoundBGLoop(int id, float volume)
 		{
+			if (TabManagement.tab != TabType.Tab1) return;
 			if (GameCanvas.isPlaySound)
 			{
 				if (id == SoundMn.AIR_SHIP)
@@ -293,7 +298,23 @@ namespace Game1
 
 		public static void sTopSoundBG(int id)
 		{
-			SoundBGLoop.GetComponent<AudioSource>().Stop();
+			if (SoundBGLoop != null) SoundBGLoop.GetComponent<AudioSource>().Stop();
+		}
+
+		public static void stopTabAudio()
+		{
+			GameObject go = GameObject.Find("Audio Player 1");
+			if (go != null)
+			{
+				AudioSource[] srcs = go.GetComponents<AudioSource>();
+				for (int i = 0; i < srcs.Length; i++)
+				{
+					if (srcs[i] != null) srcs[i].Stop();
+				}
+			}
+			sTopSoundBG(0);
+			sTopSoundRun();
+			stopSoundNatural(0);
 		}
 
 		public static bool isPlayingSoundBG(int id)

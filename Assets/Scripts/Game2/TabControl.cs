@@ -232,6 +232,7 @@ namespace Game2
 
         private static void TransferTabIndex(sbyte index)
         {
+            Sound.stopTabAudio();
             tabIndex = (sbyte)(index + 1);
             SceneManager.LoadScene(SceneNames[index + 1]);
             TabManagement.tab = (global::TabType)tabTypes[index + 1];

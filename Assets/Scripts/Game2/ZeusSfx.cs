@@ -34,6 +34,7 @@ namespace Game2
 
         private static void Play(string name, float volume, float pitch)
         {
+            if (TabManagement.tab != TabType.Tab2) return;
             try
             {
                 if (UnityEngine.AudioListener.volume <= 0.01f) return;

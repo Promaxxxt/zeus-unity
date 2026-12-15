@@ -1777,6 +1777,10 @@ namespace Game3
                 Service.gI().petInfo();
                 Service.gI().petInfo2();
             }
+            if (TabManagement.tab != TabType.Tab3)
+            {
+                return;
+            }
             if (me && statusMe == 10 && cf == 8 && ty > 20 && GameCanvas.gameTick % 20 == 0)
             {
                 SoundMn.gI().charFly();
@@ -3205,6 +3209,10 @@ namespace Game3
                 {
                     saveLoadPreviousSkill();
                 }
+            }
+            if (TabManagement.tab != TabType.Tab3)
+            {
+                indexSkill++;
             }
             if (me)
             {
@@ -6317,6 +6325,11 @@ namespace Game3
         {
             ty = 0;
             SkillInfoPaint[] array = skillInfoPaint();
+            if (array == null || indexSkill < 0 || indexSkill >= array.Length)
+            {
+                paintCharWithoutSkill(g);
+                return;
+            }
             cf = array[indexSkill].status;
             paintCharWithoutSkill(g);
             if (ZeusPlanetSkillVfx.ShouldHideOldSkillBodyEff(this)) return;

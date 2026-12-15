@@ -5095,6 +5095,28 @@ namespace Game3
         public override void update()
         {
             IconChucNang.gI().UpdateChucNang(); ZeusVoiceHud.Update();
+            if (TabManagement.tab != TabType.Tab3)
+            {
+                long nowSkillMs = mSystem.currentTimeMillis();
+                if (Char.myCharz().myskill != null && Char.myCharz().myskill.paintCanNotUseSkill && nowSkillMs - Char.myCharz().myskill.lastTimeUseThisSkill >= Char.myCharz().myskill.coolDown)
+                    Char.myCharz().myskill.paintCanNotUseSkill = false;
+                if (onScreenSkill != null)
+                {
+                    for (int skIdx = 0; skIdx < onScreenSkill.Length; skIdx++)
+                    {
+                        if (onScreenSkill[skIdx] != null && onScreenSkill[skIdx].paintCanNotUseSkill && nowSkillMs - onScreenSkill[skIdx].lastTimeUseThisSkill >= onScreenSkill[skIdx].coolDown)
+                            onScreenSkill[skIdx].paintCanNotUseSkill = false;
+                    }
+                }
+                if (keySkill != null)
+                {
+                    for (int skIdx = 0; skIdx < keySkill.Length; skIdx++)
+                    {
+                        if (keySkill[skIdx] != null && keySkill[skIdx].paintCanNotUseSkill && nowSkillMs - keySkill[skIdx].lastTimeUseThisSkill >= keySkill[skIdx].coolDown)
+                            keySkill[skIdx].paintCanNotUseSkill = false;
+                    }
+                }
+            }
             VuDang.update();
             if (UpdateSkill && GameCanvas.gameTick % 20 == 0)
             {
