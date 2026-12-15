@@ -1063,6 +1063,44 @@ namespace Game1
 			return new Rect(num, num2, (int)num3, (int)num4);
 		}
 
+		// World space, screen Y points down. The pivot is a fraction of the original art.
+		public void drawSkill(Image img, double x, double y, double w, double h,
+			double vx, double vy, double artDegrees = 0, double alpha = 1,
+			double pivotX = .5, double pivotY = .5, bool mirror = false)
+		{
+			if (img == null || img.texture == null || alpha <= 0 || w <= 0 || h <= 0) return;
+			float px = (float)(x * zoomLevel + translateX);
+			float py = (float)(y * zoomLevel + translateY);
+			float width = (float)(w * zoomLevel), height = (float)(h * zoomLevel);
+			int left = clipX + (isTranslate ? clipTX : 0), top = clipY + (isTranslate ? clipTY : 0);
+			bool group = isClip;
+			if (group)
+			{
+				px -= left;
+				py -= top;
+				float extent = width + height;
+				if (px < -extent || px > clipW + extent || py < -extent || py > clipH + extent) return;
+				GUI.BeginGroup(new Rect(left, top, clipW, clipH));
+			}
+			var saved = GUI.matrix;
+			var tint = GUI.color;
+			try
+			{
+				float angle = (float)(System.Math.Atan2(vy, vx) * 180.0 / System.Math.PI - artDegrees);
+				GUIUtility.RotateAroundPivot(angle, new Vector2(px, py));
+				GUI.color = new Color(1f, 1f, 1f, (float)alpha);
+				Rect dest = new Rect(px - (float)pivotX * width, py - (float)pivotY * height, width, height);
+				if (mirror) GUI.DrawTextureWithTexCoords(dest, img.texture, new Rect(1f, 0f, -1f, 1f));
+				else GUI.DrawTexture(dest, img.texture);
+			}
+			finally
+			{
+				GUI.matrix = saved;
+				GUI.color = tint;
+				if (group) GUI.EndGroup();
+			}
+		}
+
 		public void drawImageScale(Image image, int x, int y, int w, int h, int tranform)
 		{
 			if (image == null || image.texture == null)

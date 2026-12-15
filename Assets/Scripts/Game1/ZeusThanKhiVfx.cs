@@ -17,6 +17,7 @@ namespace Game1
             public int ringSlot;
             public int ringTier;
             public int shockPhase;
+            public bool isArtifactCast;
         }
 
         private static readonly List<ActiveVfx> effects = new List<ActiveVfx>();
@@ -180,11 +181,29 @@ namespace Game1
             SpawnSkillVfx(ownerId, tkId, tx, ty, 10, 6);
         }
 
-        private static void DrawTkCentered(mGraphics g, Image img, int cx, int cy, int w, int h, int trans)
+        // Native axes of the six colour variants in HonKyVfx/fx_*.png, in screen degrees.
+        private static int ArtAngle(int id)
         {
-            if (img == null) return;
-            int drawX = (trans != 0) ? (cx + w / 2) : (cx - w / 2);
-            g.drawImageScale(img, drawX, cy - h / 2, w, h, trans);
+            switch (id)
+            {
+                case 2103: return 125; // crystal
+                case 2104: return 90;  // lightning
+                case 2105: return 135; // lance
+                case 2106: return 135; // outer edge of crescent
+                case 2107: return 90;  // descending sword
+                default: return 0;
+            }
+        }
+
+        private static void PaintArc(mGraphics g, ActiveVfx e, Image img, double t, double amplitude, int size, int lift, double alpha)
+        {
+            int dx = e.tx - e.sx, dy = e.ty - e.sy;
+            if (dx == 0 && dy == 0) return;
+            double phase = t * System.Math.PI;
+            double x = e.sx + dx * t;
+            double y = e.sy - lift + dy * t + amplitude * System.Math.Sin(phase);
+            double vy = dy + amplitude * System.Math.PI * System.Math.Cos(phase);
+            g.drawSkill(img, x, y, size, size, dx, vy, ArtAngle(e.tkId), alpha);
         }
 
         private static void TriggerTkShock(ActiveVfx e, int phase, int strength)
@@ -266,7 +285,7 @@ namespace Game1
             {
                 csx = caster.cx;
                 csy = caster.cy;
-                if (System.Math.Abs(tx - csx) < 6 && System.Math.Abs(ty - csy) < 6)
+                if (ringSlot != 11 && System.Math.Abs(tx - csx) < 6 && System.Math.Abs(ty - csy) < 6)
                 {
                     int bestD = 420;
                     bool found = false;
@@ -304,7 +323,7 @@ namespace Game1
             }
             SpawnSkillTitle(ownerId, tkId, rSlot, csx, csy);
             ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId, rSlot, rTier, csx, csy);
-            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, sx = csx, sy = csy, ringSlot = rSlot, ringTier = rTier, startMs = now + 380L, durationMs = dur });
+            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, sx = csx, sy = csy, isArtifactCast = ringSlot == 11, ringSlot = rSlot, ringTier = rTier, startMs = now + 380L, durationMs = dur });
             castStartMs[ownerId] = now;
             if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3500L);
             Char meHk = Char.myCharz();
@@ -432,7 +451,19 @@ namespace Game1
             {
                 ActiveVfx e = effects[i];
                 long dt = now - e.startMs;
-                if (dt < 0L) continue;
+                if (dt < 0L)
+                {
+                    // Slot 11 has its own cast. Use the existing ring wind-up, then the original impact.
+                    if (e.isArtifactCast && dt >= -380L)
+                    {
+                        Image bolt = GetHonKyTex("fx_" + e.tkId + "_t" + e.ringTier);
+                        double t = (dt + 380) / 380.0;
+                        double arc = -System.Math.Min(48, System.Math.Abs(e.tx - e.sx) * .18);
+                        if (t > .12) PaintArc(g, e, bolt, t - .12, arc, 64, 26, .28);
+                        PaintArc(g, e, bolt, t, arc, 86, 26, 1);
+                    }
+                    continue;
+                }
                 if (dt >= e.durationMs) { effects.RemoveAt(i); continue; }
                 int f = (int)(dt * 8L / e.durationMs);
                 if (f < 0) f = 0;
@@ -477,7 +508,7 @@ namespace Game1
                                 if (proj != null)
                                 {
                                     int psz = 112;
-                                    DrawTkCentered(g, proj, px, py, psz, psz, (e.tx < csx) ? 2 : 0);
+                                    PaintArc(g, e, proj, tp, -42, psz, 26, 1);
                                 }
                             }
                             else if (spImg != null)
@@ -542,19 +573,17 @@ namespace Game1
                         if (wp < 0.0 || wp > 1.0) continue;
                         double ease = 1.0 - (1.0 - wp) * (1.0 - wp);
                         int arcSign = (w == 0) ? -1 : ((w == 1) ? 0 : 1);
-                        int arc = (int)(System.Math.Sin(ease * 3.14159) * 52.0 * arcSign);
-                        int wx = csx + (int)((e.tx - csx) * ease);
-                        int wy = (csy - 28) + (int)(((e.ty - 28) - (csy - 28)) * ease) + arc;
                         Image waveImg = (fxImg != null) ? fxImg : hkImg;
                         if (waveImg != null)
                         {
                             int wsz = (w == 1) ? 124 : 96;
-                            DrawTkCentered(g, waveImg, wx, wy, wsz, wsz, (e.tx < csx) ? 2 : 0);
+                            PaintArc(g, e, waveImg, ease, 52 * arcSign, wsz, 28, 1);
                         }
                         if (spImg != null)
                         {
-                            int tx2 = csx + (int)((e.tx - csx) * System.Math.Max(0.0, ease - 0.10));
-                            int ty2 = (csy - 28) + (int)(((e.ty - 28) - (csy - 28)) * System.Math.Max(0.0, ease - 0.10)) + arc;
+                            double trail = System.Math.Max(0.0, ease - .10);
+                            int tx2 = csx + (int)((e.tx - csx) * trail);
+                            int ty2 = csy - 28 + (int)((e.ty - csy) * trail + 52 * arcSign * System.Math.Sin(trail * System.Math.PI));
                             g.drawImageScale(spImg, tx2 - 11, ty2 - 11, 22, 22, 0);
                         }
                     }
@@ -640,7 +669,7 @@ namespace Game1
                                 int sx = e.tx + (int)(System.Math.Cos(ang) * radX) + vib;
                                 int sy = e.ty - 62 + (int)(System.Math.Sin(ang) * radY) - (int)(shatter * 26.0);
                                 int ssz = (int)(((k % 2 == 0) ? 54 : 38) * (1.0 - shatter * 0.65));
-                                if (ssz > 8) g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                                if (ssz > 8) g.drawSkill(fxImg, sx, sy, ssz, ssz, sx - e.tx, sy - e.ty + 62, ArtAngle(e.tkId));
                             }
                         }
                         TriggerTkShock(e, 3, (rSlot == 10) ? 10 : 7);
@@ -725,12 +754,14 @@ namespace Game1
                                 double sp = prog * 1.95 - (k * 0.042);
                                 if (sp < 0.0 || sp > 0.75) continue;
                                 double fly = System.Math.Min(1.0, sp / 0.36);
-                                int txK = e.tx + (((k * 73) % (spread * 2)) - spread);
+                                int txK = k == 0 ? e.tx : e.tx + ((k * 73) % (spread * 2)) - spread;
                                 int tyK = e.ty - 6 + ((k % 3) * 8 - 8);
-                                int sx = txK + (int)((1.0 - fly) * 210.0);
-                                int sy = tyK - (int)((1.0 - fly) * 210.0);
+                                double drift = (e.tx >= csx ? 1 : -1) * (110 + (k * 31) % 120);
+                                double sx = txK - drift * (1 - fly);
+                                double sy = tyK - 235 * (1 - fly * fly);
                                 int ssz = (k % 3 == 0) ? 118 : 88;
-                                g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                                g.drawSkill(fxImg, sx, sy, ssz, ssz, drift, 470 * fly, ArtAngle(e.tkId),
+                                    System.Math.Min(1, (.75 - sp) / .26), .14, .86);
                             }
                         }
                         TriggerTkShock(e, 5, (rSlot == 10) ? 13 : 9);
@@ -769,7 +800,10 @@ namespace Game1
                                 int sx = e.tx + (int)(System.Math.Cos(ang) * dist);
                                 int sy = e.ty - 38 + (int)(System.Math.Sin(ang) * (dist * 0.48));
                                 int ssz = (int)((isGodGold10 ? 148 : 112) * (0.7 + sp * 0.7));
-                                g.drawImageScale(fxImg, sx - ssz / 2, sy - ssz / 2, ssz, ssz, 0);
+                                double radial = (45 + (k % 3) * 44) * 1.98;
+                                double vx = radial * System.Math.Cos(ang) - 3 * dist * System.Math.Sin(ang);
+                                double vy = .48 * (radial * System.Math.Sin(ang) + 3 * dist * System.Math.Cos(ang));
+                                g.drawSkill(fxImg, sx, sy, ssz, ssz, vx, vy, ArtAngle(e.tkId));
                             }
                         }
                         if (spImg != null && prog < 0.90)
@@ -842,7 +876,9 @@ namespace Game1
                                 int swW = (int)(swH * 200.0 / 360.0);
                                 int targetBotY = e.ty + 4;
                                 int curBotY = topY + (int)((targetBotY - topY) * ease);
-                                g.drawImageScale(fxImg, e.tx + ox - swW / 2, curBotY - swH, swW, swH, 0);
+                                double drift = ox * .48;
+                                g.drawSkill(fxImg, e.tx + ox + drift * (1 - ease), curBotY, swW, swH,
+                                    -drift, targetBotY - topY, ArtAngle(e.tkId), 1, .5, .96);
                             }
                         }
                         TriggerTkShock(e, 7, isGodGold10 ? 18 : 13);

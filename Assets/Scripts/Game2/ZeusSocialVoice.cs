@@ -27,7 +27,6 @@ namespace Game2
         private static long pttStartMs, lastChunkMs, lastDataMs, lastSoundMs, speakerUntilMs;
         private static bool silentWarning, speakerIsLive;
         private const int MAX_PTT_MS = 5800;
-        internal const sbyte LOCAL_TEST = -1;
 
         private static bool IsActiveTab() { return TabManagement.tab == TabType.Tab2; }
         public static bool IsPttHolding() { return pttHolding; }
@@ -72,7 +71,7 @@ namespace Game2
 
         public static void BeginPtt(sbyte channel, string targetName)
         {
-            if (!IsActiveTab() || waitRelease || pttHolding) return;
+            if (channel < 0 || channel > 3 || !IsActiveTab() || waitRelease || pttHolding) return;
             waitRelease = true;
             if (channel == 2 && string.IsNullOrEmpty(targetName))
             {
@@ -108,11 +107,6 @@ namespace Game2
             if (pcm == null)
             {
                 Info("Mic chỉ thu được im lặng. Kiểm tra công tắc mic và quyền ghi âm.");
-                return;
-            }
-            if (pttChannel == LOCAL_TEST)
-            {
-                PlayPcmInternal(0, "Thử mic", ZeusVoiceAudio.Rate, pcm);
                 return;
             }
             if (!SendVoiceBytes(10, pttChannel, pttTarget, pcm))
@@ -233,9 +227,9 @@ namespace Game2
                 audio.Play(voiceId < 0, rate, pcm8);
                 long now = mSystem.currentTimeMillis();
                 long duration = (long)pcm8.Length * 1000 / rate;
-                if (voiceId >= 0)
+                if (voiceId > 0)
                 {
-                    playingVoiceId = voiceId == 0 ? -1 : voiceId;
+                    playingVoiceId = voiceId;
                     playingUntilMs = now + duration;
                 }
                 activeSpeaker = sender;
@@ -254,8 +248,7 @@ namespace Game2
         public static void CheckCapture()
         {
             if (!pttHolding && !liveMicOn) return;
-            bool local = pttHolding && pttChannel == LOCAL_TEST;
-            if (!IsActiveTab() || (!local && !Session_ME.gI().isConnected()) ||
+            if (!IsActiveTab() || !Session_ME.gI().isConnected() ||
                 (pttHolding && !(GameCanvas.currentScreen is ZeusSocialScr)) ||
                 (liveMicOn && mSystem.currentTimeMillis() - lastChunkMs > 2000))
             {
@@ -347,7 +340,7 @@ namespace Game2
 
         // UI tabs: 0=Khu Vực (srv 4), 1=Thế Giới (srv 0), 2=Bang Hội (srv 1), 3=Chat Riêng (srv 2), 4=Bạn Bè (srv 3)
         private static readonly sbyte[] UI_TO_SRV_TAB = new sbyte[5] { 4, 0, 1, 2, 3 };
-        private static readonly sbyte[] UI_TO_VOICE_CH = new sbyte[5] { 0, 3, 1, 2, ZeusVoiceHud.LOCAL_TEST };
+        private static readonly sbyte[] UI_TO_VOICE_CH = new sbyte[4] { 0, 3, 1, 2 };
 
         private int curUiTab = 0;
         private List<string>[] chatLogs = new List<string>[5]
@@ -505,10 +498,10 @@ namespace Game2
             int py = (GameCanvas.h - ph) / 2;
 
             // Xử lý nhấn giữ nút GIỮ MIC (PTT) trong khung Chat
+            if (curUiTab >= 0 && curUiTab < UI_TO_VOICE_CH.Length)
             {
                 int micX = (curUiTab == 3) ? (px + 134) : (px + 162);
                 int micW = (curUiTab == 3) ? 84 : 116;
-                if (curUiTab == 4) { micX = px + 270; micW = 120; }
                 int micY = py + 198;
                 if (GameCanvas.isPointerDown && GameCanvas.pxFirst >= micX && GameCanvas.pxFirst <= micX + micW
                     && GameCanvas.pyFirst >= micY && GameCanvas.pyFirst <= micY + 23
@@ -654,9 +647,7 @@ namespace Game2
             }
             else
             {
-                mFont.tahoma_7.drawString(g, "Giữ để thu, thả để nghe tại máy.", px + 54, py + 204, mFont.LEFT);
-                ZeusUI.DrawDragonBtn(g, px + 270, py + 198, 120, 23, ZeusVoiceHud.IsPttHolding() ? 2 : 0,
-                    ZeusVoiceHud.IsPttHolding() ? "THẢ ĐỂ NGHE" : "THỬ MIC / LOA");
+                mFont.tahoma_7b_yellow.drawString(g, "Bấm vào tên bạn bè để mở Chat Riêng & Voice Live!", px + pw / 2, py + 204, mFont.CENTER);
             }
 
             if (ChatTextField.gI().isShow) ChatTextField.gI().paint(g);

@@ -126,6 +126,7 @@ namespace Game2
                 if (sub == 10) { ZeusVoHonScr.onSyncData(msg); return; }
                 if (sub == 11) { ZeusVoHonVfx.onSyncMapChar(msg); return; }
                 if (sub == 13) { ZeusVoHonVfx.onAbsorbCeremony(msg); return; }
+                if (sub == 18) { ZeusVoHonVfx.OnSkillTarget(msg); return; }
                 if (sub == 14) { ZeusVoHonVfx.onVoHonSkill(msg); return; }
                 if (sub == 0)
                 {
