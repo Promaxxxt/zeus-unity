@@ -6,212 +6,143 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Build;
-import java.util.ArrayList;
+import java.util.Arrays;
 
-public class ZeusMicRecorder {
-    private static volatile boolean recording = false;
-    private static volatile int activeRate = 16000;
+public final class ZeusMicRecorder {
     private static volatile String lastError = "";
-    private static AudioRecord audioRecord = null;
-    private static Thread recThread = null;
-    private static final Object LOCK = new Object();
-    private static final ArrayList<short[]> chunks = new ArrayList<short[]>();
-    private static int totalSamples = 0;
+    private static int activeRate = 16000;
+    private static Capture current;
 
     public static boolean hasPermission(Context ctx) {
         if (ctx == null) return false;
-        if (Build.VERSION.SDK_INT < 23) return true;
-        try {
-            return ctx.checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED;
-        } catch (Throwable t) {
-            return false;
+        return Build.VERSION.SDK_INT < 23 ||
+            ctx.checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static synchronized String getLastError() {
+        return current != null && !current.error.isEmpty() ? current.error : lastError;
+    }
+    public static synchronized int getActiveRate() { return activeRate; }
+    public static synchronized boolean isRecording() { return current != null && current.running; }
+
+    // Each reader owns its buffer. A delayed read from a stopped session cannot
+    // append microphone samples to a subsequent recording.
+    private static final class Capture implements Runnable {
+        final AudioRecord recorder;
+        final short[] samples;
+        final Thread thread;
+        volatile boolean running = true;
+        volatile String error = "";
+        int used;
+
+        Capture(AudioRecord recorder, int rate) {
+            this.recorder = recorder;
+            samples = new short[rate * 7];
+            thread = new Thread(this, "ZeusMicRec");
+            thread.setDaemon(true);
         }
-    }
 
-    public static String getLastError() {
-        return lastError == null ? "" : lastError;
-    }
-
-    public static int getActiveRate() {
-        return activeRate;
-    }
-
-    public static boolean isRecording() {
-        return recording;
-    }
-
-    public static boolean start(Context ctx) {
-        stopInternal();
-        lastError = "";
-        if (!hasPermission(ctx)) {
-            lastError = "NO_PERM";
-            return false;
-        }
-
-        int[] rates = new int[] { 16000, 44100, 8000 };
-        int[] sources = new int[] {
-            MediaRecorder.AudioSource.MIC,
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-            MediaRecorder.AudioSource.DEFAULT
-        };
-
-        AudioRecord created = null;
-        int chosenRate = 16000;
-        int chosenBufBytes = 4096;
-
-        for (int s = 0; s < sources.length && created == null; s++) {
-            for (int r = 0; r < rates.length && created == null; r++) {
-                int rate = rates[r];
-                int minBuf = AudioRecord.getMinBufferSize(
-                    rate,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT
-                );
-                if (minBuf <= 0) continue;
-                int bufBytes = Math.max(minBuf * 2, rate);
-                try {
-                    AudioRecord ar = new AudioRecord(
-                        sources[s],
-                        rate,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                        bufBytes
-                    );
-                    if (ar.getState() == AudioRecord.STATE_INITIALIZED) {
-                        created = ar;
-                        chosenRate = rate;
-                        chosenBufBytes = bufBytes;
-                    } else {
-                        try { ar.release(); } catch (Throwable ignored) {}
+        @Override public void run() {
+            short[] block = new short[samples.length / 7 / 50]; // 20 ms
+            int empty = 0;
+            try {
+                while (running) {
+                    int n = recorder.read(block, 0, block.length);
+                    if (!running) break;
+                    if (n < 0) { error = "READ_" + n; break; }
+                    if (n == 0) {
+                        if (++empty >= 100) { error = "NO_DATA"; break; }
+                        Thread.sleep(10);
+                        continue;
                     }
-                } catch (SecurityException se) {
+                    empty = 0;
+                    synchronized (this) {
+                        int count = Math.min(n, samples.length - used);
+                        System.arraycopy(block, 0, samples, used, count);
+                        used += count;
+                    }
+                }
+            } catch (Exception e) {
+                if (running) error = "READ_" + e.getClass().getSimpleName();
+            } finally {
+                running = false;
+            }
+        }
+
+        synchronized short[] take(int minimum) {
+            if (used < minimum) return new short[0];
+            short[] data = Arrays.copyOf(samples, used);
+            used = 0;
+            return data;
+        }
+
+        void stop() {
+            running = false;
+            try { recorder.stop(); } catch (RuntimeException ignored) {}
+            try { thread.join(250); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            recorder.release();
+        }
+    }
+
+    public static synchronized boolean start(Context ctx) {
+        cancel();
+        lastError = "";
+        if (!hasPermission(ctx)) { lastError = "NO_PERM"; return false; }
+        int[] rates = {16000, 48000, 44100, 8000};
+        int[] sources = { MediaRecorder.AudioSource.MIC, MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                          MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.DEFAULT };
+        for (int source : sources) {
+            for (int rate : rates) {
+                AudioRecord ar = null;
+                try {
+                    int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO,
+                                                            AudioFormat.ENCODING_PCM_16BIT);
+                    if (min <= 0) continue;
+                    ar = new AudioRecord(source, rate, AudioFormat.CHANNEL_IN_MONO,
+                                         AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, rate / 4));
+                    if (ar.getState() != AudioRecord.STATE_INITIALIZED) continue;
+                    ar.startRecording();
+                    if (ar.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                        lastError = "START_FAIL";
+                        continue;
+                    }
+                    Capture next = new Capture(ar, rate);
+                    next.thread.start();
+                    current = next;
+                    activeRate = rate;
+                    lastError = "";
+                    ar = null; // next owns this recorder now
+                    return true;
+                } catch (SecurityException e) {
                     lastError = "SEC_EXC";
                     return false;
-                } catch (Throwable ignored) {
+                } catch (RuntimeException e) {
+                    lastError = "INIT_" + e.getClass().getSimpleName();
+                } finally {
+                    if (ar != null) ar.release();
                 }
             }
         }
-
-        if (created == null) {
-            lastError = "INIT_FAIL";
-            return false;
-        }
-
-        synchronized (LOCK) {
-            chunks.clear();
-            totalSamples = 0;
-        }
-        audioRecord = created;
-        activeRate = chosenRate;
-        recording = true;
-
-        try {
-            audioRecord.startRecording();
-        } catch (SecurityException se) {
-            lastError = "SEC_EXC";
-            stopInternal();
-            return false;
-        } catch (Throwable t) {
-            lastError = "START_FAIL:" + t.getClass().getSimpleName();
-            stopInternal();
-            return false;
-        }
-
-        final int chunkShorts = Math.max(512, chosenBufBytes / 4);
-        final int maxSamples = chosenRate * 7;
-        final AudioRecord recRef = audioRecord;
-        recThread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                short[] buf = new short[chunkShorts];
-                while (recording) {
-                    int n = 0;
-                    try {
-                        n = recRef.read(buf, 0, buf.length);
-                    } catch (Throwable t) {
-                        break;
-                    }
-                    if (n > 0) {
-                        short[] copy = new short[n];
-                        System.arraycopy(buf, 0, copy, 0, n);
-                        synchronized (LOCK) {
-                            if (totalSamples < maxSamples) {
-                                chunks.add(copy);
-                                totalSamples += n;
-                            }
-                        }
-                    } else {
-                        try { Thread.sleep(10); } catch (InterruptedException ignored) { break; }
-                    }
-                }
-            }
-        }, "ZeusMicRec");
-        recThread.setDaemon(true);
-        recThread.start();
-        return true;
+        if (lastError.isEmpty()) lastError = "INIT_FAIL";
+        return false;
     }
 
-    private static void stopInternal() {
-        recording = false;
-        AudioRecord ar = audioRecord;
-        audioRecord = null;
-        if (ar != null) {
-            try { ar.stop(); } catch (Throwable ignored) {}
+    private static Capture stopInternal() {
+        Capture old = current;
+        current = null;
+        if (old != null) {
+            old.stop();
+            lastError = old.error;
         }
-        Thread t = recThread;
-        recThread = null;
-        if (t != null) {
-            try { t.join(250); } catch (Throwable ignored) {}
-        }
-        if (ar != null) {
-            try { ar.release(); } catch (Throwable ignored) {}
-        }
+        return old;
     }
-
-    public static void cancel() {
-        stopInternal();
-        synchronized (LOCK) {
-            chunks.clear();
-            totalSamples = 0;
-        }
+    public static synchronized void cancel() { stopInternal(); }
+    public static synchronized short[] stopAndTakePcm16() {
+        Capture old = stopInternal();
+        return old == null ? new short[0] : old.take(1);
     }
-
-    public static short[] stopAndTakePcm16() {
-        stopInternal();
-        synchronized (LOCK) {
-            if (totalSamples <= 0) {
-                chunks.clear();
-                return new short[0];
-            }
-            short[] out = new short[totalSamples];
-            int pos = 0;
-            for (int i = 0; i < chunks.size(); i++) {
-                short[] c = chunks.get(i);
-                System.arraycopy(c, 0, out, pos, c.length);
-                pos += c.length;
-            }
-            chunks.clear();
-            totalSamples = 0;
-            return out;
-        }
-    }
-
-    public static short[] pollLivePcm16() {
-        synchronized (LOCK) {
-            if (totalSamples < activeRate / 5) {
-                return new short[0];
-            }
-            short[] out = new short[totalSamples];
-            int pos = 0;
-            for (int i = 0; i < chunks.size(); i++) {
-                short[] c = chunks.get(i);
-                System.arraycopy(c, 0, out, pos, c.length);
-                pos += c.length;
-            }
-            chunks.clear();
-            totalSamples = 0;
-            return out;
-        }
+    public static synchronized short[] pollLivePcm16() {
+        return current == null ? new short[0] : current.take(activeRate / 6);
     }
 }

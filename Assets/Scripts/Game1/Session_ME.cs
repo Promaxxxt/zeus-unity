@@ -21,7 +21,18 @@ namespace Game1
 
 			public void AddMessage(Message message)
 			{
-				sendingMessage.Add(message);
+				lock (sendingMessage) sendingMessage.Add(message);
+			}
+
+			private Message TakeNext()
+			{
+				lock (sendingMessage)
+				{
+					if (sendingMessage.Count == 0) return null;
+					Message next = sendingMessage[0];
+					sendingMessage.RemoveAt(0);
+					return next;
+				}
 			}
 
 			public void run()
@@ -32,12 +43,9 @@ namespace Game1
 					{
 						if (getKeyComplete)
 						{
-							while (sendingMessage.Count > 0)
-							{
-								Message m = sendingMessage[0];
+							Message m;
+							while (connected && (m = TakeNext()) != null)
 								doSendMessage(m);
-								sendingMessage.RemoveAt(0);
-							}
 						}
 						try
 						{
@@ -437,7 +445,7 @@ namespace Game1
 
 		public void clearSendingMessage()
 		{
-			sender.sendingMessage.Clear();
+			lock (sender.sendingMessage) sender.sendingMessage.Clear();
 		}
 
 		public static Session_ME gI()
@@ -566,10 +574,16 @@ namespace Game1
 					}
 					if (getKeyComplete)
 					{
-						for (int i = 0; i < data.Length; i++)
+						// One socket write for a voice payload, keeping the original key order.
+						if (m.command == 119)
 						{
-							sbyte value2 = writeKey(data[i]);
-							dos.Write(value2);
+							byte[] payload = new byte[num];
+							for (int i = 0; i < num; i++) payload[i] = unchecked((byte)writeKey(data[i]));
+							dos.Write(payload, 0, num);
+						}
+						else
+						{
+							for (int i = 0; i < num; i++) dos.Write(writeKey(data[i]));
 						}
 					}
 					sendByteCount += 5 + data.Length;

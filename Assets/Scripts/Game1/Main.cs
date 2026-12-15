@@ -315,6 +315,7 @@ namespace Game1
                 setsizeChange();
                 updateCount++;
                 ipKeyboard.update();
+                ZeusVoiceHud.CheckCapture();
                 GameMidlet.gameCanvas.update();
                 Image.update();
                 DataInputStream.update();
@@ -412,6 +413,7 @@ namespace Game1
 
         private void OnApplicationQuit()
         {
+            ZeusVoiceHud.StopAllOnTabSwitch();
             Debug.LogWarning("APP QUIT");
             GameCanvas.bRun = false;
             Session_ME.gI().close();
@@ -427,6 +429,7 @@ namespace Game1
             isResume = false;
             if (paused)
             {
+                ZeusVoiceHud.StopAllOnTabSwitch();
                 if (GameCanvas.isWaiting())
                 {
                     isQuitApp = true;
