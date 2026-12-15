@@ -292,6 +292,7 @@ namespace Game1
                 anim.startY = -1;
                 anim.lastShockPhase = -1;
                 anim.startMs = mSystem.currentTimeMillis();
+                ZeusSkillBannerVfx.SpawnVoHonTitle(charId, vhId, anim.evoTier, isCuuBao, tx, ty);
                 activeSkills[charId] = anim;
             }
             catch (Exception) { }

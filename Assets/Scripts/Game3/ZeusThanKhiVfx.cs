@@ -44,6 +44,7 @@ namespace Game3
 
         public static void SpawnSkillTitle(int ownerId, int tkId, int ringSlot, int tx, int ty)
         {
+            if (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ZeusSkillBannerVfx.HasRecentBanner(ownerId)) return;
             long now = mSystem.currentTimeMillis();
             int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
             int normTk = (tkId >= 2103 && tkId <= 2107) ? tkId : 0;

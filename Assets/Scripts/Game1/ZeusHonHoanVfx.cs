@@ -145,6 +145,7 @@ namespace Game1
 
         public static void SpawnSkillVfx(int ownerId, int skillSlot, int tier, int tx, int ty)
         {
+            if (skillSlot == 10) { RingState st10; if (playerRings.TryGetValue(ownerId, out st10) && st10.enabled && st10.tiers[9] > 0) { st10.activeSkillSlotIdx = 9; st10.activeSkillStartMs = mSystem.currentTimeMillis(); } ZeusSkillBannerVfx.SpawnSkill10(ownerId, tx, ty); return; }
             long now = mSystem.currentTimeMillis();
             SkillBurst b = new SkillBurst();
             b.ownerId = ownerId;
@@ -155,7 +156,7 @@ namespace Game1
             b.startMs = now;
             b.durationMs = (skillSlot == 10) ? 1400L : 1150L;
             activeBursts.Add(b);
-            ZeusThanKhiVfx.SpawnSkillTitle(ownerId, 0, skillSlot, tx, ty);
+            // [Patched] Suppressed old ThanKhi title on VoHon/HonHoan cast
 
             RingState st;
             if (playerRings.TryGetValue(ownerId, out st))
@@ -545,6 +546,7 @@ namespace Game1
 
         public static void PaintWorldVfx(mGraphics g)
         {
+            ZeusSkillBannerVfx.PaintWorld(g);
             if (activeBursts.Count == 0) return;
             long now = mSystem.currentTimeMillis();
             for (int i = activeBursts.Count - 1; i >= 0; i--)
