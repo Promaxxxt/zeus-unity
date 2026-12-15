@@ -5052,6 +5052,7 @@ namespace Game2
             {
                 skillPaint = GameScr.sks[106];
             }
+            ZeusPlanetSkillVfx.OnCharCastSkill(this, skillPaint != null ? skillPaint.id : -1);
             if (skillPaint.id >= 128 && skillPaint.id <= 134)
             {
                 skillPaint = GameScr.sks[skillPaint.id - 65];
@@ -5506,7 +5507,7 @@ namespace Game2
                     {
                         arr.paint(g);
                     }
-                    if (dart != null)
+                    if (dart != null && !ZeusPlanetSkillVfx.ShouldHideOldDart(this))
                     {
                         dart.paint(g);
                     }
@@ -8119,18 +8120,27 @@ namespace Game2
             {
                 if (this.idskillPaint == 24)
                 {
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialSkill(this, 24, this.targetDame, timeDame))
+                    {
                     GameScr.addEffectEnd_Target(18, 1, typePaint, this, null, 3, timeDame, 0);
                     GameScr.addEffectEnd_Target(24, 0, typePaint, this, this.targetDame, 1, timeDame, rangeDame);
                 }
+                }
                 if (this.idskillPaint == 25)
                 {
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialSkill(this, 25, this.targetDame, timeDame))
+                    {
                     GameScr.addEffectEnd_Target(19, 0, typePaint, this, null, 3, timeDame, 0);
                     GameScr.addEffectEnd_Target(25, 0, typePaint, this, this.targetDame, 1, timeDame, rangeDame);
                 }
+                }
                 if (this.idskillPaint == 26)
                 {
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialSkill(this, 26, this.targetDame, timeDame))
+                    {
                     GameScr.addEffectEnd_Target(20, 0, typePaint, this, null, 3, timeDame, 0);
                     GameScr.addEffectEnd(26, typeItem, typePaint, targetDame.x, targetDame.y, 2, 0, timeDame, listObj);
+                }
                 }
             }
         }
