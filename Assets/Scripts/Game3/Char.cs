@@ -5052,6 +5052,7 @@ namespace Game3
             {
                 skillPaint = GameScr.sks[106];
             }
+            ZeusPlanetSkillVfx.OnCharCastSkill(this, skillPaint != null ? skillPaint.id : -1);
             if (skillPaint.id >= 128 && skillPaint.id <= 134)
             {
                 skillPaint = GameScr.sks[skillPaint.id - 65];
@@ -5506,7 +5507,7 @@ namespace Game3
                     {
                         arr.paint(g);
                     }
-                    if (dart != null)
+                    if (dart != null && !ZeusPlanetSkillVfx.ShouldHideOldDart(this))
                     {
                         dart.paint(g);
                     }
@@ -8119,8 +8120,7 @@ namespace Game3
             {
                 if (this.idskillPaint == 24)
                 {
-                    GameScr.addEffectEnd_Target(18, 1, typePaint, this, null, 3, timeDame, 0);
-                    GameScr.addEffectEnd_Target(24, 0, typePaint, this, this.targetDame, 1, timeDame, rangeDame);
+                    ZeusPlanetSkillVfx.OnCharSuperKame(this, this.targetDame, timeDame);
                 }
                 if (this.idskillPaint == 25)
                 {

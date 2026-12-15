@@ -546,6 +546,7 @@ namespace Game3
 
         public static void PaintWorldVfx(mGraphics g)
         {
+            ZeusPlanetSkillVfx.PaintWorld(g);
             ZeusSkillBannerVfx.PaintWorld(g);
             if (activeBursts.Count == 0) return;
             long now = mSystem.currentTimeMillis();
