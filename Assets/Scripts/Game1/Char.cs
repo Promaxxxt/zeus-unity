@@ -1973,7 +1973,7 @@ namespace Game1
                     }
                     else
                     {
-                        ServerEffect.addServerEffect(60, cx, cy, 1);
+                        if (!ZeusPlanetSkillVfx.HasAllFramesReady(20)) ServerEffect.addServerEffect(60, cx, cy, 1);
                     }
                     if ((TileMap.tileTypeAtPixel(cx, cy) & 2) == 2)
                     {
@@ -6319,6 +6319,7 @@ namespace Game1
             SkillInfoPaint[] array = skillInfoPaint();
             cf = array[indexSkill].status;
             paintCharWithoutSkill(g);
+            if (ZeusPlanetSkillVfx.ShouldHideOldSkillBodyEff(this)) return;
             if (cdir == 1)
             {
                 if (eff0 != null)
@@ -7977,6 +7978,7 @@ namespace Game1
 
         public void sendNewAttack(short idTemplateSkill)
         {
+            if (isPaintNewSkill || !ZeusPlanetSkillVfx.AllowSendNewAttack(idTemplateSkill)) return;
             short x = -1;
             short y = -1;
             if (mobFocus != null)
@@ -8032,16 +8034,25 @@ namespace Game1
             switch (idskillPaint)
             {
                 case 24:
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialCharge(this, 24, timeGong))
+                    {
                     GameScr.addEffectEnd_Target(18, 0, typePaint, this, null, 3, timeGong, 0);
                     GameScr.addEffectEnd_Target(21, 0, typePaint, this, null, 1, timeGong, 0);
+                    }
                     break;
                 case 25:
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialCharge(this, 25, timeGong))
+                    {
                     GameScr.addEffectEnd_Target(19, 0, typePaint, this, null, 3, timeGong, 0);
                     GameScr.addEffectEnd_Target(22, 0, typePaint, this, null, 1, timeGong, 0);
+                    }
                     break;
                 case 26:
+                    if (!ZeusPlanetSkillVfx.TryPlaySpecialCharge(this, 26, timeGong))
+                    {
                     GameScr.addEffectEnd_Target(20, 0, typePaint, this, null, 3, timeGong, 0);
                     GameScr.addEffectEnd_Target(23, 0, typePaint, this, null, 1, timeGong, 0);
+                    }
                     break;
             }
             if (this.typeFrame == 1)

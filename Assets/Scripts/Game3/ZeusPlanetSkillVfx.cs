@@ -9,19 +9,32 @@ namespace Game3
         {
             public int ownerId;
             public int skillId;
+            public int level; // 1..7
             public int sx, sy;
             public int tx, ty;
-            public int dir;
+            public int dir; // 1 = right, -1 = left
             public long startMs;
             public long durationMs;
+            public bool isChargeOnly;
             public bool shocked;
         }
 
         private static readonly List<SkillAnim> activeAnims = new List<SkillAnim>();
         private static readonly Dictionary<int, long> hideDartUntil = new Dictionary<int, long>();
+        private static readonly Dictionary<int, long> hideBodyEffUntil = new Dictionary<int, long>();
         private static readonly Dictionary<string, Image> texCache = new Dictionary<string, Image>();
         private static readonly HashSet<string> requestedKeys = new HashSet<string>();
         private static readonly HashSet<string> missingKeys = new HashSet<string>();
+
+        private static long lastNewAtkSendMs = 0L;
+        private static int prewarmIdx = 0;
+        private static long lastPrewarmMs = 0L;
+        private static readonly int[] PREWARM_ORDER = new int[]
+        {
+            0, 1, 6, 9, 10, 20, 22, 24, 8, 19,
+            2, 3, 7, 11, 12, 17, 18, 26,
+            4, 5, 13, 14, 21, 23, 25
+        };
 
         private static int GetZoom()
         {
@@ -93,7 +106,6 @@ namespace Game3
             if (texCache.TryGetValue(full, out img)) return img;
             if (missingKeys.Contains(full)) return null;
 
-            // 1. Check local RMS cache first (0ms)
             try
             {
                 sbyte[] cached = Rms.loadRMS(RmsKey(z, key));
@@ -109,9 +121,23 @@ namespace Game3
             }
             catch (Exception) { }
 
-            // 2. Request from ZeusServer asynchronously
             RequestFromServer(z, key);
             return null;
+        }
+
+        private static void TickAutoPrewarm(long now)
+        {
+            if (prewarmIdx >= PREWARM_ORDER.Length * 4) return;
+            if (Char.myCharz() == null) return;
+            if (now - lastPrewarmMs < 85L) return;
+            lastPrewarmMs = now;
+            for (int step = 0; step < 2 && prewarmIdx < PREWARM_ORDER.Length * 4; step++)
+            {
+                int skId = PREWARM_ORDER[prewarmIdx / 4];
+                int fr = prewarmIdx % 4;
+                GetTex(skId, fr);
+                prewarmIdx++;
+            }
         }
 
         public static bool HasAllFramesReady(int skillId)
@@ -130,10 +156,41 @@ namespace Game3
 
         private static void DrawCentered(mGraphics g, Image img, int centerX, int centerY, int w, int h, int trans)
         {
-            if (img == null) return;
+            if (img == null || w <= 0 || h <= 0) return;
             int drawX = (trans != 0) ? (centerX + w / 2) : (centerX - w / 2);
             int drawY = centerY - h / 2;
             g.drawImageScale(img, drawX, drawY, w, h, trans);
+        }
+
+        // Draws a horizontal beam sprite anchored strictly from startX to endX without gaps
+        private static void DrawBeamSpan(mGraphics g, Image img, int startX, int endX, int centerY, int beamH, int dir)
+        {
+            if (img == null || beamH <= 0) return;
+            int spanW = System.Math.Abs(endX - startX);
+            if (spanW < 64) spanW = 64;
+            int drawY = centerY - beamH / 2;
+            if (dir >= 0)
+            {
+                g.drawImageScale(img, startX, drawY, spanW, beamH, 0);
+            }
+            else
+            {
+                // When flipped horizontally (trans = 2), mGraphics draws from drawX going left by spanW
+                g.drawImageScale(img, startX, drawY, spanW, beamH, 2);
+            }
+        }
+
+        public static bool AllowSendNewAttack(short idTemplateSkill)
+        {
+            long now = mSystem.currentTimeMillis();
+            if (now - lastNewAtkSendMs < 950L) return false;
+            Char me = Char.myCharz();
+            if (me != null && me.myskill != null)
+            {
+                if (now - me.myskill.lastTimeUseThisSkill < me.myskill.coolDown) return false;
+            }
+            lastNewAtkSendMs = now;
+            return true;
         }
 
         private static int ResolveSkillId(Char c, int rawPaintId)
@@ -143,29 +200,39 @@ namespace Game3
                 int tid = c.myskill.template.id;
                 if (tid >= 0 && tid <= 29) return tid;
             }
-            if (rawPaintId >= 0 && rawPaintId <= 6) return 0;      // Dam Dragon
-            if (rawPaintId >= 7 && rawPaintId <= 13) return 1;     // Kamejoko
-            if (rawPaintId >= 14 && rawPaintId <= 20) return 2;    // Dam Demon
-            if (rawPaintId >= 21 && rawPaintId <= 27) return 3;    // Masenko
-            if (rawPaintId >= 28 && rawPaintId <= 34) return 4;    // Dam Galick
-            if (rawPaintId >= 35 && rawPaintId <= 41) return 5;    // Antomic
-            if (rawPaintId >= 42 && rawPaintId <= 48) return 6;    // Thai Duong Ha San
-            if (rawPaintId >= 49 && rawPaintId <= 55) return 7;    // Tri Thuong
-            if (rawPaintId >= 56 && rawPaintId <= 62) return 8;    // Tai Tao Nang Luong
-            if (rawPaintId >= 63 && rawPaintId <= 69) return 9;    // Kaioken
-            if (rawPaintId >= 70 && rawPaintId <= 76) return 10;   // Qua Cau Kenh Khi
-            if (rawPaintId >= 77 && rawPaintId <= 83) return 11;   // Makankosappo
-            if (rawPaintId >= 84 && rawPaintId <= 90) return 12;   // De Trung
-            if (rawPaintId >= 91 && rawPaintId <= 97) return 13;   // Bien Khi
-            if (rawPaintId >= 98 && rawPaintId <= 104) return 14;  // Tu Phat No
-            if (rawPaintId >= 107 && rawPaintId <= 113) return 17; // Lien Hoan
-            if (rawPaintId >= 114 && rawPaintId <= 120) return 18; // Socola
-            if (rawPaintId >= 121 && rawPaintId <= 127) return 19; // Khien Nang Luong
-            if (rawPaintId >= 128 && rawPaintId <= 134) return 20; // Dich Chuyen Tuc Thoi
-            if (rawPaintId >= 135 && rawPaintId <= 141) return 21; // Huyt Sao
-            if (rawPaintId >= 142 && rawPaintId <= 148) return 22; // Thoi Mien
-            if (rawPaintId >= 149 && rawPaintId <= 155) return 23; // Troi
+            if (rawPaintId >= 0 && rawPaintId <= 6) return 0;
+            if (rawPaintId >= 7 && rawPaintId <= 13) return 1;
+            if (rawPaintId >= 14 && rawPaintId <= 20) return 2;
+            if (rawPaintId >= 21 && rawPaintId <= 27) return 3;
+            if (rawPaintId >= 28 && rawPaintId <= 34) return 4;
+            if (rawPaintId >= 35 && rawPaintId <= 41) return 5;
+            if (rawPaintId >= 42 && rawPaintId <= 48) return 6;
+            if (rawPaintId >= 49 && rawPaintId <= 55) return 7;
+            if (rawPaintId >= 56 && rawPaintId <= 62) return 8;
+            if (rawPaintId >= 63 && rawPaintId <= 69) return 9;
+            if (rawPaintId >= 70 && rawPaintId <= 76) return 10;
+            if (rawPaintId >= 77 && rawPaintId <= 83) return 11;
+            if (rawPaintId >= 84 && rawPaintId <= 90) return 12;
+            if (rawPaintId >= 91 && rawPaintId <= 97) return 13;
+            if (rawPaintId >= 98 && rawPaintId <= 104) return 14;
+            if (rawPaintId >= 107 && rawPaintId <= 113) return 17;
+            if (rawPaintId >= 114 && rawPaintId <= 120) return 18;
+            if (rawPaintId >= 121 && rawPaintId <= 127) return 19;
+            if (rawPaintId >= 128 && rawPaintId <= 134) return 20;
+            if (rawPaintId >= 135 && rawPaintId <= 141) return 21;
+            if (rawPaintId >= 142 && rawPaintId <= 148) return 22;
+            if (rawPaintId >= 149 && rawPaintId <= 155) return 23;
             return -1;
+        }
+
+        private static int ResolveSkillLevel(Char c, int rawPaintId)
+        {
+            if (c != null && c.me && c.myskill != null && c.myskill.point >= 1)
+            {
+                return System.Math.Min(7, c.myskill.point);
+            }
+            if (rawPaintId >= 0) return (rawPaintId % 7) + 1;
+            return 4;
         }
 
         private static bool IsSelfSkill(int skId)
@@ -210,7 +277,7 @@ namespace Game3
                 ty = c.charFocus.cy;
                 return;
             }
-            int dist = IsMeleeSkill(skillId) ? 58 : ((skillId >= 24 && skillId <= 26) ? 210 : 150);
+            int dist = IsMeleeSkill(skillId) ? 58 : ((skillId >= 24 && skillId <= 26) ? 210 : 155);
             tx = c.cx + dir * dist;
             ty = c.cy;
         }
@@ -220,6 +287,17 @@ namespace Game3
             if (c == null) return false;
             long until;
             if (hideDartUntil.TryGetValue(c.charID, out until))
+            {
+                if (mSystem.currentTimeMillis() < until) return true;
+            }
+            return false;
+        }
+
+        public static bool ShouldHideOldSkillBodyEff(Char c)
+        {
+            if (c == null) return false;
+            long until;
+            if (hideBodyEffUntil.TryGetValue(c.charID, out until))
             {
                 if (mSystem.currentTimeMillis() < until) return true;
             }
@@ -238,7 +316,7 @@ namespace Game3
             long now = mSystem.currentTimeMillis();
             for (int i = activeAnims.Count - 1; i >= 0; i--)
             {
-                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId && now - activeAnims[i].startMs < 180L)
+                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId && !activeAnims[i].isChargeOnly && now - activeAnims[i].startMs < 180L)
                 {
                     return;
                 }
@@ -247,23 +325,26 @@ namespace Game3
             int tx, ty;
             ResolveTarget(c, skId, out tx, out ty);
             int dir = (tx < c.cx) ? -1 : ((tx > c.cx) ? 1 : ((c.cdir < 0) ? -1 : 1));
+            int lv = ResolveSkillLevel(c, rawPaintId);
 
             long dur = 720L;
-            if (IsMeleeSkill(skId)) dur = 520L;
-            else if (skId == 10 || skId == 14) dur = 1450L;
-            else if (skId == 6 || skId == 22 || skId == 23) dur = 940L;
+            if (IsMeleeSkill(skId)) dur = 500L;
+            else if (skId == 10 || skId == 14) dur = 1400L;
+            else if (skId == 6 || skId == 22 || skId == 23) dur = 920L;
             else if (skId == 9 || skId == 13 || skId == 19) dur = 860L;
-            else if (skId == 20) dur = 620L;
+            else if (skId == 20) dur = 600L;
 
+            hideBodyEffUntil[c.charID] = now + dur + 180L;
             if (IsDartSkill(skId))
             {
-                hideDartUntil[c.charID] = now + dur + 250L;
+                hideDartUntil[c.charID] = now + dur + 350L;
             }
 
             activeAnims.Add(new SkillAnim
             {
                 ownerId = c.charID,
                 skillId = skId,
+                level = lv,
                 sx = c.cx,
                 sy = c.cy,
                 tx = tx,
@@ -271,9 +352,49 @@ namespace Game3
                 dir = dir,
                 startMs = now,
                 durationMs = dur,
+                isChargeOnly = false,
                 shocked = false
             });
             if (activeAnims.Count > 28) activeAnims.RemoveAt(0);
+        }
+
+        public static bool TryPlaySpecialCharge(Char c, int skId, short timeGong)
+        {
+            if (c == null) return false;
+            PrewarmSkill(skId);
+            if (!HasAllFramesReady(skId)) return false;
+
+            long now = mSystem.currentTimeMillis();
+            for (int i = activeAnims.Count - 1; i >= 0; i--)
+            {
+                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId)
+                {
+                    activeAnims.RemoveAt(i);
+                }
+            }
+
+            long dur = (timeGong > 350) ? (long)timeGong : 900L;
+            if (dur > 2500L) dur = 2500L;
+            int lv = ResolveSkillLevel(c, -1);
+            int dir = (c.cdir < 0) ? -1 : 1;
+            hideBodyEffUntil[c.charID] = now + dur + 200L;
+
+            activeAnims.Add(new SkillAnim
+            {
+                ownerId = c.charID,
+                skillId = skId,
+                level = lv,
+                sx = c.cx,
+                sy = c.cy,
+                tx = c.cx + dir * 200,
+                ty = c.cy,
+                dir = dir,
+                startMs = now,
+                durationMs = dur,
+                isChargeOnly = true,
+                shocked = false
+            });
+            return true;
         }
 
         public static bool TryPlaySpecialSkill(Char c, int skId, Point targetDame, short timeDame)
@@ -283,19 +404,38 @@ namespace Game3
             if (!HasAllFramesReady(skId)) return false;
 
             long now = mSystem.currentTimeMillis();
+            // Clear charge-only anim and prevent double-firing duplicate within 600ms
+            for (int i = activeAnims.Count - 1; i >= 0; i--)
+            {
+                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId)
+                {
+                    if (activeAnims[i].isChargeOnly)
+                    {
+                        activeAnims.RemoveAt(i);
+                    }
+                    else if (now - activeAnims[i].startMs < 600L)
+                    {
+                        return true;
+                    }
+                }
+            }
+
             int dir = (c.cdir < 0) ? -1 : 1;
             int tx = (targetDame != null) ? targetDame.x : (c.cx + dir * 210);
             int ty = (targetDame != null) ? targetDame.y : c.cy;
             if (tx < c.cx) dir = -1;
             else if (tx > c.cx) dir = 1;
 
-            long dur = (timeDame > 1200) ? (long)timeDame : 1450L;
+            long dur = (timeDame > 1000) ? (long)timeDame : 1400L;
             if (dur > 2400L) dur = 2400L;
+            int lv = ResolveSkillLevel(c, -1);
+            hideBodyEffUntil[c.charID] = now + dur + 200L;
 
             activeAnims.Add(new SkillAnim
             {
                 ownerId = c.charID,
                 skillId = skId,
+                level = lv,
                 sx = c.cx,
                 sy = c.cy,
                 tx = tx,
@@ -303,6 +443,7 @@ namespace Game3
                 dir = dir,
                 startMs = now,
                 durationMs = dur,
+                isChargeOnly = false,
                 shocked = false
             });
             if (activeAnims.Count > 28) activeAnims.RemoveAt(0);
@@ -320,8 +461,9 @@ namespace Game3
 
         public static void PaintWorld(mGraphics g)
         {
-            if (activeAnims.Count == 0) return;
             long now = mSystem.currentTimeMillis();
+            TickAutoPrewarm(now);
+            if (activeAnims.Count == 0) return;
 
             for (int i = activeAnims.Count - 1; i >= 0; i--)
             {
@@ -335,116 +477,162 @@ namespace Game3
                 }
 
                 double p = (double)el / (double)a.durationMs;
+                double lvScale = 0.78 + (double)(System.Math.Max(1, System.Math.Min(7, a.level)) - 1) * 0.08;
+                int trans = (a.dir < 0) ? 2 : 0;
+
+                // Track live caster position for anchored beams, charges & self-skills
+                int worldSx = a.sx;
+                int worldSy = a.sy;
+                Char me = Char.myCharz();
+                Char owner = (me != null && me.charID == a.ownerId) ? me : GameScr.findCharInMap(a.ownerId);
+                if (owner != null && (a.isChargeOnly || IsSelfSkill(a.skillId) || IsBeamSkill(a.skillId)))
+                {
+                    worldSx = owner.cx;
+                    worldSy = owner.cy;
+                }
+
+                int sx = worldSx - GameScr.cmx;
+                int sy = worldSy - GameScr.cmy;
+                int tx = a.tx - GameScr.cmx;
+                int ty = a.ty - GameScr.cmy;
+                int handX = sx + a.dir * 20;
+                int handY = sy - 26;
+
+                // Dedicated Charge Phase (e.g., Super Kamejoko timeGong)
+                if (a.isChargeOnly)
+                {
+                    Image cImg = GetTex(a.skillId, 0);
+                    if (cImg != null)
+                    {
+                        double pulse = 0.75 + 0.35 * p + 0.08 * System.Math.Sin(el * 0.025);
+                        int csz = (int)(118.0 * lvScale * pulse);
+                        DrawCentered(g, cImg, handX, handY, csz, csz, 0);
+                    }
+                    continue;
+                }
+
                 int frame = (int)(p * 4.0);
                 if (frame < 0) frame = 0;
                 if (frame > 3) frame = 3;
-
                 Image img = GetTex(a.skillId, frame);
                 if (img == null) continue;
 
-                int trans = (a.dir < 0) ? 2 : 0;
-                int sx = a.sx - GameScr.cmx;
-                int sy = a.sy - GameScr.cmy;
-                int tx = a.tx - GameScr.cmx;
-                int ty = a.ty - GameScr.cmy;
-
-                if (IsSelfSkill(a.skillId))
-                {
-                    Char me = Char.myCharz();
-                    Char owner = (me != null && me.charID == a.ownerId) ? me : GameScr.findCharInMap(a.ownerId);
-                    if (owner != null)
-                    {
-                        sx = owner.cx - GameScr.cmx;
-                        sy = owner.cy - GameScr.cmy;
-                    }
-                }
-
                 if (IsMeleeSkill(a.skillId))
                 {
-                    if (frame == 0) DrawCentered(g, img, sx + a.dir * 22, sy - 26, 86, 86, trans);
+                    if (frame == 0)
+                    {
+                        int sz = (int)(78.0 * lvScale);
+                        DrawCentered(g, img, handX, handY, sz, sz, trans);
+                    }
                     else if (frame == 1)
                     {
                         double u = System.Math.Min(1.0, (p - 0.25) / 0.25);
-                        int px = (int)((sx + a.dir * 28) * (1.0 - u) + tx * u);
-                        int py = (int)((sy - 26) * (1.0 - u) + (ty - 24) * u);
-                        DrawCentered(g, img, px, py, 126, 126, trans);
+                        int px = (int)(handX * (1.0 - u) + tx * u);
+                        int py = (int)(handY * (1.0 - u) + (ty - 24) * u);
+                        int sz = (int)(116.0 * lvScale);
+                        DrawCentered(g, img, px, py, sz, sz, trans);
                     }
-                    else DrawCentered(g, img, tx, ty - 24, 128, 128, 0);
+                    else
+                    {
+                        int sz = (int)(120.0 * lvScale);
+                        DrawCentered(g, img, tx, ty - 24, sz, sz, 0);
+                    }
                 }
-                else if (a.skillId == 24 || a.skillId == 25) // Super Kame / Lien Hoan Chuong
+                else if (a.skillId == 24 || a.skillId == 25) // Super Kamejoko / Lien Hoan Chuong — seamless continuous beam!
                 {
-                    if (frame == 0) DrawCentered(g, img, sx + a.dir * 32, sy - 30, 148, 148, 0);
-                    else if (frame == 1)
+                    int beamY = handY;
+                    int endX = (System.Math.Abs(tx - handX) < 90) ? (handX + a.dir * 190) : tx;
+                    if (p < 0.78)
                     {
-                        int midX = (sx + tx) / 2;
-                        int midY = (sy + ty) / 2 - 28;
-                        DrawCentered(g, img, sx + a.dir * 66, sy - 28, 188, 188, trans);
-                        DrawCentered(g, img, midX, midY, 198, 198, trans);
+                        // Continuous beam from hands straight to target + core flare at hands + head flare at target
+                        double grow = System.Math.Min(1.0, p / 0.22);
+                        int curEndX = (int)(handX + (endX - handX) * grow);
+                        int beamH = (int)(112.0 * lvScale * (0.92 + 0.12 * System.Math.Sin(el * 0.03)));
+                        Image f0 = GetTex(a.skillId, 0);
+                        Image f1 = GetTex(a.skillId, 1);
+                        Image f2 = GetTex(a.skillId, 2);
+                        DrawBeamSpan(g, f1, handX, curEndX, beamY, beamH, a.dir);
+                        int coreSz = (int)(96.0 * lvScale);
+                        DrawCentered(g, f0, handX, beamY, coreSz, coreSz, 0);
+                        int headSz = (int)(138.0 * lvScale);
+                        DrawCentered(g, f2, curEndX, beamY, headSz, headSz, trans);
+                        if (grow >= 0.95 && !a.shocked) { a.shocked = true; TriggerShake(a.tx, 5); }
                     }
-                    else if (frame == 2)
+                    else
                     {
-                        if (!a.shocked) { a.shocked = true; TriggerShake(a.tx, 5); }
-                        int midX = (sx + tx) / 2;
-                        int midY = (sy + ty) / 2 - 28;
-                        DrawCentered(g, img, midX, midY, 206, 206, trans);
-                        DrawCentered(g, img, tx, ty - 28, 224, 224, trans);
+                        // Final supernova explosion at target
+                        int boomSz = (int)(210.0 * lvScale * (0.95 + (p - 0.78) * 0.6));
+                        DrawCentered(g, GetTex(a.skillId, 3), endX, beamY, boomSz, boomSz, 0);
                     }
-                    else DrawCentered(g, img, tx, ty - 30, 252, 252, 0);
                 }
-                else if (IsBeamSkill(a.skillId))
+                else if (IsBeamSkill(a.skillId)) // Kamejoko (1), Masenko (3), Antomic (5), Makankosappo (11), Lien Hoan (17)
                 {
-                    if (frame == 0) DrawCentered(g, img, sx + a.dir * 24, sy - 26, 88, 88, 0);
-                    else if (frame == 1)
+                    int beamY = handY;
+                    int endX = (System.Math.Abs(tx - handX) < 70) ? (handX + a.dir * 150) : tx;
+                    if (p < 0.22)
                     {
-                        double u = System.Math.Min(1.0, (p - 0.25) / 0.25);
-                        int px = (int)((sx + a.dir * 42) * (1.0 - u) + tx * u);
-                        int py = (int)((sy - 26) * (1.0 - u) + (ty - 24) * u);
-                        DrawCentered(g, img, px, py, 146, 146, trans);
+                        int sz = (int)(76.0 * lvScale * (0.85 + p * 1.4));
+                        DrawCentered(g, GetTex(a.skillId, 0), handX, beamY, sz, sz, 0);
                     }
-                    else if (frame == 2)
+                    else if (p < 0.76)
                     {
-                        int px = (sx + tx) / 2 + a.dir * 20;
-                        int py = (sy + ty) / 2 - 25;
-                        DrawCentered(g, img, px, py, 152, 152, trans);
-                        DrawCentered(g, img, tx, ty - 24, 156, 156, trans);
+                        double grow = System.Math.Min(1.0, (p - 0.22) / 0.22);
+                        int curEndX = (int)(handX + (endX - handX) * grow);
+                        int beamH = (int)(74.0 * lvScale);
+                        DrawBeamSpan(g, GetTex(a.skillId, 1), handX, curEndX, beamY, beamH, a.dir);
+                        int coreSz = (int)(66.0 * lvScale);
+                        DrawCentered(g, GetTex(a.skillId, 0), handX, beamY, coreSz, coreSz, 0);
+                        int headSz = (int)(92.0 * lvScale);
+                        DrawCentered(g, GetTex(a.skillId, 2), curEndX, beamY, headSz, headSz, trans);
                     }
                     else
                     {
                         if (!a.shocked) { a.shocked = true; TriggerShake(a.tx, 2); }
-                        DrawCentered(g, img, tx, ty - 24, 154, 154, 0);
+                        int boomSz = (int)(134.0 * lvScale);
+                        DrawCentered(g, GetTex(a.skillId, 3), endX, beamY, boomSz, boomSz, 0);
                     }
                 }
                 else if (a.skillId == 10) // Qua Cau Kenh Khi
                 {
-                    if (frame == 0) DrawCentered(g, img, sx, sy - 104, 152, 152, 0);
+                    if (frame == 0)
+                    {
+                        int sz = (int)(138.0 * lvScale);
+                        DrawCentered(g, img, sx, sy - 98, sz, sz, 0);
+                    }
                     else if (frame == 1)
                     {
                         double u = System.Math.Min(1.0, (p - 0.25) / 0.25);
                         int px = (int)(sx * (1.0 - u) + tx * u);
-                        int py = (int)((sy - 106) * (1.0 - u) + (ty - 42) * u);
-                        DrawCentered(g, img, px, py, 188, 188, 0);
+                        int py = (int)((sy - 100) * (1.0 - u) + (ty - 40) * u);
+                        int sz = (int)(172.0 * lvScale);
+                        DrawCentered(g, img, px, py, sz, sz, 0);
                     }
                     else if (frame == 2)
                     {
                         if (!a.shocked) { a.shocked = true; TriggerShake(a.tx, 4); }
-                        DrawCentered(g, img, tx, ty - 34, 226, 226, 0);
+                        int sz = (int)(205.0 * lvScale);
+                        DrawCentered(g, img, tx, ty - 34, sz, sz, 0);
                     }
-                    else DrawCentered(g, img, tx, ty - 36, 244, 244, 0);
+                    else
+                    {
+                        int sz = (int)(222.0 * lvScale);
+                        DrawCentered(g, img, tx, ty - 36, sz, sz, 0);
+                    }
                 }
                 else if (a.skillId == 6 || a.skillId == 14) // Thai Duong Ha San / Tu Phat No
                 {
                     if (a.skillId == 14 && frame == 2 && !a.shocked) { a.shocked = true; TriggerShake(a.sx, 5); }
-                    int sz = (int)(150.0 + p * 95.0);
+                    int sz = (int)((135.0 + p * 85.0) * lvScale);
                     DrawCentered(g, img, sx, sy - 34, sz, sz, 0);
                 }
-                else if (IsSelfSkill(a.skillId)) // Kaioken, Dich Chuyen, Tri Thuong, Khien, Bien Khi, etc.
+                else if (IsSelfSkill(a.skillId))
                 {
-                    int sz = (int)(134.0 + p * 22.0);
+                    int sz = (int)((120.0 + p * 20.0) * lvScale);
                     DrawCentered(g, img, sx, sy - 32, sz, sz, 0);
                 }
-                else // Target CC/AoE: Thoi Mien (22), Troi (23), Socola (18), Ma Phong Ba (26)
+                else // Target CC / AoE (22 Thoi Mien, 23 Troi, 18 Socola, 26 Ma Phong Ba)
                 {
-                    int sz = (int)((a.skillId == 26 ? 175.0 : 134.0) + p * 28.0);
+                    int sz = (int)(((a.skillId == 26) ? 160.0 : 122.0) * lvScale + p * 24.0);
                     DrawCentered(g, img, tx, ty - 28, sz, sz, 0);
                 }
             }
