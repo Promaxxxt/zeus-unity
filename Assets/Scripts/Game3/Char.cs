@@ -5021,7 +5021,7 @@ namespace Game3
                     else if (!isCreateDark)
                     {
                         SoundMn.gI().gong();
-                        Service.gI().skill_not_focus(6);
+                        Service.gI().skill_not_focus(6); ZeusPlanetSkillVfx.OnCharCastSkill(this, 91);
                         chargeCount = 0;
                         isWaitMonkey = true;
                     }
@@ -5035,7 +5035,7 @@ namespace Game3
                 }
                 if (myskill.template.id == 21)
                 {
-                    Service.gI().skill_not_focus(10);
+                    Service.gI().skill_not_focus(10); ZeusPlanetSkillVfx.OnCharCastSkill(this, 147);
                     return;
                 }
                 if (myskill.template.id == 12)
@@ -5044,7 +5044,7 @@ namespace Game3
                 }
                 if (myskill.template.id == 19)
                 {
-                    Service.gI().skill_not_focus(9);
+                    Service.gI().skill_not_focus(9); ZeusPlanetSkillVfx.OnCharCastSkill(this, 133);
                     return;
                 }
             }
