@@ -132,7 +132,7 @@ namespace Game3
                 GameScr.info1.addInfo("Không tìm thấy Micro trên thiết bị!", 0);
                 return false;
             }
-            micDevice = Microphone.devices[0];
+            micDevice = null; // Ưu tiên micro mặc định của hệ thống Android/iOS
             return true;
         }
 
@@ -144,12 +144,15 @@ namespace Game3
                 if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
                 int minF, maxF;
                 Microphone.GetDeviceCaps(micDevice, out minF, out maxF);
-                int recRate = (minF == 0 && maxF == 0) ? 16000 : System.Math.Max(minF, System.Math.Min(16000, maxF > 0 ? maxF : 16000));
+                int targetRate = 44100;
+                int recRate = (minF == 0 && maxF == 0) ? targetRate : System.Math.Max(minF, System.Math.Min(targetRate, maxF > 0 ? maxF : targetRate));
                 recClip = Microphone.Start(micDevice, loop, 6, recRate);
-                if (recClip == null && micDevice != null)
+                if (recClip == null && Microphone.devices != null && Microphone.devices.Length > 0)
                 {
-                    micDevice = null;
-                    recClip = Microphone.Start(null, loop, 6, recRate);
+                    micDevice = Microphone.devices[0];
+                    Microphone.GetDeviceCaps(micDevice, out minF, out maxF);
+                    recRate = (minF == 0 && maxF == 0) ? targetRate : System.Math.Max(minF, System.Math.Min(targetRate, maxF > 0 ? maxF : targetRate));
+                    recClip = Microphone.Start(micDevice, loop, 6, recRate);
                 }
                 if (recClip == null)
                 {
@@ -198,29 +201,55 @@ namespace Game3
             pttHolding = false;
             if (recClip == null) return;
             bool sent = false;
+            int pos = 0;
+            int minSamples = 1600;
             try
             {
-                int pos = Microphone.GetPosition(micDevice);
-                int actualRate = recClip.frequency > 0 ? recClip.frequency : SAMPLE_RATE;
+                pos = Microphone.GetPosition(micDevice);
+                int actualRate = recClip.frequency > 0 ? recClip.frequency : 44100;
+                int ch = recClip.channels > 0 ? recClip.channels : 1;
                 bool wasRec = Microphone.IsRecording(micDevice);
-                Microphone.End(micDevice);
-                if (pos <= 0 && !wasRec && (mSystem.currentTimeMillis() - pttStartMs >= 5000))
+                if (pos <= 0 && !wasRec && (mSystem.currentTimeMillis() - pttStartMs >= 4500))
                 {
                     pos = recClip.samples;
                 }
-                if (pos > actualRate / 5)
+                minSamples = actualRate / 6;
+                float[] mono = null;
+                if (pos >= minSamples)
                 {
                     int count = System.Math.Min(pos, recClip.samples);
-                    float[] samples = new float[count];
-                    recClip.GetData(samples, 0);
-                    sent = SendVoiceBytes((sbyte)10, pttChannel, pttTarget, samples, actualRate);
+                    float[] raw = new float[count * ch];
+                    // ĐỌC DỮ LIỆU TRƯỚC KHI GỌI Microphone.End() (trên Android End() sẽ xóa buffer!)
+                    recClip.GetData(raw, 0);
+                    if (ch == 1)
+                    {
+                        mono = raw;
+                    }
+                    else
+                    {
+                        mono = new float[count];
+                        for (int i = 0; i < count; i++) mono[i] = raw[i * ch];
+                    }
+                }
+                try { Microphone.End(micDevice); } catch (Exception) { }
+                if (mono != null)
+                {
+                    sent = SendVoiceBytes((sbyte)10, pttChannel, pttTarget, mono, actualRate);
                 }
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+                try { Microphone.End(micDevice); } catch (Exception) { }
+            }
             recClip = null;
             if (!sent)
             {
-                GameScr.info1.addInfo("Thu âm quá ngắn hoặc không có tiếng!", 0);
+                if (pos <= 0)
+                    GameScr.info1.addInfo("Micro chưa thu được tín hiệu, kiểm tra quyền Mic!", 0);
+                else if (pos < minSamples)
+                    GameScr.info1.addInfo("Giữ nút Mic lâu hơn một chút rồi mới thả!", 0);
+                else
+                    GameScr.info1.addInfo("Không nghe thấy tiếng từ Micro, hãy nói gần hơn!", 0);
             }
         }
 
@@ -268,7 +297,7 @@ namespace Game3
                 float a = System.Math.Abs(samples[i]);
                 if (a > peak) peak = a;
             }
-            if (peak < 0.002f) return false;
+            if (peak < 0.0003f) return false;
 
             if (actualRate < 4000) actualRate = SAMPLE_RATE;
             int step = System.Math.Max(1, actualRate / 8000);
@@ -278,7 +307,7 @@ namespace Game3
             if (outLen > 40000) outLen = 40000;
             if (outLen <= 0) return false;
 
-            float gain = (peak < 0.35f) ? System.Math.Min(3.5f, 0.7f / peak) : 1.4f;
+            float gain = (peak < 0.35f) ? System.Math.Min(6.0f, 0.7f / peak) : 1.4f;
             byte[] pcm8 = new byte[outLen];
             for (int i = 0; i < outLen; i++)
             {
@@ -429,20 +458,31 @@ namespace Game3
                     int diff = (pos >= lastSentPos) ? (pos - lastSentPos) : (total - lastSentPos + pos);
                     if (diff >= actualRate / 5 && diff <= total)
                     {
-                        float[] chunk = new float[diff];
+                        int ch = recClip.channels > 0 ? recClip.channels : 1;
+                        float[] rawChunk = new float[diff * ch];
                         if (pos >= lastSentPos)
                         {
-                            recClip.GetData(chunk, lastSentPos);
+                            recClip.GetData(rawChunk, lastSentPos);
                         }
                         else
                         {
                             int part1 = total - lastSentPos;
-                            float[] a = new float[part1];
-                            float[] b = new float[pos];
+                            float[] a = new float[part1 * ch];
+                            float[] b = new float[pos * ch];
                             recClip.GetData(a, lastSentPos);
                             if (pos > 0) recClip.GetData(b, 0);
-                            Array.Copy(a, 0, chunk, 0, part1);
-                            if (pos > 0) Array.Copy(b, 0, chunk, part1, pos);
+                            Array.Copy(a, 0, rawChunk, 0, part1 * ch);
+                            if (pos > 0) Array.Copy(b, 0, rawChunk, part1 * ch, pos * ch);
+                        }
+                        float[] chunk;
+                        if (ch == 1)
+                        {
+                            chunk = rawChunk;
+                        }
+                        else
+                        {
+                            chunk = new float[diff];
+                            for (int i = 0; i < diff; i++) chunk[i] = rawChunk[i * ch];
                         }
                         lastSentPos = pos;
                         SendVoiceBytes((sbyte)12, (sbyte)2, pm, chunk, actualRate);
