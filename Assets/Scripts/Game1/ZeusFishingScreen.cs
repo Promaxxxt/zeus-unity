@@ -122,7 +122,15 @@ namespace Game1
         private List<TopEntry> topList = new List<TopEntry>();
 
         // Mini-game & Animation state
-        private long castStartMs;
+        private long castStartMs, awaitingCastUntil;
+        private int reelSeed, reelRandom;
+        private bool wantBurst, reelAuto;
+        private readonly System.Collections.Generic.List<sbyte> trace17 = new System.Collections.Generic.List<sbyte>();
+        private int next17(int count)
+        {
+            reelRandom = unchecked(reelRandom * 1664525 + 1013904223);
+            return (int)(((uint)reelRandom >> 1) % (uint)count);
+        }
         private long stateStartMs;
         private int biteDelayMs = 2400;
         private int curFishTier = 0;
@@ -246,7 +254,7 @@ namespace Game1
             try
             {
                 m = new Message((sbyte)115);
-                m.writer().writeByte(1);
+                m.writer().writeByte(6);
                 m.writer().writeShort(rodTempId);
                 m.writer().writeShort(baitTempId);
                 Session_ME.gI().sendMessage(m);
@@ -255,7 +263,7 @@ namespace Game1
             finally { if (m != null) m.cleanup(); }
         }
 
-        private static void sendFinish(sbyte outcome, short elapsedMs, bool usedKi)
+        private void sendFinish(sbyte outcome, short elapsedMs, bool usedKi)
         {
             Message m = null;
             try
@@ -265,6 +273,10 @@ namespace Game1
                 m.writer().writeByte(outcome);
                 m.writer().writeShort(elapsedMs);
                 m.writer().writeByte((sbyte)(usedKi ? 1 : 0));
+                m.writer().writeInt(reelSeed);
+                m.writer().writeShort((short)trace17.Count);
+                foreach (sbyte input in trace17) m.writer().writeByte(input);
+                m.writer().writeByte((sbyte)(reelAuto ? 1 : 0));
                 Session_ME.gI().sendMessage(m);
             }
             catch (Exception) { }
@@ -337,8 +349,6 @@ namespace Game1
                     s.soLanCaRong = msg.reader().readInt();
                     s.maxFishWeight = msg.reader().readInt();
                     s.statusBanner = msg.reader().readUTF();
-                    if (s.selectedBaitId == 1932 && s.baitThanCount == 0 && s.baitMaCount > 0) s.selectedBaitId = 1933;
-                    if (s.selectedBaitId == 1933 && s.baitMaCount == 0 && s.baitThanCount > 0) s.selectedBaitId = 1932;
                     if (GameCanvas.currentScreen != s)
                     {
                         s.state = ST_IDLE;
@@ -348,6 +358,7 @@ namespace Game1
                 }
                 else if (sub == 1)
                 {
+                    s.awaitingCastUntil = 0;
                     sbyte ok = msg.reader().readByte();
                     if (ok == 0)
                     {
@@ -363,6 +374,8 @@ namespace Game1
                         s.selectedBaitId = msg.reader().readShort();
                         s.baitThanCount = msg.reader().readInt();
                         s.baitMaCount = msg.reader().readInt();
+                        s.reelRandom = s.reelSeed = msg.reader().readInt();
+                        s.trace17.Clear(); s.wantBurst = false; s.reelAuto = s.autoMode;
                         s.castStartMs = mSystem.currentTimeMillis();
                         s.stateStartMs = s.castStartMs;
                         s.sentFinish = false;
@@ -491,7 +504,7 @@ namespace Game1
             if (sentFinish) return;
             sentFinish = true;
             long elapsed = mSystem.currentTimeMillis() - castStartMs;
-            short elShort = (short)System.Math.Min(30000, System.Math.Max(0, elapsed));
+            short elShort = unchecked((short)System.Math.Min(65535, System.Math.Max(0, elapsed)));
             sendFinish(outcome, elShort, usedKiBurst);
         }
 
@@ -499,6 +512,9 @@ namespace Game1
         {
             RodInfo r = CurRod();
             if (r == null) { statusBanner = "Chưa có Cần Câu VIP!"; return; }
+            long now17 = mSystem.currentTimeMillis();
+            if (now17 < awaitingCastUntil) return;
+            awaitingCastUntil = now17 + 12000;
             sendCast((short)r.id, (short)selectedBaitId);
         }
 
@@ -560,7 +576,11 @@ namespace Game1
             }
             else if (state == ST_REELING && !sentFinish)
             {
+                if (trace17.Count >= 18000) { finishMiniGame(0); return; }
                 totalReelFrames++;
+                bool burst17 = kiCharge >= 100f && (autoMode || wantBurst);
+                wantBurst = false;
+                reelAuto = reelAuto || autoMode;
 
                 if (stunFrames > 0)
                 {
@@ -570,10 +590,10 @@ namespace Game1
                 }
                 else
                 {
-                    if (System.Math.Abs(fishPos - fishTarget) < 3.5f || (tickCount % (curDifficulty >= 3 ? 22 : 34) == 0))
+                    if (System.Math.Abs(fishPos - fishTarget) < 3.5f || (totalReelFrames % (curDifficulty >= 3 ? 22 : 34) == 0))
                     {
-                        fishTarget = rng.Next(8, 92);
-                        if (curDifficulty >= 3 && rng.Next(100) < (curDifficulty == 4 ? 38 : 20))
+                        fishTarget = 8 + next17(84);
+                        if (curDifficulty >= 3 && next17(100) < (curDifficulty == 4 ? 38 : 20))
                         {
                             fishThrashing = true;
                             thrashTimer = 24;
@@ -599,7 +619,7 @@ namespace Game1
                 if (autoMode)
                 {
                     isHoldingNow = (barPos < fishPos - 2f);
-                    if (kiCharge >= 100f) triggerKiBurst();
+
                 }
                 else
                 {
@@ -607,6 +627,8 @@ namespace Game1
                     isHoldingNow = !onKiBtn && GameCanvas.isPointerDown && GameCanvas.isPointerHoldIn(px, py + 24, pw, ph - 24);
                 }
 
+                if (burst17) triggerKiBurst();
+                trace17.Add((sbyte)((isHoldingNow ? 1 : 0) + (burst17 ? 2 : 0)));
                 if (isHoldingNow) barVel += 0.62f;
                 else barVel -= 0.56f;
                 barVel *= 0.86f;
@@ -681,7 +703,7 @@ namespace Game1
                 if (autoMode && now - stateStartMs >= 1800)
                 {
                     RodInfo cr = CurRod();
-                    int totalBait = baitThanCount + baitMaCount;
+                    int totalBait = selectedBaitId == 1933 ? baitMaCount : baitThanCount;
                     if (inFishingMap && cr != null && cr.durability > 0 && totalBait >= cr.baitNeed)
                     {
                         doCastNow();
@@ -966,7 +988,7 @@ namespace Game1
                 return;
             }
             mFont.tahoma_7_white.drawString(g, r.name + "  |  Bền: " + r.durability + "/" + r.maxDurability + "  |  Dẻo: " + r.antiBreak + "%/" + r.maxAntiBreak + "%", px + pw / 2, oy + 24, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Xu Vàng: " + NinjaUtil.getMoneys(xuVangCount) + "   |   NL Zeus: " + NinjaUtil.getMoneys(nlZeusCount), px + pw / 2, oy + 40, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Xu Vàng: " + NinjaUtil.getMoneys(xuVangCount) + "   |   NL Nats: " + NinjaUtil.getMoneys(nlZeusCount), px + pw / 2, oy + 40, mFont.CENTER);
 
             string durBtn = (r.durability >= r.maxDurability) ? "BỀN: TỐI ĐA" : "+100 BỀN (5k Xu)";
             string antiBtn = (r.antiBreak >= r.maxAntiBreak) ? "DẺO: TỐI ĐA" : "+10% DẺO (100k)";
@@ -1061,7 +1083,8 @@ namespace Game1
             {
                 GameCanvas.isPointerJustRelease = false;
                 autoMode = false;
-                if (state == ST_CASTING || state == ST_WAITING || state == ST_BITE || state == ST_REELING) sendSimple(3);
+                if (awaitingCastUntil > 0 || state == ST_CASTING || state == ST_WAITING || state == ST_BITE || state == ST_REELING) sendSimple(3);
+                awaitingCastUntil = 0;
                 state = ST_IDLE;
                 viewMode = MODE_FISH;
                 GameScr.gI().switchToMe();
@@ -1137,7 +1160,7 @@ namespace Game1
                 && GameCanvas.isPointerHoldIn(px + pw / 2 - 52, py + 34, 104, 24))
             {
                 GameCanvas.isPointerJustRelease = false;
-                triggerKiBurst();
+                wantBurst = true;
                 return;
             }
 

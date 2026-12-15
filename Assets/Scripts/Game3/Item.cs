@@ -403,7 +403,7 @@ namespace Game3
 		public bool isTypeBody()
         {
             if ((0 <= template.type && template.type < 6) || template.type == 32 || template.type == 11 || template.type == 23
-                || template.type == 24 || template.type == 75 || template.type == 74 || template.type == 72 || template.type == 21 || template.type == 35 || template.type == 39 || template.type == 40 || template.type == 41)
+                || template.type == 24 || template.type == 75 || template.type == 74 || template.type == 72 || template.type == 21 || template.type == 35 || template.type == 39 || template.type == 40 || template.type == 41 || template.type == 42)
             {
 				return true;
 			}

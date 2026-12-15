@@ -30,11 +30,18 @@ namespace Game1
         public static long cd10EndMs = 0L;
         public static long buff6EndMs = 0L;
 
-        public static string[] ringNames = new string[10] {"...","...","...","...","...","...","...","...","...","..."};
-        public static string[] ringDetails = (string[])ringNames.Clone();
+        public static string[] ringNames = new string[10] {
+            "Vòng 1", "Vòng 2", "Vòng 3", "Vòng 4", "Vòng 5",
+            "Vòng 6", "Vòng 7", "Vòng 8", "Vòng 9", "Vòng 10 (Thần)"
+        };
+        public static string[] ringDetails = new string[10] {
+            "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải...",
+            "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải...", "Đang tải..."
+        };
+
         private static readonly string[] ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" };
-
-
+        private static readonly string[] TIER_SHORT = { "", "Tr", "Và", "Tí", "Đe", "Đỏ", "VK" };
+        private static readonly string[] TIER_LABEL = { "", "TRẮNG", "VÀNG", "TÍM", "ĐEN", "ĐỎ", "VÀNG KIM" };
         private int sel = 0;
         private int scrollY = 0;
 
@@ -55,10 +62,8 @@ namespace Game1
 
         public static void open()
         {
-            NatsText.Request();
             ZeusUI.Load();
             sendAction(0, 0);
-            gI().choice=-1;
             gI().scrollY = 0;
             gI().switchToMe();
         }
@@ -116,9 +121,6 @@ namespace Game1
             try
             {
                 sbyte sub = msg.reader().readByte();
-                if(sub==19){NatsText.Load(msg);return;}
-                if(sub==18){ZeusVoHonVfx.Retarget20(msg);return;}
-                if(sub==16){ZeusVoHonVfx.Bite20(msg.reader().readInt(),msg.reader().readByte(),msg.reader().readShort(),msg.reader().readShort());return;}
                 if (sub == 10) { ZeusVoHonScr.onSyncData(msg); return; }
                 if (sub == 11) { ZeusVoHonVfx.onSyncMapChar(msg); return; }
                 if (sub == 13) { ZeusVoHonVfx.onAbsorbCeremony(msg); return; }
@@ -140,9 +142,6 @@ namespace Game1
                         ringNames[i] = msg.reader().readUTF();
                         ringDetails[i] = msg.reader().readUTF();
                     }
-                    bool ratesReady=msg.reader().available()>=60;
-                    for(int i=0;i<10;i++)for(int t=1;t<=6;t++)rates[i,t]=ratesReady?(int)msg.reader().readByte():0;
-                    gI().choice=-1;
                     Char me0 = Char.myCharz();
                     if (me0 != null) ZeusHonHoanVfx.SetPlayerRings(me0.charID, myEnabled, myRings, false);
                     return;
@@ -243,10 +242,10 @@ namespace Game1
             int py = (GameCanvas.h - ph) / 2;
             long now = mSystem.currentTimeMillis();
 
-            string stTxt = myEnabled ? NatsText.Get("hh.ui.1") : NatsText.Get("hh.ui.2");
-            string sub = CountUnlocked() + "/10 (" + stTxt + NatsText.Get("hh.ui.3") + myManh + NatsText.Get("hh.ui.4") + myManhTrang + NatsText.Get("hh.ui.5") + myManhVang + NatsText.Get("hh.ui.6") + myManhTim;
+            string stTxt = myEnabled ? "BẬT" : "TẮT";
+            string sub = CountUnlocked() + "/10 (" + stTxt + ") • M.Thú:" + myManh + " Tr:" + myManhTrang + " Và:" + myManhVang + " Tí:" + myManhTim;
             EnsureHonHoanUiTex();
-            ZeusUI.DrawDragonFrame(g, false, px, py, NatsText.Get("hh.ui.7"), sub);
+            ZeusUI.DrawDragonFrame(g, false, px, py, "THẬP HOÀN THẦN CẤP", sub);
 
             // Cot trai: Luoi 3x3 LON HON (48x42) + O Vong 10 Than Cap (150x26) — tat ca vong deu XOAY 3D truc tiep!
             int gx = px + 36, gy = py + 45;
@@ -276,9 +275,9 @@ namespace Game1
                 }
 
                 mFont.tahoma_7b_white.drawString(g, ROMAN[i], cx + cw / 2, cy + 1, mFont.CENTER);
-                string tag = isAct ? NatsText.Get("hh.ui.8") : NatsText.Get("hh.ui.9");
+                string tag = isAct ? "CĐ" : "BĐ";
                 mFont tagF = isAct ? mFont.tahoma_7b_yellow : mFont.tahoma_7_green;
-                tagF.drawString(g, tag + (tier > 0 ? (" " + NatsText.Get("hh.abbr."+tier)) : ""), cx + cw / 2, cy + 29, mFont.CENTER);
+                tagF.drawString(g, tag + (tier > 0 ? (" " + TIER_SHORT[tier]) : ""), cx + cw / 2, cy + 29, mFont.CENTER);
             }
 
             // O Vong 10 (Than Cap) rong bang ca 3 cot
@@ -292,14 +291,14 @@ namespace Game1
             {
                 ZeusHonHoanVfx.DrawUiSpinRing(g, 9, t10, gx + 28, y10 + 13, 48, 19, now);
             }
-            mFont.tahoma_7b_yellow.drawString(g, NatsText.Get("hh.slot10") + (t10 > 0 ? (" " + NatsText.Get("hh.abbr."+t10)) : ""), gx + tbw / 2 + 16, y10 + 6, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "X • THẦN HOÀN" + (t10 > 0 ? (" " + TIER_SHORT[t10]) : ""), gx + tbw / 2 + 16, y10 + 6, mFont.CENTER);
 
             // Nut Bat/Tat Hon Hoan + Nut chuyen nhanh sang Vo Hon
             int tby = y10 + 27;
             int wToggle = 86;
             int wVh = tbw - wToggle - 4;
-            ZeusUI.DrawDragonBtn(g, gx, tby, wToggle, 22, myEnabled ? 1 : 2, myEnabled ? NatsText.Get("hh.ui.10") : NatsText.Get("hh.ui.11"));
-            ZeusUI.DrawDragonBtn(g, gx + wToggle + 4, tby, wVh, 22, 1, NatsText.Get("hh.ui.12"));
+            ZeusUI.DrawDragonBtn(g, gx, tby, wToggle, 22, myEnabled ? 1 : 2, myEnabled ? "TẮT HH" : "BẬT HH");
+            ZeusUI.DrawDragonBtn(g, gx + wToggle + 4, tby, wVh, 22, 1, "VÕ HỒN");
 
             // Cot phai: Khung trung bay vong XOAY 3D LON + Thong tin chi tiet
             int rx = px + 190, ry = py + 45, rw = 212, rh = 152;
@@ -320,7 +319,7 @@ namespace Game1
             }
             else
             {
-                mFont.tahoma_7_grey.drawString(g, NatsText.Get("hh.ui.13"), stX + stW / 2, stY + 32, mFont.CENTER);
+                mFont.tahoma_7_grey.drawString(g, "(Chưa gắn Hồn Hoàn)", stX + stW / 2, stY + 32, mFont.CENTER);
             }
 
             // Phan chu chi tiet cuon ben duoi san khau
@@ -347,45 +346,21 @@ namespace Game1
                 ZeusUI.DrawDragonBtn(g, rx + rw - 20, ry + rh - 18, 15, 14, 0, "v");
             }
 
-            int by=py+201;
-            ZeusUI.DrawDragonBtn(g,rx,by,104,22,CanUpgrade()?1:0,sel==9?NatsText.Get("hh.ui.14"):ZeusVoHonScr.mySoulLevel<50?NatsText.Get("hh.ui.15"):selTier>=Limit()?NatsText.Get("hh.ui.16"):selTier==0?NatsText.Get("hh.ui.17"):NatsText.Get("hh.ui.18"));
-            ZeusUI.DrawDragonBtn(g,rx+108,by,104,22,2,NatsText.Get("hh.ui.19"));
-            if(choice>=0)Picker(g);
-        }
-        private static int[,] rates=new int[10,7];
-        private int choice=-1;
-        private int Limit(){return sel<=4?4:sel<=7?5:6;}
-        private bool Previous(){return sel==0 || myRings[sel-1]>0;}
-        private bool CanUpgrade(){return sel<9 && Previous() && myRings[sel]<Limit() && ZeusVoHonScr.mySoulLevel>=50;}
-        private void Picker(mGraphics g)
-        {
-            int x=GameCanvas.w/2-120,y=GameCanvas.h/2-100;
-            int req=sel==9?100:System.Math.Min(50,(sel+1)*10);
-            bool ok=Previous() && ZeusVoHonScr.mySoulLevel>=req;
-            if(g!=null){
-                g.setColor(0,0.74f);g.fillRect(0,0,GameCanvas.w,GameCanvas.h);
-                g.setColor(0x132035);g.fillRect(x,y,240,200);
-                g.setColor(0xE2B969);g.drawRect(x,y,240,200);
-                mFont.tahoma_7b_yellow.drawString(g,!Previous()?NatsText.Get("hh.ui.20"):!ok?NatsText.Get("hh.ui.21")+req:NatsText.Get("hh.ui.22")+(sel+1),x+120,y+5,mFont.CENTER);
+            // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
+            int by = py + 201;
+            int bagTier = FindHighestBagRingTier();
+            int maxTierSlot = (sel <= 4) ? 4 : ((sel <= 7) ? 5 : 6);
+            string upLbl = (sel == 9) ? ((selTier >= 6) ? "ĐÃ TỐI ĐA" : "ĐEO TỪ BOSS") : ((selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < maxTierSlot) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA"));
+            int upStyle = (sel == 9) ? 0 : ((selTier < maxTierSlot) ? 1 : 0);
+            if (bagTier > 0)
+            {
+                ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
+                ZeusUI.DrawDragonBtn(g, rx + 108, by, 104, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
             }
-            if(choice==0){
-                for(int t=1;t<=6;t++){
-                    int yy=y+22+(t-1)*25;
-                    bool valid=ok && rates[sel,t]>0 && myBagRings[t-1]>0 && t>myRings[sel];
-                    if(g!=null)ZeusUI.DrawDragonBtn(g,x+8,yy,224,22,valid?2:0,NatsText.Get("hh.color."+t)+"  x"+myBagRings[t-1]+"   "+(rates[sel,t]==0?"--":rates[sel,t]+"%"));
-                    else if(valid && GameCanvas.isPointerHoldIn(x+8,yy,224,22)){choice=t;return;}
-                }
-            }else if(g!=null){
-                mFont.tahoma_7b_yellow.drawString(g,NatsText.Get("hh.color."+choice)+" • "+rates[sel,choice]+"%",x+120,y+43,mFont.CENTER);
-                mFont.tahoma_7_white.drawString(g,NatsText.Get("hh.ui.23"),x+120,y+69,mFont.CENTER);
-                if(rates[sel,choice]<100)mFont.tahoma_7_white.drawString(g,NatsText.Get("hh.ui.24"),x+120,y+91,mFont.CENTER);
-                ZeusUI.DrawDragonBtn(g,x+8,y+129,224,27,2,NatsText.Get("hh.ui.25"));
-            }else if(GameCanvas.isPointerHoldIn(x+8,y+129,224,27)){
-                if(ok && choice>myRings[sel] && myBagRings[choice-1]>0 && rates[sel,choice]>0)sendAbsorb((sbyte)sel,(sbyte)choice);
-                choice=-1;return;
+            else
+            {
+                ZeusUI.DrawDragonBtn(g, rx, by, rw, 22, upStyle, upLbl);
             }
-            if(g!=null)ZeusUI.DrawDragonBtn(g,x+8,y+173,224,22,1,NatsText.Get("hh.ui.26"));
-            else if(GameCanvas.isPointerHoldIn(x+8,y+173,224,22))choice=-1;
         }
 
         public override void updateKey()
@@ -413,7 +388,6 @@ namespace Game1
                 return;
             }
             if (!ZeusUI.IsTap()) return;
-            if(choice>=0){Picker(null);GameCanvas.clearAllPointerEvent();return;}
 
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
@@ -484,32 +458,28 @@ namespace Game1
             }
 
             int by = py + 201;
-            if(GameCanvas.isPointerHoldIn(rx,by,104,22) && CanUpgrade())sendAction(2,(sbyte)sel);
-            if(GameCanvas.isPointerHoldIn(rx+108,by,104,22))choice=0;
-            GameCanvas.clearAllPointerEvent();
-        }
-    }
-    internal static class NatsText
-    {
-        private static System.Collections.Generic.Dictionary<string,string> data=new System.Collections.Generic.Dictionary<string,string>();
-        internal static string Get(string key,string fallback="..."){
-            string value;
-            return data.TryGetValue(key,out value)?value:fallback;
-        }
-        internal static void Request(){ZeusHonHoanScr.sendAction(19,0);}
-        internal static void Load(Message msg){
-            if(msg.reader().readByte()!=1)return;
-            int n=msg.reader().readShort();
-            if(n<1 || n>600)return;
-            var next=new System.Collections.Generic.Dictionary<string,string>(n);
-            for(int i=0;i<n;i++){
-                string k=msg.reader().readUTF();
-                next.Add(k,msg.reader().readUTF());
+            int bagTier = FindHighestBagRingTier();
+            if (bagTier > 0)
+            {
+                if (GameCanvas.isPointerHoldIn(rx, by, 104, 22))
+                {
+                    sendAction(2, (sbyte)sel);
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(rx + 108, by, 104, 22))
+                {
+                    sendAbsorb((sbyte)sel, (sbyte)bagTier);
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
             }
-            if(!next.ContainsKey("cd.3"))return;
-            data=next;
-            ZeusVoHonVfx.SetUiSizes(next);
-            ZeusThanKhiVfx.SetUiSizes(next);
+            else if (GameCanvas.isPointerHoldIn(rx, by, rw, 22))
+            {
+                sendAction(2, (sbyte)sel);
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
         }
     }
 }

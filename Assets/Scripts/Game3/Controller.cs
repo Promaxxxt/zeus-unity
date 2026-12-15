@@ -650,7 +650,7 @@ namespace Game3
                             }
                             if (b21 == 2)
                             {
-                                sbyte b22 = msg.reader().readByte();
+                                int b22 = msg.reader().readUnsignedByte();
                                 for (int num36 = 0; num36 < GameCanvas.panel.vMyGD.size(); num36++)
                                 {
                                     Item item = (Item)GameCanvas.panel.vMyGD.elementAt(num36);
@@ -677,7 +677,7 @@ namespace Game3
                                     GameCanvas.panel2.vFriendGD.removeAllElements();
                                 }
                                 int friendMoneyGD = msg.reader().readInt();
-                                sbyte b23 = msg.reader().readByte();
+                                int b23 = msg.reader().readUnsignedByte();
                                 Res.outz("item size = " + b23);
                                 for (int num37 = 0; num37 < b23; num37++)
                                 {
@@ -896,7 +896,7 @@ namespace Game3
                                 sbyte b36 = msg.reader().readByte();
                                 for (int num78 = 0; num78 < b36; num78++)
                                 {
-                                    sbyte b37 = msg.reader().readByte();
+                                    int b37 = msg.reader().readUnsignedByte();
                                     for (int num79 = 0; num79 < Char.myCharz().arrItemBag.Length; num79++)
                                     {
                                         Item item3 = Char.myCharz().arrItemBag[num79];
@@ -1860,17 +1860,24 @@ namespace Game3
                                 PhucLoiList.arrPhucLoi[k].action = msg.reader().readInt();
                                 PhucLoiList.arrPhucLoi[k].tichLuy = msg.reader().readUTF();
                                 int sizee = msg.reader().readUnsignedByte();
-                                Char.myCharz().active_phucloi = new int[sizee];
+                                if(k==0) Char.myCharz().active_phucloi = new int[sizee];
                                 PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates = new PhucLoiTemplate[MaxTab];
                                 for (int j = 0; j < sizee; j++)
                                 {
-                                    Char.myCharz().active_phucloi[j] = msg.reader().readInt();
+                                    int claimed18 = msg.reader().readInt();
                                     int tabidd = msg.reader().readInt();
                                     if (tabidd == tablistid)
                                     {
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz] = new PhucLoiTemplate();
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].tabId = msg.reader().readInt();
-                                        PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].Id = msg.reader().readInt();
+                                        int rewardId18=msg.reader().readInt();
+                                        PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].Id=rewardId18;
+                                        if(rewardId18>=0 && rewardId18<=65535){
+                                            int[] flags18=Char.myCharz().active_phucloi;
+                                            if(flags18.Length<=rewardId18)System.Array.Resize(ref flags18,rewardId18+1);
+                                            flags18[rewardId18]=claimed18;
+                                            Char.myCharz().active_phucloi=flags18;
+                                        }
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].info = msg.reader().readUTF();
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].max_count = msg.reader().readInt();
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].active = msg.reader().readByte();

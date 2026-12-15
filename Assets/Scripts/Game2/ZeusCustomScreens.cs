@@ -409,7 +409,7 @@ namespace Game2
                     for (int i = 0; i < bag.Length; i++)
                     {
                         if (bag[i] != null && bag[i].template != null && bag[i].template.id == 1816)
-                            total += bag[i].quantity;
+                            total = (int)System.Math.Min(int.MaxValue, (long)total + bag[i].quantity);
                     }
                 }
             }
@@ -825,8 +825,8 @@ namespace Game2
     // ==================== 3. RƯƠNG SƯU TẦM (109) - LƯỚI ICON VẬT PHẨM THẬT ====================
     public class ZeusRuongSuuTamScr : mScreen
     {
-        public class RuongCatalog { public int id; public byte type; public short tempId; public int optId; public int optParam; }
-        public class RuongItem { public short tempId; public int qty; public string info; public string content; }
+        public class RuongCatalog { public int slot=-1; public int id; public byte type; public short tempId; public int optId; public int optParam; }
+        public class RuongItem { public int slot; public short tempId; public int qty; public string info; public string content; }
 
         private static ZeusRuongSuuTamScr _instance;
         public static List<RuongCatalog>[] catalogs = new List<RuongCatalog>[5] { new List<RuongCatalog>(), new List<RuongCatalog>(), new List<RuongCatalog>(), new List<RuongCatalog>(), new List<RuongCatalog>() };
@@ -893,7 +893,7 @@ namespace Game2
                     tabs[sub - 1] = list;
                     for (int i = 0; i < sz; i++)
                     {
-                        RuongItem it = new RuongItem();
+                        RuongItem it = new RuongItem(); it.slot=i;
                         it.tempId = msg.reader().readShort();
                         if (it.tempId == -1) continue;
                         it.qty = msg.reader().readInt();
@@ -942,7 +942,7 @@ namespace Game2
         private static List<RuongCatalog> GetBagMatches(int tabIdx)
         {
             List<RuongCatalog> res = new List<RuongCatalog>();
-            HashSet<short> seen = new HashSet<short>();
+
             try
             {
                 Item[] bag = Char.myCharz().arrItemBag;
@@ -952,12 +952,11 @@ namespace Game2
                     {
                         if (bag[i] == null || bag[i].template == null) continue;
                         short tid = bag[i].template.id;
-                        if (seen.Contains(tid)) continue;
+
                         RuongCatalog match = FindCatalog(tabIdx, tid);
                         if (match != null)
                         {
-                            seen.Add(tid);
-                            res.Add(match);
+                            res.Add(new RuongCatalog { slot=i,id=match.id,type=match.type,tempId=tid,optId=match.optId,optParam=match.optParam });
                         }
                     }
                 }
@@ -984,6 +983,7 @@ namespace Game2
             List<int> order = new List<int>();
             for (int t = 0; t < 5; t++)
             {
+                HashSet<long> applied=new HashSet<long>();
                 List<RuongItem> owned = tabs[t];
                 List<RuongCatalog> cat = catalogs[t];
                 for (int k = 0; k < owned.Count; k++)
@@ -995,8 +995,10 @@ namespace Game2
                         {
                             int oid = cat[i].optId;
                             if (!sumOpts.ContainsKey(oid)) { sumOpts[oid] = 0; order.Add(oid); }
-                            sumOpts[oid] += cat[i].optParam;
-                            break;
+                            if (!applied.Add(((long)tid << 32) | (uint)oid)) continue;
+                            int value=cat[i].optParam;
+                            if (oid==156 || oid==183) sumOpts[oid]=System.Math.Max(sumOpts[oid],oid==183?System.Math.Min(100,value):value);
+                            else sumOpts[oid]+=value;
                         }
                     }
                 }
@@ -1166,6 +1168,7 @@ namespace Game2
                 bool inBag = HasInBag(selTid);
                 int stStyle = owned ? 2 : (inBag ? 1 : 3);
                 string stText = owned ? "Đã sưu tầm" : (inBag ? "Có trong túi" : "Chưa có");
+                if(viewMode==0) stText="Ô túi "+(activeList[pageStart+selIdx].slot+1);
                 ZeusUI.DrawDragonBtn(g, pvx + 5, pvy + 65, pvw - 10, 17, stStyle, stText);
             }
             else
@@ -1274,7 +1277,9 @@ namespace Game2
                 {
                     short tid = activeList[pageStart + selIdx].tempId;
                     // viewMode 0 = BỎ VÀO (action 0), viewMode 2 = BỎ RA (action 1)
-                    sendOp(viewMode == 0 ? (sbyte)0 : (sbyte)1, (sbyte)curTab, tid);
+                    int index=activeList[pageStart+selIdx].slot;
+                    if(viewMode!=0)foreach(RuongItem ownedItem in tabs[curTab])if(ownedItem.tempId==tid){index=ownedItem.slot;break;}
+                    if(index>=0)sendOp(viewMode == 0 ? (sbyte)0 : (sbyte)1, (sbyte)curTab, ((index+1)<<16) | (ushort)tid);
                 }
                 GameCanvas.isPointerJustRelease = false; return;
             }
@@ -1380,7 +1385,7 @@ namespace Game2
                     for (int i = 0; i < bag.Length; i++)
                     {
                         if (bag[i] != null && bag[i].template != null && bag[i].template.id == tempId)
-                            total += bag[i].quantity;
+                            total = (int)System.Math.Min(int.MaxValue, (long)total + bag[i].quantity);
                     }
                 }
             }
@@ -1540,7 +1545,7 @@ namespace Game2
             // Modal xem chỉ số 1 bộ hoặc tổng cả 5 bộ Khảm Ngọc
             if (statModalMode == 1 || statModalMode == 2)
             {
-                int mw = 310, mh = 186;
+                int mw = 424, mh = 208;
                 int mx = (GameCanvas.w - mw) / 2;
                 int my = (GameCanvas.h - mh) / 2;
                 g.setColor(0x000000, 0.65f);
@@ -1553,6 +1558,7 @@ namespace Game2
                 ZeusUI.DrawDragonBtn(g, mx + mw - 22, my + 3, 19, 17, 1, "X");
 
                 Dictionary<int, int> sumOpts = new Dictionary<int, int>();
+                int[,] percents = new int[5, 104];
                 int startS = (statModalMode == 1) ? (curSet * 7) : 0;
                 int endS = (statModalMode == 1) ? System.Math.Min(templates.Count, curSet * 7 + 7) : templates.Count;
                 int activeCount = 0;
@@ -1566,6 +1572,8 @@ namespace Game2
                         for (int k = 0; k <= maxK; k++)
                         {
                             LevelInfo li = templates[si].levels[k];
+                            if ((li.optId == 50 || li.optId == 77 || li.optId == 103) && si < 35)
+                                percents[si / 7, li.optId] += li.optParam;
                             if (sumOpts.ContainsKey(li.optId)) sumOpts[li.optId] += li.optParam;
                             else sumOpts[li.optId] = li.optParam;
                         }
@@ -1583,9 +1591,19 @@ namespace Game2
                     int drawn = 0;
                     foreach (KeyValuePair<int, int> kv in sumOpts)
                     {
-                        if (drawn >= 9) break;
-                        mFont.tahoma_7b_green2.drawString(g, "• " + FormatOpt(kv.Key, kv.Value), mx + 12, ly, mFont.LEFT);
-                        ly += 13;
+                        string line17 = FormatOpt(kv.Key, kv.Value);
+                        if (kv.Key == 50 || kv.Key == 77 || kv.Key == 103)
+                        {
+                            double factor = 1d;
+                            for (int set = 0; set < 5; set++) factor *= 1d + percents[set, kv.Key] / 100d;
+                            line17 = (kv.Key == 50 ? "Sức đánh" : kv.Key == 77 ? "HP" : "KI") + " x" + factor.ToString("0.######");
+                        }
+                        if (kv.Key == 18 || kv.Key == 108)
+                            line17 = (kv.Key == 18 ? "Chính xác " : "Né đòn ") + System.Math.Min(100, kv.Value) + "% (trần 100%)";
+                        if (kv.Key == 156) line17 = "Đấm cộng dồn tối đa " + kv.Value + "%";
+                        if (kv.Key == 78) line17 = "Sức Hủy Diệt +" + kv.Value + "%";
+                        if (kv.Key == 95 || kv.Key == 96) line17 = (kv.Key == 95 ? "Hút HP " : "Hút KI ") + kv.Value + "%";
+                        mFont.tahoma_7b_green2.drawString(g, "• " + line17, mx + 9 + (drawn / 10) * 210, ly + 13 * (drawn % 10), mFont.LEFT);
                         drawn++;
                     }
                 }
@@ -1678,6 +1696,10 @@ namespace Game2
         public class Recipe { public int id, rewardId; public string tabName, binhName, timeStr, info; public List<Mat> mats = new List<Mat>(); }
         public class CraftSlot { public int idBinh; public long remainMs; public string status; }
 
+        private int chosen;
+        private static long received;
+        private static long Clock(){return (long)(System.Diagnostics.Stopwatch.GetTimestamp()*(1000.0/System.Diagnostics.Stopwatch.Frequency));}
+        private static long Left(CraftSlot slot){return System.Math.Max(0L,slot.remainMs-System.Math.Max(0L,Clock()-received));}
         private static ZeusPhongThiNghiemScr _instance;
         public static List<Recipe> recipes = new List<Recipe>();
         public static List<CraftSlot> slots = new List<CraftSlot>();
@@ -1745,7 +1767,7 @@ namespace Game2
                         cs2.status = msg.reader().readUTF();
                         sl.Add(cs2);
                     }
-                    slots = sl;
+                    received=Clock();slots = sl; if(gI().chosen>=sl.Count)gI().chosen=0;
                 }
             }
             catch (Exception) { }
@@ -1760,7 +1782,7 @@ namespace Game2
                 if (bag != null)
                 {
                     for (int i = 0; i < bag.Length; i++)
-                        if (bag[i] != null && bag[i].template != null && bag[i].template.id == tempId) total += bag[i].quantity;
+                        if (bag[i] != null && bag[i].template != null && bag[i].template.id == tempId) total = (int)System.Math.Min(int.MaxValue, (long)total + bag[i].quantity);
                 }
             }
             catch (Exception) { }
@@ -1817,7 +1839,7 @@ namespace Game2
             ZeusUI.DrawDragonBtn(g, rx + 114, ry + 29, rw - 120, 17, 1, rewName);
 
             // Middle Ribbon: NGUYÊN LIỆU YÊU CẦU
-            ZeusUI.DrawDragonBtn(g, rx + rw / 2 - 66, ry + 60, 132, 16, 1, "NGUYÊN LIỆU YÊU CẦU");
+            mFont.tahoma_7b_dark.drawString(g, cur.info ?? "", rx + rw/2, ry + 60, mFont.CENTER);
 
             // 3 Side-by-Side Parchment Material Cards (y = ry + 80, h = 64)
             int mCnt = System.Math.Min(3, cur.mats.Count);
@@ -1840,9 +1862,26 @@ namespace Game2
                 ZeusUI.DrawDragonBtn(g, mx + 8, my + 45, cardW - 16, 14, have >= need ? 2 : 0, "x" + need + " (" + have + ")");
             }
 
-            // Bottom 2 Dragon Buttons: ĐIỀU CHẾ & NHẬN THÀNH PHẨM (y = ry + 150, h = 26)
-            ZeusUI.DrawDragonBtn(g, rx + 4, ry + 150, 130, 26, 1, "ĐIỀU CHẾ");
-            ZeusUI.DrawDragonBtn(g, rx + 142, ry + 150, 130, 26, 2, "NHẬN THÀNH PHẨM");
+            ZeusUI.DrawDragonBtn(g,lx,ly+104,26,22,0,"<");
+            ZeusUI.DrawDragonBtn(g,lx+88,ly+104,26,22,0,">");
+            ZeusUI.DrawDragonBtn(g,lx+27,ly+104,60,22,1,slots.Count==0?"...":(chosen+1)+"/"+slots.Count);
+            ZeusUI.DrawDragonBtn(g,lx,ly+153,lw,23,0,"Mở thêm lọ");
+            if(chosen<slots.Count){
+                CraftSlot flask=slots[chosen];
+                long seconds=(Left(flask)+999)/1000;
+                string label="Lọ trống";
+                if(flask.idBinh>=0){
+                    label=flask.idBinh<recipes.Count?recipes[flask.idBinh].tabName:"Lọ";
+                    label+=seconds==0?" • Xong":" "+(seconds/60)+":"+(seconds%60).ToString("00");
+                }
+                ZeusUI.DrawDragonBtn(g,lx,ly+128,lw,22,0,label);
+                if(flask.idBinh<0)ZeusUI.DrawDragonBtn(g,rx+4,ry+150,268,26,1,"Điều chế vào lọ "+(chosen+1));
+                else if(seconds==0)ZeusUI.DrawDragonBtn(g,rx+4,ry+150,268,26,2,"Nhận thành phẩm lọ "+(chosen+1));
+                else{
+                    ZeusUI.DrawDragonBtn(g,rx+4,ry+150,130,26,1,"Tăng tốc");
+                    ZeusUI.DrawDragonBtn(g,rx+142,ry+150,130,26,0,"Hủy và hoàn đồ");
+                }
+            }
             if (GameScr.info1 != null) GameScr.info1.paint(g);
         }
 
@@ -1870,8 +1909,23 @@ namespace Game2
             int rx = px + 146, ry = py + 48;
             if (recipes.Count > 0)
             {
-                if (GameCanvas.isPointerHoldIn(rx + 4, ry + 150, 130, 26)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(2, recipes[selIdx].id, 1); return; }
-                if (GameCanvas.isPointerHoldIn(rx + 142, ry + 150, 130, 26)) { GameCanvas.isPointerJustRelease = false; sendTwoInt(3, recipes[selIdx].id, 0); return; }
+                if(GameCanvas.isPointerHoldIn(lx,ly+153,lw,23)){ GameCanvas.isPointerJustRelease=false;sendSimple(4);return; }
+                if(slots.Count==0 || chosen>=slots.Count || selIdx>=recipes.Count)return;
+                if(GameCanvas.isPointerHoldIn(lx,ly+104,lw,22)){
+                    GameCanvas.isPointerJustRelease=false;
+                    chosen=(chosen+slots.Count+(GameCanvas.px<lx+lw/2?-1:1))%slots.Count;
+                    if(slots[chosen].idBinh>=0 && slots[chosen].idBinh<recipes.Count)selIdx=slots[chosen].idBinh;
+                    return;
+                }
+                if(GameCanvas.isPointerHoldIn(rx+4,ry+150,268,26)){
+                    GameCanvas.isPointerJustRelease=false;
+                    CraftSlot flask=slots[chosen];
+                    if(flask.idBinh<0)sendTwoInt(2,chosen,recipes[selIdx].id);
+                    else if(Left(flask)==0)sendTwoInt(3,flask.idBinh,chosen);
+                    else if(GameCanvas.px<rx+134)sendTwoInt(5,flask.idBinh,chosen);
+                    else if(GameCanvas.px>=rx+142)sendTwoInt(6,flask.idBinh,chosen);
+                    return;
+                }
             }
         }
     }

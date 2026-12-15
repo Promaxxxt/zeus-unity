@@ -64,6 +64,22 @@ namespace Game2.BagVip
                 if (sc.cmy < 0 && !s.isDowning) sc.cmy -= sc.cmy / 2;
                 else if (sc.cmy > sc.cmyLim && !s.isDowning) sc.cmy -= (sc.cmy - sc.cmyLim + 6) / 2;
                 if (s.isDowning) GameCanvas.isPointerMove = false;
+                if (sc == scrollBag && s.isFinish && s.selected >= 0)
+                {
+                    Item[] items = (currIndex == 0) ? Char.myCharz().arrItemBag : Char.myCharz().arrItemBox;
+                    if (items != null && s.selected < items.Length && items[s.selected] != null && items[s.selected].template != null)
+                    {
+                        isBody = false;
+                        itemDetails = items[s.selected];
+                        isItemInfo = true;
+                        typePaint = (currIndex == 0) ? TypePaint.typeBag : TypePaint.typeBox;
+                        selected = s.selected;
+                        InitScrollInfo();
+                        ZeusSfx.PlayClick();
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                }
                 GameCanvas.clearKeyHold();
             }
         }

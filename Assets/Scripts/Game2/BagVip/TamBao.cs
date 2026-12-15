@@ -94,23 +94,6 @@ namespace Game2.BagVip
             return KEY_FALLBACK_ICONS[keyIdx];
         }
 
-        private void AutoDetectKey(bool forceIfEmpty)
-        {
-            if (!forceIfEmpty && GetItemQuantity(KEY_IDS[selectedKeyIndex]) > 0) return;
-            // Uu tien tu nhan dien: Xu THAN (1) -> Xu MA (2) -> Xu ZEUS (0)
-            int[] priority = { 1, 2, 0 };
-            for (int i = 0; i < priority.Length; i++)
-            {
-                int idx = priority[i];
-                if (GetItemQuantity(KEY_IDS[idx]) > 0)
-                {
-                    selectedKeyIndex = idx;
-                    return;
-                }
-            }
-            selectedKeyIndex = 0;
-        }
-
         private bool IsItemInSelectedKeyPool(int itemIdx)
         {
             if (selectedKeyIndex == 0) return itemIdx >= 4 && itemIdx <= 13;
@@ -134,7 +117,7 @@ namespace Game2.BagVip
                     if (bestIdx < 0) bestIdx = i; // Uu tien o hiem nhat (index nho nhat)
                 }
             }
-            if (bestIdx < 0) bestIdx = 0;
+            if (bestIdx < 0) { isSpinning = waitingServer = false; return; }
             winSlotIndex = bestIdx;
 
             if (isShow && isSpinning)
@@ -189,7 +172,6 @@ namespace Game2.BagVip
                         {
                             showX10Result = true;
                         }
-                        AutoDetectKey(false);
                     }
                     else
                     {
@@ -204,7 +186,6 @@ namespace Game2.BagVip
             else if (winFlashTicks > 0)
             {
                 winFlashTicks--;
-                if (winFlashTicks == 0) AutoDetectKey(false);
             }
 
             if (!isItemInfo && !isKeyPicker && !showX10Result)
@@ -220,10 +201,6 @@ namespace Game2.BagVip
         private void StartSpin(int count)
         {
             if (isSpinning) return;
-            if (GetItemQuantity(KEY_IDS[selectedKeyIndex]) < count)
-            {
-                AutoDetectKey(false);
-            }
             int curKeyId = KEY_IDS[selectedKeyIndex];
             if (GetItemQuantity(curKeyId) < count)
             {
@@ -749,7 +726,7 @@ namespace Game2.BagVip
                     {
                         Item item = Char.myCharz().arrItemBag[i];
                         if (item != null && item.template != null && (int)item.template.id == templateId)
-                            totalQuantity += item.quantity;
+                            totalQuantity = (int)System.Math.Min(int.MaxValue, (long)totalQuantity + item.quantity);
                     }
                 }
             }
@@ -767,7 +744,6 @@ namespace Game2.BagVip
                     break;
                 case 999:
                     Service.gI().loadMocTamBao();
-                    AutoDetectKey(true);
                     isShow = true;
                     isSpinning = false;
                     ZeusSfx.PlayOpen();
