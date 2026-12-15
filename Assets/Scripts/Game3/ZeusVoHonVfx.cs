@@ -38,6 +38,17 @@ namespace Game3
             public SwordStorm storm;
             public int[] slashX, slashY;
             public int slashCount;
+            public bool apeInit;
+            public double apeX, apeY;
+            public int apeDir;
+            public long apeLastMs;
+            public long apePunchStartMs;
+            public bool apePunching;
+            public int apeLastHitCycle;
+            public long apeHitMs;
+            public int apeHitX, apeHitY;
+            public int[] boundTypes, boundIds;
+            public int boundCount;
             public long startMs;
         }
 
@@ -86,6 +97,13 @@ namespace Game3
         private static Image vh1S4OrbImg = null;
         private static Image vh1S4HitImg = null;
         private static bool vh1S4ArtLoaded = false;
+        private static readonly Image[] vh4S4SummonFrames = new Image[4];
+        private static readonly Image[] vh4S4RunFrames = new Image[4];
+        private static readonly Image[] vh4S4PunchDownFrames = new Image[4];
+        private static readonly Image[] vh4S4PunchUpFrames = new Image[4];
+        private static Image vh4S4BindImg = null;
+        private static Image vh4S4HitImg = null;
+        private static bool vh4S4ArtLoaded = false;
         private static Image vh5T1TigerImg = null;
         private static Image vh5T2TigerImg = null;
         private static Image vh5T3KingImg = null;
@@ -243,6 +261,21 @@ namespace Game3
             vh1S4HitImg      = GameCanvas.loadImage("/VoHon/vh1_s4_hit.png");
         }
 
+        private static void EnsureVh4S4ArtLoaded()
+        {
+            if (vh4S4ArtLoaded) return;
+            vh4S4ArtLoaded = true;
+            for (int i = 0; i < 4; i++)
+            {
+                vh4S4SummonFrames[i]    = GameCanvas.loadImage("/VoHon/vh4_s4_summon_f" + i + ".png");
+                vh4S4RunFrames[i]       = GameCanvas.loadImage("/VoHon/vh4_s4_run_f" + i + ".png");
+                vh4S4PunchDownFrames[i] = GameCanvas.loadImage("/VoHon/vh4_s4_punch_down_f" + i + ".png");
+                vh4S4PunchUpFrames[i]   = GameCanvas.loadImage("/VoHon/vh4_s4_punch_up_f" + i + ".png");
+            }
+            vh4S4BindImg = GameCanvas.loadImage("/VoHon/vh4_s4_bind.png");
+            vh4S4HitImg  = GameCanvas.loadImage("/VoHon/vh4_s4_hit.png");
+        }
+
         private static void EnsureVh5ArtLoaded()
         {
             if (vh5ArtLoaded) return;
@@ -329,7 +362,7 @@ namespace Game3
                 {
                     List<long> stale = new List<long>();
                     foreach (var pair in activeSkills)
-                        if (anim.startMs - pair.Value.startMs > 18000) stale.Add(pair.Key);
+                        if (anim.startMs - pair.Value.startMs > 25000) stale.Add(pair.Key);
                     foreach (long key in stale) activeSkills.Remove(key);
                 }
                 activeSkills[(long)charId * 5 + anim.evoTier] = anim;
@@ -1805,6 +1838,287 @@ namespace Game3
             // =========================================================================
             if (vhId == 4)
             {
+                if (sk.evoTier == 4)
+                {
+                    // BAC 4: NHU COT THO NGOC — THAI THAN CU VIEN GIANG LAM (TROI 500px + TRIEU HOI 20s + DAM 200ms)
+                    const long SUMMON_MS = 900L;
+                    const long ACTIVE_END_MS = 20900L;
+                    const long TOTAL_DUR_MS = 21600L;
+                    if (elapsed > TOTAL_DUR_MS) { activeSkills.Remove(castKey); return; }
+
+                    EnsureVh4S4ArtLoaded();
+
+                    // 1) Khoi tao danh sach muc tieu bi troi (ban kinh 500px) + vi tri Cu Vien
+                    if (!sk.apeInit)
+                    {
+                        sk.apeInit = true;
+                        sk.apeX = sk.startX;
+                        sk.apeY = sk.startY;
+                        sk.apeDir = (c.cdir >= 0) ? 1 : -1;
+                        sk.apeLastMs = now;
+                        sk.apePunching = false;
+                        sk.apeLastHitCycle = -1;
+                        sk.apeHitMs = -1000L;
+                        sk.boundTypes = new int[32];
+                        sk.boundIds = new int[32];
+                        sk.boundCount = 0;
+                        try
+                        {
+                            if (GameScr.vMob != null)
+                            {
+                                for (int i = 0; i < GameScr.vMob.size() && sk.boundCount < 32; i++)
+                                {
+                                    Mob m = (Mob)GameScr.vMob.elementAt(i);
+                                    if (m == null || m.isDie || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                                    int mdx = m.x - sk.startX, mdy = m.y - sk.startY;
+                                    if (mdx * mdx + mdy * mdy <= 500 * 500)
+                                    {
+                                        sk.boundTypes[sk.boundCount] = 1;
+                                        sk.boundIds[sk.boundCount] = m.mobId;
+                                        sk.boundCount++;
+                                    }
+                                }
+                            }
+                            if (GameScr.vCharInMap != null)
+                            {
+                                for (int i = 0; i < GameScr.vCharInMap.size() && sk.boundCount < 32; i++)
+                                {
+                                    Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+                                    if (ch == null || ch.charID == c.charID || ch.isDie || ch.cHP <= 0) continue;
+                                    if (ch.charID < 0 && ch.clanID == -100) continue;
+                                    if (ch.cTypePk != 5 && ch.cTypePk != 3) continue;
+                                    int cdx = ch.cx - sk.startX, cdy = ch.cy - sk.startY;
+                                    if (cdx * cdx + cdy * cdy <= 500 * 500)
+                                    {
+                                        sk.boundTypes[sk.boundCount] = 2;
+                                        sk.boundIds[sk.boundCount] = ch.charID;
+                                        sk.boundCount++;
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception) { }
+                    }
+
+                    // 2) Ve day leo anh sang troi quanh tat ca muc tieu bi troi con song (suot 20s)
+                    bool hasTarget = false;
+                    int tX = (int)sk.apeX, tY = (int)sk.apeY;
+                    bool foundNearestFallback = false;
+                    double nearestDistSq = 1e18;
+                    int fbX = 0, fbY = 0;
+
+                    double bindPulse = 1.0 + 0.05 * System.Math.Sin(elapsed * 0.010);
+                    double bindAlpha = (elapsed < 200L) ? (elapsed / 200.0)
+                        : ((elapsed > ACTIVE_END_MS) ? System.Math.Max(0.0, 1.0 - (elapsed - ACTIVE_END_MS) / 700.0) : 0.92);
+
+                    for (int bi = 0; bi < sk.boundCount; bi++)
+                    {
+                        int bt = sk.boundTypes[bi];
+                        int bid = sk.boundIds[bi];
+                        bool alive = false;
+                        int ex = 0, ey = 0;
+                        if (bt == 1 && GameScr.vMob != null)
+                        {
+                            for (int i = 0; i < GameScr.vMob.size(); i++)
+                            {
+                                Mob m = (Mob)GameScr.vMob.elementAt(i);
+                                if (m != null && m.mobId == bid && !m.isDie && m.status != 0 && m.status != 1 && m.hp > 0)
+                                {
+                                    alive = true; ex = m.x; ey = m.y; break;
+                                }
+                            }
+                        }
+                        else if (bt == 2 && GameScr.vCharInMap != null)
+                        {
+                            for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                            {
+                                Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+                                if (ch != null && ch.charID == bid && !ch.isDie && ch.cHP > 0)
+                                {
+                                    alive = true; ex = ch.cx; ey = ch.cy; break;
+                                }
+                            }
+                        }
+                        if (!alive) continue;
+
+                        if (vh4S4BindImg != null && bindAlpha > 0.02)
+                        {
+                            g.drawSkill(vh4S4BindImg, ex, ey - 24, 58.0 * bindPulse, 72.0 * bindPulse, 1, 0, 0, bindAlpha);
+                        }
+
+                        if (sk.targetType == bt && sk.targetId == bid)
+                        {
+                            hasTarget = true; tX = ex; tY = ey;
+                        }
+                        double ddx = ex - sk.apeX, ddy = ey - sk.apeY;
+                        double dsq = ddx * ddx + ddy * ddy;
+                        if (dsq < nearestDistSq)
+                        {
+                            nearestDistSq = dsq; fbX = ex; fbY = ey; foundNearestFallback = true;
+                        }
+                    }
+
+                    // Kiem tra target server gui neu chua nam trong boundList
+                    if (!hasTarget && sk.targetType != 0 && sk.targetId != -1)
+                    {
+                        if (sk.targetType == 1 && GameScr.vMob != null)
+                        {
+                            for (int i = 0; i < GameScr.vMob.size(); i++)
+                            {
+                                Mob m = (Mob)GameScr.vMob.elementAt(i);
+                                if (m != null && m.mobId == sk.targetId && !m.isDie && m.status != 0 && m.status != 1 && m.hp > 0)
+                                {
+                                    hasTarget = true; tX = m.x; tY = m.y; break;
+                                }
+                            }
+                        }
+                        else if (sk.targetType == 2 && GameScr.vCharInMap != null)
+                        {
+                            for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                            {
+                                Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+                                if (ch != null && ch.charID == sk.targetId && !ch.isDie && ch.cHP > 0)
+                                {
+                                    hasTarget = true; tX = ch.cx; tY = ch.cy; break;
+                                }
+                            }
+                        }
+                    }
+                    if (!hasTarget && foundNearestFallback)
+                    {
+                        hasTarget = true; tX = fbX; tY = fbY;
+                    }
+
+                    double dt = (now - sk.apeLastMs) / 1000.0;
+                    if (dt < 0.0) dt = 0.0;
+                    if (dt > 0.15) dt = 0.15;
+                    sk.apeLastMs = now;
+
+                    const double APE_SIZE = 196.0;
+                    const double APE_Y_OFF = 86.0; // Bottom-aligned anchor offset
+
+                    // 3) Giai doan trieu hoi (0..900ms)
+                    if (elapsed < SUMMON_MS)
+                    {
+                        int sf = (int)(elapsed * 4L / SUMMON_MS);
+                        if (sf > 3) sf = 3;
+                        if (sf >= 2) TriggerShockOnce(c, sk, 401, 7);
+                        Image sImg = vh4S4SummonFrames[sf];
+                        double sc = 0.72 + 0.28 * (elapsed / (double)SUMMON_MS);
+                        if (sImg != null)
+                        {
+                            g.drawSkill(sImg, sk.apeX, sk.apeY - APE_Y_OFF * sc, APE_SIZE * sc, APE_SIZE * sc, 1, 0, 0, 1.0, .5, .5, sk.apeDir < 0);
+                        }
+                        return;
+                    }
+
+                    // 4) Giai doan tan bien (20.9s..21.6s)
+                    if (elapsed > ACTIVE_END_MS)
+                    {
+                        double fade = System.Math.Max(0.0, 1.0 - (elapsed - ACTIVE_END_MS) / (double)(TOTAL_DUR_MS - ACTIVE_END_MS));
+                        Image endImg = vh4S4SummonFrames[3];
+                        if (endImg != null && fade > 0.02)
+                        {
+                            g.drawSkill(endImg, sk.apeX, sk.apeY - APE_Y_OFF - (1.0 - fade) * 18.0, APE_SIZE, APE_SIZE, 1, 0, 0, fade, .5, .5, sk.apeDir < 0);
+                        }
+                        return;
+                    }
+
+                    // 5) Giai doan san duoi & dam muc tieu (20s)
+                    Image drawApe = vh4S4SummonFrames[3];
+                    double drawOffsetY = 0.0;
+
+                    if (hasTarget)
+                    {
+                        // Muc tieu o tren cao (bay) hay o duoi dat?
+                        bool isAirborne = (tY < sk.apeY - 38.0);
+                        int faceDir = (tX >= sk.apeX) ? 1 : -1;
+                        double standX = tX - faceDir * 56.0;
+                        double standY = isAirborne ? System.Math.Min(sk.startY, tY + 62.0) : tY;
+
+                        double dxS = standX - sk.apeX;
+                        double dyS = standY - sk.apeY;
+                        double distStand = System.Math.Sqrt(dxS * dxS + dyS * dyS);
+                        double dxT = tX - sk.apeX;
+                        double dyT = tY - sk.apeY;
+                        double distTarget = System.Math.Sqrt(dxT * dxT + dyT * dyT);
+
+                        // Phai tiep can muc tieu moi duoc tung don dam!
+                        if (distStand > 28.0 && distTarget > 88.0)
+                        {
+                            sk.apePunching = false;
+                            double step = 760.0 * dt;
+                            if (step >= distStand)
+                            {
+                                sk.apeX = standX;
+                                sk.apeY = standY;
+                            }
+                            else
+                            {
+                                sk.apeX += (dxS / distStand) * step;
+                                sk.apeY += (dyS / distStand) * step;
+                            }
+                            if (System.Math.Abs(dxS) > 3.0) sk.apeDir = (dxS >= 0.0) ? 1 : -1;
+
+                            int rf = (int)((elapsed / 95L) % 4L);
+                            drawApe = vh4S4RunFrames[rf];
+                            drawOffsetY = -System.Math.Abs(System.Math.Sin(elapsed * 0.011)) * 20.0;
+                        }
+                        else
+                        {
+                            // Da tiep can -> dam lien tuc toc danh 200ms!
+                            sk.apeDir = faceDir;
+                            if (!sk.apePunching)
+                            {
+                                sk.apePunching = true;
+                                sk.apePunchStartMs = now;
+                                sk.apeLastHitCycle = -1;
+                            }
+                            long pEl = now - sk.apePunchStartMs;
+                            int cycle = (int)(pEl / 200L);
+                            int pf = (int)((pEl % 200L) / 50L);
+                            if (pf < 0) pf = 0;
+                            if (pf > 3) pf = 3;
+
+                            // Muc tieu o tren khong -> dam len cao; muc tieu o duoi -> dam dam xuong dat!
+                            drawApe = isAirborne ? vh4S4PunchUpFrames[pf] : vh4S4PunchDownFrames[pf];
+
+                            if (pf >= 2 && cycle != sk.apeLastHitCycle)
+                            {
+                                sk.apeLastHitCycle = cycle;
+                                sk.apeHitMs = now;
+                                sk.apeHitX = tX;
+                                sk.apeHitY = tY - 18;
+                                if ((cycle % 3) == 0)
+                                {
+                                    TriggerShockOnce(c, sk, 500 + cycle, 4);
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        sk.apePunching = false;
+                        drawApe = vh4S4SummonFrames[3];
+                    }
+
+                    if (drawApe != null)
+                    {
+                        g.drawSkill(drawApe, sk.apeX, sk.apeY - APE_Y_OFF + drawOffsetY, APE_SIZE, APE_SIZE, 1, 0, 0, 1.0, .5, .5, sk.apeDir < 0);
+                    }
+
+                    // 6) Hieu ung no xung kich khi cu dam trung muc tieu
+                    long hitAge = now - sk.apeHitMs;
+                    if (hitAge >= 0L && hitAge < 185L && vh4S4HitImg != null)
+                    {
+                        double hp = hitAge / 185.0;
+                        double hSz = 78.0 + hp * 58.0;
+                        double hAlpha = 1.0 - hp * hp;
+                        g.drawSkill(vh4S4HitImg, sk.apeHitX, sk.apeHitY, hSz, hSz, 1, 0, (sk.apeLastHitCycle * 37) % 360, hAlpha);
+                    }
+                    return;
+                }
+
                 if (sk.evoTier == 1)
                 {
                     // BAC 1: VO DICH KIM THAN — Giu chuan 5s khop server, them vong hao quang & 8 hat kim quang!
