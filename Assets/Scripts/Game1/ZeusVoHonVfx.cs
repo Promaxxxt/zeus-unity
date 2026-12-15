@@ -137,6 +137,14 @@ namespace Game1
         private static Image vh3S4CraterImg = null;
         private static Image vh3S4PillarImg = null;
         private static bool vh3S4ArtLoaded = false;
+        private static Image vh5S4WhiteTigerImg = null;
+        private static Image vh5S4ShadowCatImg = null;
+        private static readonly Image[] vh5S4UmFrames = new Image[4];
+        private static Image vh5S4FusionRingImg = null;
+        private static Image vh5S4ClawSlashImg = null;
+        private static Image vh5S4BeamImg = null;
+        private static Image vh5S4HitImg = null;
+        private static bool vh5S4ArtLoaded = false;
         // 8 kieu vung bua Cuu Tuyet (goc start -> goc end tinh theo huong phai, -90 la thang dung tren dau, 0 la ngang phai, +40 la dap xuong dat)
         private static readonly double[] VH3_S4_START_DEG = { -145.0,  -20.0,  115.0, -155.0, -125.0,   95.0, -165.0, -210.0 };
         private static readonly double[] VH3_S4_END_DEG   = {   38.0,  135.0,  -55.0,   45.0,   52.0,  -72.0,   48.0,  150.0 };
@@ -344,6 +352,22 @@ namespace Game1
             vh3S4HitImg       = GameCanvas.loadImage("/VoHon/vh3_s4_hit.png");
             vh3S4CraterImg    = GameCanvas.loadImage("/VoHon/vh3_s4_crater.png");
             vh3S4PillarImg    = GameCanvas.loadImage("/VoHon/vh3_s4_pillar.png");
+        }
+
+        private static void EnsureVh5S4ArtLoaded()
+        {
+            if (vh5S4ArtLoaded) return;
+            vh5S4ArtLoaded = true;
+            vh5S4WhiteTigerImg = GameCanvas.loadImage("/VoHon/vh5_s4_white_tiger.png");
+            vh5S4ShadowCatImg  = GameCanvas.loadImage("/VoHon/vh5_s4_shadow_cat.png");
+            for (int i = 0; i < 4; i++)
+            {
+                vh5S4UmFrames[i] = GameCanvas.loadImage("/VoHon/vh5_s4_um_f" + i + ".png");
+            }
+            vh5S4FusionRingImg = GameCanvas.loadImage("/VoHon/vh5_s4_fusion_ring.png");
+            vh5S4ClawSlashImg  = GameCanvas.loadImage("/VoHon/vh5_s4_claw_slash.png");
+            vh5S4BeamImg       = GameCanvas.loadImage("/VoHon/vh5_s4_beam.png");
+            vh5S4HitImg        = GameCanvas.loadImage("/VoHon/vh5_s4_hit.png");
         }
 
         public static bool ApplyCharSkillMotion(Char c)
@@ -2886,6 +2910,196 @@ namespace Game1
             // =========================================================================
             if (vhId == 5)
             {
+                if (sk.evoTier == 4)
+                {
+                    // BAC 4: VO HON DUNG HOP KY — U MINH BACH HO (Kim Cuong Bach Ho + U Minh Linh Mieu)
+                    const long FUSION_END_MS = 1350L;
+                    const long ROAR_END_MS   = 2150L;
+                    const long CLAW_END_MS   = 3950L;
+                    const long BEAM_START_MS = 4250L;
+                    const long BEAM_END_MS   = 5150L;
+                    const long TOTAL_DUR_MS  = 5600L;
+
+                    if (elapsed > TOTAL_DUR_MS) { activeSkills.Remove(castKey); return; }
+
+                    EnsureVh5S4ArtLoaded();
+
+                    int faceDir = (c.cdir >= 0) ? 1 : -1;
+                    int tx, ty;
+                    if (ResolveTargetPos(c, sk, out tx, out ty))
+                    {
+                        faceDir = (tx >= cx) ? 1 : -1;
+                    }
+                    bool mirror = (faceDir < 0);
+                    int centerX = cx;
+                    int centerY = cy - 68;
+
+                    // 1) Giai doan 1: Song Thu Xuat Hien & Dung Hop Am-Duong (0..1350ms)
+                    if (elapsed < FUSION_END_MS)
+                    {
+                        double p = elapsed / (double)FUSION_END_MS;
+                        double radius = 148.0 * (1.0 - p * p);
+                        double swirlAng = p * 4.4;
+                        double fadeMerge = (p < 0.80) ? 1.0 : System.Math.Max(0.0, (1.0 - p) / 0.20);
+
+                        // Vong dung hop trang-tim xoay tang toc giua trung tam
+                        if (vh5S4FusionRingImg != null)
+                        {
+                            double rSz = 78.0 + p * 168.0;
+                            g.drawSkill(vh5S4FusionRingImg, centerX, centerY, rSz, rSz, 1, 0, p * 420.0, System.Math.Min(1.0, p * 1.6));
+                        }
+
+                        // Kim Cuong Bach Ho (trai) & U Minh Linh Mieu (phai) lao xoan oc vao nhau!
+                        double bx = centerX - System.Math.Cos(swirlAng) * radius;
+                        double by = centerY - System.Math.Sin(swirlAng) * (radius * 0.45);
+                        double mx = centerX + System.Math.Cos(swirlAng) * radius;
+                        double my = centerY + System.Math.Sin(swirlAng) * (radius * 0.45);
+
+                        if (vh5S4WhiteTigerImg != null && fadeMerge > 0.02)
+                        {
+                            g.drawSkill(vh5S4WhiteTigerImg, bx, by, 142.0, 142.0, 1, 0, 0, fadeMerge, .5, .5, bx > centerX);
+                        }
+                        if (vh5S4ShadowCatImg != null && fadeMerge > 0.02)
+                        {
+                            g.drawSkill(vh5S4ShadowCatImg, mx, my, 128.0, 128.0, 1, 0, 0, fadeMerge, .5, .5, mx < centerX);
+                        }
+                        if (p > 0.85)
+                        {
+                            TriggerShockOnce(c, sk, 5401, 8);
+                            if (vh5S4HitImg != null)
+                            {
+                                double bp = (p - 0.85) / 0.15;
+                                g.drawSkill(vh5S4HitImg, centerX, centerY, 95.0 + bp * 155.0, 95.0 + bp * 155.0, 1, 0, bp * 60.0, 1.0);
+                            }
+                        }
+                        return;
+                    }
+
+                    // 2) Giai doan 2: U Minh Bach Ho Giang Lam & Gam Uy Ap (1350..2150ms)
+                    if (elapsed < ROAR_END_MS)
+                    {
+                        double p = (elapsed - FUSION_END_MS) / (double)(ROAR_END_MS - FUSION_END_MS);
+                        Image umImg = (p < 0.42) ? vh5S4UmFrames[0] : vh5S4UmFrames[1];
+                        double sc = 0.84 + 0.18 * System.Math.Min(1.0, p * 2.0);
+                        if (vh5S4FusionRingImg != null && p < 0.70)
+                        {
+                            double rp = p / 0.70;
+                            g.drawSkill(vh5S4FusionRingImg, centerX, centerY, 160.0 + rp * 160.0, 160.0 + rp * 160.0, 1, 0, rp * 220.0, (1.0 - rp) * 0.85);
+                        }
+                        if (umImg != null)
+                        {
+                            g.drawSkill(umImg, centerX, centerY - 6, 240.0 * sc, 240.0 * sc, 1, 0, 0, 1.0, .5, .5, mirror);
+                        }
+                        if (p >= 0.44)
+                        {
+                            TriggerShockOnce(c, sk, 5402, 9);
+                            if (vh5S4HitImg != null)
+                            {
+                                double rp = (p - 0.44) / 0.56;
+                                g.drawSkill(vh5S4HitImg, centerX, centerY - 12, 110.0 + rp * 210.0, 110.0 + rp * 210.0, 1, 0, rp * 45.0, (1.0 - rp) * 0.88);
+                            }
+                        }
+                        return;
+                    }
+
+                    // 3) Giai doan 3: 3 Nhat U Minh Cu Trao Lien Hoan (2150..3950ms, moi dot 600ms)
+                    if (elapsed < CLAW_END_MS)
+                    {
+                        long cEl = elapsed - ROAR_END_MS;
+                        int wave = (int)(cEl / 600L);
+                        if (wave > 2) wave = 2;
+                        double wp = (cEl - wave * 600L) / 600.0;
+
+                        // U Minh Bach Ho lao vo ve truoc khi cao
+                        double lunge = System.Math.Sin(wp * 3.14159) * 34.0 * faceDir;
+                        Image umImg = (wp < 0.72) ? vh5S4UmFrames[2] : vh5S4UmFrames[1];
+                        if (umImg != null)
+                        {
+                            g.drawSkill(umImg, centerX + lunge, centerY - 6, 244.0, 244.0, 1, 0, 0, 1.0, .5, .5, mirror);
+                        }
+
+                        if (wp >= 0.25) TriggerShockOnce(c, sk, 5410 + wave, 7);
+
+                        // Ve Cu Trao xe khong gian & no trung don tren toan bo ke dich trong 620px
+                        int[] exs = new int[20];
+                        int[] eys = new int[20];
+                        int eCnt = CollectNearestEnemies(c, 20, 620, exs, eys);
+                        double clawAng = (wave == 0) ? -22.0 : ((wave == 1) ? 28.0 : -8.0);
+                        double clawAlpha = (wp < 0.20) ? (wp / 0.20) : System.Math.Max(0.0, 1.0 - (wp - 0.20) / 0.80);
+
+                        if (vh5S4ClawSlashImg != null && clawAlpha > 0.02)
+                        {
+                            double cSz = 168.0 + wp * 64.0;
+                            g.drawSkill(vh5S4ClawSlashImg, centerX + faceDir * 115, centerY + 12, cSz, cSz, 1, 0, clawAng, clawAlpha, .5, .5, mirror);
+                        }
+                        for (int ei = 0; ei < eCnt; ei++)
+                        {
+                            if (vh5S4ClawSlashImg != null && clawAlpha > 0.02)
+                            {
+                                g.drawSkill(vh5S4ClawSlashImg, exs[ei], eys[ei], 110.0 + wp * 32.0, 110.0 + wp * 32.0, 1, 0, clawAng + (ei % 3) * 18.0, clawAlpha * 0.92, .5, .5, (ei % 2 == 1) ^ mirror);
+                            }
+                            if (vh5S4HitImg != null && wp >= 0.28 && wp <= 0.88)
+                            {
+                                double hp = (wp - 0.28) / 0.60;
+                                g.drawSkill(vh5S4HitImg, exs[ei], eys[ei], 74.0 + hp * 54.0, 74.0 + hp * 54.0, 1, 0, (wave * 40 + ei * 23) % 360, 1.0 - hp * hp);
+                            }
+                        }
+                        return;
+                    }
+
+                    // 4) Giai doan 4: U MINH BACH HO PHA THIEN BA — Cu Phao Nang Luong xuyen man hinh (3950..5600ms)
+                    double endFade = (elapsed > BEAM_END_MS) ? System.Math.Max(0.0, 1.0 - (elapsed - BEAM_END_MS) / (double)(TOTAL_DUR_MS - BEAM_END_MS)) : 1.0;
+                    Image fireImg = (elapsed <= BEAM_END_MS) ? vh5S4UmFrames[3] : vh5S4UmFrames[1];
+                    if (fireImg != null && endFade > 0.02)
+                    {
+                        g.drawSkill(fireImg, centerX, centerY - 6 - (1.0 - endFade) * 20.0, 246.0, 246.0, 1, 0, 0, endFade, .5, .5, mirror);
+                    }
+
+                    int mouthX = centerX + faceDir * 72;
+                    int mouthY = centerY + 12;
+
+                    if (elapsed < BEAM_START_MS)
+                    {
+                        // Tu cau nang luong trang-tim tai mieng ho (3950..4250ms)
+                        double cp = (elapsed - CLAW_END_MS) / (double)(BEAM_START_MS - CLAW_END_MS);
+                        if (vh5S4FusionRingImg != null)
+                        {
+                            double rSz = 128.0 * (1.0 - cp * 0.45);
+                            g.drawSkill(vh5S4FusionRingImg, mouthX, mouthY, rSz, rSz, 1, 0, cp * 360.0, 0.95);
+                        }
+                    }
+                    else if (elapsed <= BEAM_END_MS)
+                    {
+                        // Ban Cu Phao U Minh Pha Thien Ba! (4250..5150ms)
+                        TriggerShockOnce(c, sk, 5499, 12);
+                        double bp = (elapsed - BEAM_START_MS) / (double)(BEAM_END_MS - BEAM_START_MS);
+                        double grow = System.Math.Min(1.0, bp * 5.0);
+                        double bAlpha = (bp < 0.72) ? 1.0 : System.Math.Max(0.0, (1.0 - bp) / 0.28);
+                        double bw = 560.0 * grow;
+                        double bh = 210.0 * (0.85 + 0.18 * System.Math.Sin(bp * 22.0));
+
+                        if (vh5S4BeamImg != null && bAlpha > 0.02)
+                        {
+                            // Pivot 0.04 theo chieu ngang de goc phao dinh chat vao mieng ho va phong dai ra 560px!
+                            g.drawSkill(vh5S4BeamImg, mouthX, mouthY, bw, bh, faceDir, 0, 0, bAlpha, 0.04, 0.50, false);
+                        }
+
+                        // No xung kich lien hoan tren tat ca muc tieu trong tam 650px
+                        int[] exs = new int[20];
+                        int[] eys = new int[20];
+                        int eCnt = CollectNearestEnemies(c, 20, 650, exs, eys);
+                        if (vh5S4HitImg != null && bAlpha > 0.02)
+                        {
+                            double pulse = (elapsed % 180L) / 180.0;
+                            for (int ei = 0; ei < eCnt; ei++)
+                            {
+                                g.drawSkill(vh5S4HitImg, exs[ei], eys[ei], 96.0 + pulse * 68.0, 96.0 + pulse * 68.0, 1, 0, (int)(elapsed * 0.3 + ei * 37) % 360, (1.0 - pulse * 0.5) * bAlpha);
+                            }
+                        }
+                    }
+                    return;
+                }
+
                 EnsureVh5ArtLoaded();
                 int faceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
                 int faceTrans = (faceDir < 0) ? 2 : 0;
