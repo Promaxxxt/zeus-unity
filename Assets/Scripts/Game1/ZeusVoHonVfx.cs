@@ -1017,7 +1017,7 @@ namespace Game1
 
         private static void PaintCast(mGraphics g, Char c, long now, long castKey, VoHonSkillAnim sk)
         {
-            if (c.isDie || now - sk.startMs > 18000) { activeSkills.Remove(castKey); return; }
+            if (c.isDie || now - sk.startMs > 25000) { activeSkills.Remove(castKey); return; }
             long elapsed = now - sk.startMs;
 
             int vhId = sk.voHonId;
@@ -1978,9 +1978,9 @@ namespace Game1
                     if (!sk.hmActive)
                     {
                         sk.hmActive = true;
-                        sk.hmCurX = sk.startX;
-                        sk.hmCurY = sk.startY;
-                        sk.hmGroundY = sk.startY;
+                        sk.hmCurX = cx;
+                        sk.hmCurY = cy;
+                        sk.hmGroundY = cy;
                         sk.hmCurDir = (c.cdir >= 0) ? 1 : -1;
                         sk.hmCurCf = 17;
                         sk.hmLastStrikeIdx = -1;
@@ -2005,7 +2005,7 @@ namespace Game1
                     {
                         double p = elapsed / (double)CHARGE_MS;
                         sk.hmCurX = sk.startX;
-                        sk.hmCurY = sk.startY;
+                        sk.hmCurY = sk.hmGroundY;
                         sk.hmCurCf = 17; // Tu the gong luc giuong chuy
                         hammerDeg = -112.0 + 22.0 * p;
                         hammerScale = 0.65 + 0.45 * p;
@@ -2041,7 +2041,7 @@ namespace Game1
                             sk.hmFromX = sk.hmCurX;
                             sk.hmFromY = sk.hmCurY;
                             int tx, ty;
-                            if (!ResolveTargetPos(c, sk, out tx, out ty))
+                            if (!ResolveLiveTarget(c, sk, out tx, out ty))
                             {
                                 tx = sk.startX + sk.hmCurDir * (75 + (bIdx % 3) * 35);
                                 ty = sk.hmGroundY;
@@ -2926,7 +2926,7 @@ namespace Game1
 
                     int faceDir = (c.cdir >= 0) ? 1 : -1;
                     int tx, ty;
-                    if (ResolveTargetPos(c, sk, out tx, out ty))
+                    if (ResolveLiveTarget(c, sk, out tx, out ty))
                     {
                         faceDir = (tx >= cx) ? 1 : -1;
                     }
