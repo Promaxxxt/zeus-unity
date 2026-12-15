@@ -6332,7 +6332,11 @@ namespace Game2
             }
             cf = array[indexSkill].status;
             paintCharWithoutSkill(g);
-            if (ZeusPlanetSkillVfx.ShouldHideOldSkillBodyEff(this)) return;
+            if (ZeusPlanetSkillVfx.ShouldHideOldSkillBodyEff(this))
+            {
+                indexSkill++;
+                return;
+            }
             if (cdir == 1)
             {
                 if (eff0 != null)
@@ -8054,18 +8058,12 @@ namespace Game2
                     }
                     break;
                 case 25:
-                    if (!ZeusPlanetSkillVfx.TryPlaySpecialCharge(this, 25, timeGong))
-                    {
                     GameScr.addEffectEnd_Target(19, 0, typePaint, this, null, 3, timeGong, 0);
                     GameScr.addEffectEnd_Target(22, 0, typePaint, this, null, 1, timeGong, 0);
-                    }
                     break;
                 case 26:
-                    if (!ZeusPlanetSkillVfx.TryPlaySpecialCharge(this, 26, timeGong))
-                    {
                     GameScr.addEffectEnd_Target(20, 0, typePaint, this, null, 3, timeGong, 0);
                     GameScr.addEffectEnd_Target(23, 0, typePaint, this, null, 1, timeGong, 0);
-                    }
                     break;
             }
             if (this.typeFrame == 1)
@@ -8152,19 +8150,13 @@ namespace Game2
                 }
                 if (this.idskillPaint == 25)
                 {
-                    if (!ZeusPlanetSkillVfx.TryPlaySpecialSkill(this, 25, this.targetDame, timeDame))
-                    {
                     GameScr.addEffectEnd_Target(19, 0, typePaint, this, null, 3, timeDame, 0);
                     GameScr.addEffectEnd_Target(25, 0, typePaint, this, this.targetDame, 1, timeDame, rangeDame);
                 }
-                }
                 if (this.idskillPaint == 26)
                 {
-                    if (!ZeusPlanetSkillVfx.TryPlaySpecialSkill(this, 26, this.targetDame, timeDame))
-                    {
                     GameScr.addEffectEnd_Target(20, 0, typePaint, this, null, 3, timeDame, 0);
                     GameScr.addEffectEnd(26, typeItem, typePaint, targetDame.x, targetDame.y, 2, 0, timeDame, listObj);
-                }
                 }
             }
         }

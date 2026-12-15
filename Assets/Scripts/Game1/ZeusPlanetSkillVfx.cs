@@ -314,9 +314,10 @@ namespace Game1
             if (!HasAllFramesReady(skId)) return;
 
             long now = mSystem.currentTimeMillis();
+            long minRepeatMs = (skId == 17) ? 90L : 180L;
             for (int i = activeAnims.Count - 1; i >= 0; i--)
             {
-                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId && !activeAnims[i].isChargeOnly && now - activeAnims[i].startMs < 180L)
+                if (activeAnims[i].ownerId == c.charID && activeAnims[i].skillId == skId && !activeAnims[i].isChargeOnly && now - activeAnims[i].startMs < minRepeatMs)
                 {
                     return;
                 }
@@ -329,6 +330,7 @@ namespace Game1
 
             long dur = 720L;
             if (IsMeleeSkill(skId)) dur = 500L;
+            else if (skId == 17) dur = 340L;
             else if (skId == 10 || skId == 14) dur = 1400L;
             else if (skId == 6 || skId == 22 || skId == 23) dur = 920L;
             else if (skId == 9 || skId == 13 || skId == 19) dur = 860L;
