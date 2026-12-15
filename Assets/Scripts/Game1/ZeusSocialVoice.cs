@@ -154,15 +154,21 @@ namespace Game1
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
+                bool unityPerm = UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone);
                 AndroidJavaObject act = GetAndroidActivity();
-                using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
+                bool nativePerm = unityPerm;
+                if (act != null)
                 {
-                    if (act == null || !rec.CallStatic<bool>("hasPermission", act))
+                    using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
                     {
-                        UnityEngine.Android.Permission.RequestUserPermission("android.permission.RECORD_AUDIO");
-                        GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic rồi giữ lại!", 0);
-                        return false;
+                        nativePerm = rec.CallStatic<bool>("hasPermission", act);
                     }
+                }
+                if (!unityPerm && !nativePerm)
+                {
+                    UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+                    GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic (hoặc bật trong Cài đặt)!", 0);
+                    return false;
                 }
                 return true;
             }
