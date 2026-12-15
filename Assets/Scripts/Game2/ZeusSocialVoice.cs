@@ -33,6 +33,7 @@ namespace Game2
         private static sbyte pttChannel = 0;
         private static string pttTarget = "";
         private static long pttStartMs = 0;
+        private static long pttFailCooldownUntil = 0;
 
         // Recording state (8kHz mono 8-bit PCM)
         private const int SAMPLE_RATE = 8000;
@@ -51,6 +52,31 @@ namespace Game2
         public static long playingUntilMs = 0;
         private static readonly Dictionary<int, CachedClip> voiceCache = new Dictionary<int, CachedClip>();
         private static readonly List<int> voiceCacheOrder = new List<int>();
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private static AndroidJavaObject GetAndroidActivity()
+        {
+            try
+            {
+                using (AndroidJavaClass up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                {
+                    return up.GetStatic<AndroidJavaObject>("currentActivity");
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static float[] Pcm16ShortsToFloats(short[] pcm16)
+        {
+            if (pcm16 == null || pcm16.Length == 0) return null;
+            float[] samples = new float[pcm16.Length];
+            for (int i = 0; i < pcm16.Length; i++)
+            {
+                samples[i] = pcm16[i] / 32768f;
+            }
+            return samples;
+        }
+#endif
 
         public static bool IsPttHolding() { return pttHolding; }
         public static int GetPttElapsedSec()
@@ -90,16 +116,29 @@ namespace Game2
             }
         }
 
-        public static void StopAllOnTabSwitch()
+        private static void StopNativeOrUnityMic()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                if (pttHolding || liveMicOn)
+                using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
                 {
-                    if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
+                    rec.CallStatic("cancel");
                 }
             }
             catch (Exception) { }
+#else
+            try { if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice); } catch (Exception) { }
+            recClip = null;
+#endif
+        }
+
+        public static void StopAllOnTabSwitch()
+        {
+            if (pttHolding || liveMicOn)
+            {
+                StopNativeOrUnityMic();
+            }
             pttHolding = false;
             liveMicOn = false;
             recClip = null;
@@ -113,11 +152,23 @@ namespace Game2
         private static bool EnsureMicPermission()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
+            try
             {
-                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
-                GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic rồi thử lại!", 0);
-                return false;
+                AndroidJavaObject act = GetAndroidActivity();
+                using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
+                {
+                    if (act == null || !rec.CallStatic<bool>("hasPermission", act))
+                    {
+                        UnityEngine.Android.Permission.RequestUserPermission("android.permission.RECORD_AUDIO");
+                        GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic rồi giữ lại!", 0);
+                        return false;
+                    }
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                return true;
             }
 #elif UNITY_IOS && !UNITY_EDITOR
             if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
@@ -126,19 +177,59 @@ namespace Game2
                 GameScr.info1.addInfo("Hãy bấm Cho phép quyền Mic trên iOS rồi thử lại!", 0);
                 return false;
             }
-#endif
             if (Microphone.devices == null || Microphone.devices.Length == 0)
             {
                 GameScr.info1.addInfo("Không tìm thấy Micro trên thiết bị!", 0);
                 return false;
             }
-            micDevice = null; // Ưu tiên micro mặc định của hệ thống Android/iOS
+            micDevice = null;
             return true;
+#else
+            if (Microphone.devices == null || Microphone.devices.Length == 0)
+            {
+                GameScr.info1.addInfo("Không tìm thấy Micro trên thiết bị!", 0);
+                return false;
+            }
+            micDevice = null;
+            return true;
+#endif
         }
 
         private static bool StartRec(bool loop)
         {
             if (!EnsureMicPermission()) return false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                AndroidJavaObject act = GetAndroidActivity();
+                using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
+                {
+                    bool ok = rec.CallStatic<bool>("start", act);
+                    if (!ok)
+                    {
+                        string err = rec.CallStatic<string>("getLastError");
+                        if (err == "NO_PERM" || err == "SEC_EXC")
+                        {
+                            UnityEngine.Android.Permission.RequestUserPermission("android.permission.RECORD_AUDIO");
+                            GameScr.info1.addInfo("Android chưa mở quyền Micro (" + err + ")!", 0);
+                        }
+                        else
+                        {
+                            GameScr.info1.addInfo("Không mở được AudioRecord (" + err + ")!", 0);
+                        }
+                        return false;
+                    }
+                    lastSentPos = 0;
+                    lastChunkMs = mSystem.currentTimeMillis();
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                GameScr.info1.addInfo("Lỗi gọi AudioRecord Android!", 0);
+                return false;
+            }
+#else
             try
             {
                 if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice);
@@ -168,30 +259,34 @@ namespace Game2
                 GameScr.info1.addInfo("Lỗi khởi tạo Micro!", 0);
                 return false;
             }
+#endif
         }
 
         public static void BeginPtt(sbyte channel, string targetName)
         {
             if (!IsActiveTab()) return;
+            long now = mSystem.currentTimeMillis();
+            if (now < pttFailCooldownUntil) return;
             if (channel == 2 && string.IsNullOrEmpty(targetName))
             {
+                pttFailCooldownUntil = now + 1200;
                 GameScr.info1.addInfo("Hãy chọn một người bạn ở tab Bạn Bè trước!", 0);
                 return;
             }
             if (liveMicOn)
             {
                 liveMicOn = false;
-                try { if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice); } catch (Exception) { }
-                recClip = null;
+                StopNativeOrUnityMic();
             }
             if (!StartRec(false))
             {
                 pttHolding = false;
+                pttFailCooldownUntil = now + 1200;
                 return;
             }
             pttChannel = channel;
             pttTarget = targetName ?? "";
-            pttStartMs = mSystem.currentTimeMillis();
+            pttStartMs = now;
             pttHolding = true;
         }
 
@@ -199,8 +294,38 @@ namespace Game2
         {
             if (!pttHolding) return;
             pttHolding = false;
-            if (recClip == null) return;
             bool sent = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            int sampleLen = 0;
+            int minSamples = 2000;
+            try
+            {
+                using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
+                {
+                    int rate = rec.CallStatic<int>("getActiveRate");
+                    if (rate <= 0) rate = 16000;
+                    minSamples = rate / 6;
+                    short[] pcm16 = rec.CallStatic<short[]>("stopAndTakePcm16");
+                    sampleLen = (pcm16 != null) ? pcm16.Length : 0;
+                    if (sampleLen >= minSamples)
+                    {
+                        float[] mono = Pcm16ShortsToFloats(pcm16);
+                        sent = SendVoiceBytes((sbyte)10, pttChannel, pttTarget, mono, rate);
+                    }
+                }
+            }
+            catch (Exception) { StopNativeOrUnityMic(); }
+            if (!sent)
+            {
+                if (sampleLen == 0)
+                    GameScr.info1.addInfo("Micro không có dữ liệu (0 mẫu), hãy giữ lâu hơn!", 0);
+                else if (sampleLen < minSamples)
+                    GameScr.info1.addInfo("Giữ nút Mic lâu hơn một chút rồi mới thả!", 0);
+                else
+                    GameScr.info1.addInfo("Không nghe thấy tiếng từ Micro, hãy nói gần hơn!", 0);
+            }
+#else
+            if (recClip == null) return;
             int pos = 0;
             int minSamples = 1600;
             try
@@ -219,12 +344,8 @@ namespace Game2
                 {
                     int count = System.Math.Min(pos, recClip.samples);
                     float[] raw = new float[count * ch];
-                    // ĐỌC DỮ LIỆU TRƯỚC KHI GỌI Microphone.End() (trên Android End() sẽ xóa buffer!)
                     recClip.GetData(raw, 0);
-                    if (ch == 1)
-                    {
-                        mono = raw;
-                    }
+                    if (ch == 1) mono = raw;
                     else
                     {
                         mono = new float[count];
@@ -251,6 +372,7 @@ namespace Game2
                 else
                     GameScr.info1.addInfo("Không nghe thấy tiếng từ Micro, hãy nói gần hơn!", 0);
             }
+#endif
         }
 
         public static void TogglePrivateLiveMic(string targetName)
@@ -272,8 +394,7 @@ namespace Game2
             else
             {
                 liveMicOn = false;
-                try { if (Microphone.IsRecording(micDevice)) Microphone.End(micDevice); } catch (Exception) { }
-                recClip = null;
+                StopNativeOrUnityMic();
                 GameScr.info1.addInfo("Đã tắt Mic Live!", 0);
             }
         }
@@ -439,14 +560,43 @@ namespace Game2
                 return;
             }
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (liveMicOn)
+            {
+                string pm = ZeusSocialScr.GetCurrentPmTarget();
+                if (string.IsNullOrEmpty(pm))
+                {
+                    liveMicOn = false;
+                    StopNativeOrUnityMic();
+                    return;
+                }
+                if (now - lastChunkMs >= 700)
+                {
+                    lastChunkMs = now;
+                    try
+                    {
+                        using (AndroidJavaClass rec = new AndroidJavaClass("com.zeus.bg.ZeusMicRecorder"))
+                        {
+                            short[] pcm16 = rec.CallStatic<short[]>("pollLivePcm16");
+                            if (pcm16 != null && pcm16.Length >= 800)
+                            {
+                                int rate = rec.CallStatic<int>("getActiveRate");
+                                float[] chunk = Pcm16ShortsToFloats(pcm16);
+                                SendVoiceBytes((sbyte)12, (sbyte)2, pm, chunk, rate > 0 ? rate : 16000);
+                            }
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            }
+#else
             if (liveMicOn && recClip != null && Microphone.IsRecording(micDevice))
             {
                 string pm = ZeusSocialScr.GetCurrentPmTarget();
                 if (string.IsNullOrEmpty(pm))
                 {
                     liveMicOn = false;
-                    try { Microphone.End(micDevice); } catch (Exception) { }
-                    recClip = null;
+                    StopNativeOrUnityMic();
                     return;
                 }
                 if (now - lastChunkMs >= 700)
@@ -475,10 +625,7 @@ namespace Game2
                             if (pos > 0) Array.Copy(b, 0, rawChunk, part1 * ch, pos * ch);
                         }
                         float[] chunk;
-                        if (ch == 1)
-                        {
-                            chunk = rawChunk;
-                        }
+                        if (ch == 1) chunk = rawChunk;
                         else
                         {
                             chunk = new float[diff];
@@ -489,6 +636,7 @@ namespace Game2
                     }
                 }
             }
+#endif
         }
 
         public static void Paint(mGraphics g)
