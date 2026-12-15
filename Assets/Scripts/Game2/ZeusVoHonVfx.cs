@@ -57,6 +57,16 @@ namespace Game2
             public int[] shP0X, shP0Y, shP1X, shP1Y, shTX, shTY;
             public double[] shAng;
             public long[] shDashMs;
+            // Hao Thien Chuy Skill 4 (Hao Thien Cuu Tuyet - rigged on player Char)
+            public bool hmActive;
+            public int hmCurX, hmCurY, hmCurDir, hmCurCf;
+            public int hmGroundY;
+            public int hmLastStrikeIdx;
+            public int hmFromX, hmFromY, hmStandX, hmStandY, hmImpX, hmImpY;
+            public long hmHitMs;
+            public int hmHitX, hmHitY;
+            public bool hmUltLanded;
+            public long hmUltLandMs;
             public long startMs;
         }
 
@@ -119,6 +129,17 @@ namespace Game2
         private static Image vh2S4KengImg = null;
         private static Image vh2S4HitImg = null;
         private static bool vh2S4ArtLoaded = false;
+        private static Image vh3S4HammerImg = null;
+        private static Image vh3S4HammerUltImg = null;
+        private static Image vh3S4ArcImg = null;
+        private static Image vh3S4RingImg = null;
+        private static Image vh3S4HitImg = null;
+        private static Image vh3S4CraterImg = null;
+        private static Image vh3S4PillarImg = null;
+        private static bool vh3S4ArtLoaded = false;
+        // 8 kieu vung bua Cuu Tuyet (goc start -> goc end tinh theo huong phai, -90 la thang dung tren dau, 0 la ngang phai, +40 la dap xuong dat)
+        private static readonly double[] VH3_S4_START_DEG = { -145.0,  -20.0,  115.0, -155.0, -125.0,   95.0, -165.0, -210.0 };
+        private static readonly double[] VH3_S4_END_DEG   = {   38.0,  135.0,  -55.0,   45.0,   52.0,  -72.0,   48.0,  150.0 };
         // 15 goc luot chem da dang (ngang, cheo xuong, cheo len, bo doc, cheo nguoc...)
         private static readonly double[] VH2_S4_ANGLES = {
             0.0, 2.65, -0.58, 3.14159, 0.72,
@@ -312,6 +333,64 @@ namespace Game2
             vh2S4HitImg   = GameCanvas.loadImage("/VoHon/vh2_s4_hit.png");
         }
 
+        private static void EnsureVh3S4ArtLoaded()
+        {
+            if (vh3S4ArtLoaded) return;
+            vh3S4ArtLoaded = true;
+            vh3S4HammerImg    = GameCanvas.loadImage("/VoHon/vh3_s4_hammer.png");
+            vh3S4HammerUltImg = GameCanvas.loadImage("/VoHon/vh3_s4_hammer_ult.png");
+            vh3S4ArcImg       = GameCanvas.loadImage("/VoHon/vh3_s4_arc.png");
+            vh3S4RingImg      = GameCanvas.loadImage("/VoHon/vh3_s4_ring_shatter.png");
+            vh3S4HitImg       = GameCanvas.loadImage("/VoHon/vh3_s4_hit.png");
+            vh3S4CraterImg    = GameCanvas.loadImage("/VoHon/vh3_s4_crater.png");
+            vh3S4PillarImg    = GameCanvas.loadImage("/VoHon/vh3_s4_pillar.png");
+        }
+
+        public static bool ApplyCharSkillMotion(Char c)
+        {
+            if (c == null) return false;
+            VoHonSkillAnim sk;
+            if (!activeSkills.TryGetValue((long)c.charID * 5 + 4, out sk)) return false;
+            if (sk.voHonId != 3 || sk.evoTier != 4) return false;
+            long el = mSystem.currentTimeMillis() - sk.startMs;
+            if (el < 0L || el > 4950L)
+            {
+                if (sk.hmActive)
+                {
+                    sk.hmActive = false;
+                    c.cy = sk.hmGroundY;
+                    c.cvx = 0; c.cvy = 0;
+                    c.statusMe = 1;
+                    c.cf = 0;
+                }
+                return false;
+            }
+            if (!sk.hmActive)
+            {
+                sk.hmActive = true;
+                sk.hmCurX = c.cx;
+                sk.hmCurY = c.cy;
+                sk.hmGroundY = c.cy;
+                sk.hmCurDir = (c.cdir >= 0) ? 1 : -1;
+                sk.hmCurCf = 17;
+                sk.hmLastStrikeIdx = -1;
+                sk.hmFromX = c.cx; sk.hmFromY = c.cy;
+                sk.hmStandX = c.cx; sk.hmStandY = c.cy;
+                sk.hmImpX = c.cx + sk.hmCurDir * 56; sk.hmImpY = c.cy;
+                sk.hmHitMs = -9999L;
+                sk.hmUltLanded = false;
+                sk.hmUltLandMs = -9999L;
+            }
+            c.cx = sk.hmCurX;
+            c.cy = sk.hmCurY;
+            c.cdir = sk.hmCurDir;
+            c.cf = sk.hmCurCf;
+            c.cvx = 0;
+            c.cvy = 0;
+            c.currentMovePoint = null;
+            return true;
+        }
+
         public static bool IsCharHiddenBySkill(int charId)
         {
             VoHonSkillAnim sk;
@@ -326,12 +405,20 @@ namespace Game2
             camX = 0; camY = 0;
             VoHonSkillAnim sk;
             if (!activeSkills.TryGetValue((long)charId * 5 + 4, out sk)) return false;
-            if (sk.voHonId != 2 || sk.evoTier != 4 || !sk.shActive) return false;
             long el = mSystem.currentTimeMillis() - sk.startMs;
-            if (el < 0L || el >= 5150L) return false;
-            camX = sk.shCamX;
-            camY = sk.shCamY;
-            return true;
+            if (sk.voHonId == 2 && sk.evoTier == 4 && sk.shActive && el >= 0L && el < 5150L)
+            {
+                camX = sk.shCamX;
+                camY = sk.shCamY;
+                return true;
+            }
+            if (sk.voHonId == 3 && sk.evoTier == 4 && sk.hmActive && el >= 0L && el < 4950L)
+            {
+                camX = sk.hmCurX;
+                camY = sk.hmCurY;
+                return true;
+            }
+            return false;
         }
 
         private static void EnsureVh5ArtLoaded()
@@ -1839,6 +1926,274 @@ namespace Game2
             // =========================================================================
             if (vhId == 3)
             {
+                if (sk.evoTier == 4)
+                {
+                    // BAC 4: HAO THIEN CHUY — HAO THIEN CUU TUYET (RIG CAN CHUY VAO TAY NHAN VAT + TU DI CHUYEN 9 BUA!)
+                    const long CHARGE_MS = 750L;
+                    const long STRIKE_STEP_MS = 350L;
+                    const long STRIKE8_END_MS = CHARGE_MS + 8L * STRIKE_STEP_MS; // 3550ms
+                    const long LEAP_END_MS = 4100L;                              // Nhay cao 155px len troi
+                    const long SLAM_END_MS = 4380L;                              // Bo thang tu troi xuong dat
+                    const long TOTAL_DUR_MS = 4950L;
+
+                    if (elapsed > TOTAL_DUR_MS)
+                    {
+                        if (sk.hmActive)
+                        {
+                            sk.hmActive = false;
+                            c.cy = sk.hmGroundY;
+                            c.statusMe = 1;
+                            c.cf = 0;
+                        }
+                        activeSkills.Remove(castKey);
+                        return;
+                    }
+
+                    EnsureVh3S4ArtLoaded();
+
+                    if (!sk.hmActive)
+                    {
+                        sk.hmActive = true;
+                        sk.hmCurX = sk.startX;
+                        sk.hmCurY = sk.startY;
+                        sk.hmGroundY = sk.startY;
+                        sk.hmCurDir = (c.cdir >= 0) ? 1 : -1;
+                        sk.hmCurCf = 17;
+                        sk.hmLastStrikeIdx = -1;
+                        sk.hmFromX = sk.startX; sk.hmFromY = sk.startY;
+                        sk.hmStandX = sk.startX; sk.hmStandY = sk.startY;
+                        sk.hmImpX = sk.startX + sk.hmCurDir * 56; sk.hmImpY = sk.startY;
+                        sk.hmHitMs = -9999L;
+                        sk.hmUltLanded = false;
+                        sk.hmUltLandMs = -9999L;
+                    }
+
+                    // Helper tinh goc & ve Hao Thien Chuy RIG CHUAN vao ban tay nhan vat (pivot can chuy 0.50, 0.86)
+                    double hammerDeg = -90.0; // -90 = thang dung len troi
+                    double hammerScale = 1.0;
+                    bool useUltHammer = false;
+                    bool drawArc = false;
+                    double arcDeg = 0.0;
+                    double arcAlpha = 0.0;
+
+                    // 1) Giai doan 1: TAC HOAN KHAI CHUY (0..750ms)
+                    if (elapsed < CHARGE_MS)
+                    {
+                        double p = elapsed / (double)CHARGE_MS;
+                        sk.hmCurX = sk.startX;
+                        sk.hmCurY = sk.startY;
+                        sk.hmCurCf = 17; // Tu the gong luc giuong chuy
+                        hammerDeg = -112.0 + 22.0 * p;
+                        hammerScale = 0.65 + 0.45 * p;
+
+                        if (vh3S4RingImg != null)
+                        {
+                            // 2 vong hon hoan Tac Hoan xoay va vo tung quanh nhan vat
+                            double r1 = 68.0 + p * 84.0;
+                            double a1 = (p < 0.7) ? 0.95 : System.Math.Max(0.0, (1.0 - p) / 0.3);
+                            g.drawSkill(vh3S4RingImg, sk.hmCurX, sk.hmCurY - 26, r1, r1, 1, 0, p * 180.0, a1);
+                            if (p > 0.35)
+                            {
+                                double p2 = (p - 0.35) / 0.65;
+                                double r2 = 52.0 + p2 * 110.0;
+                                g.drawSkill(vh3S4RingImg, sk.hmCurX, sk.hmCurY - 26, r2, r2, 1, 0, -p2 * 220.0, (1.0 - p2) * 0.92);
+                            }
+                        }
+                        if (p > 0.55) TriggerShockOnce(c, sk, 3401, 5);
+                    }
+                    // 2) Giai doan 2: 8 BUA CUU TUYET LIEN HOAN — TU LAO AP SAT & VUNG BUA TANG TIEN (750..3550ms)
+                    else if (elapsed < STRIKE8_END_MS)
+                    {
+                        long bEl = elapsed - CHARGE_MS;
+                        int bIdx = (int)(bEl / STRIKE_STEP_MS);
+                        if (bIdx > 7) bIdx = 7;
+                        double lt = (bEl - bIdx * STRIKE_STEP_MS) / (double)STRIKE_STEP_MS;
+                        if (lt < 0.0) lt = 0.0;
+                        if (lt > 1.0) lt = 1.0;
+
+                        if (bIdx != sk.hmLastStrikeIdx)
+                        {
+                            sk.hmLastStrikeIdx = bIdx;
+                            sk.hmFromX = sk.hmCurX;
+                            sk.hmFromY = sk.hmCurY;
+                            int tx, ty;
+                            if (!ResolveTargetPos(c, sk, out tx, out ty))
+                            {
+                                tx = sk.startX + sk.hmCurDir * (75 + (bIdx % 3) * 35);
+                                ty = sk.hmGroundY;
+                            }
+                            int dir = (tx >= sk.hmCurX) ? 1 : -1;
+                            if (System.Math.Abs(tx - sk.hmCurX) < 12) dir = (bIdx % 2 == 0) ? 1 : -1;
+                            sk.hmCurDir = dir;
+                            sk.hmImpX = tx;
+                            sk.hmImpY = ty;
+                            // Dung cach muc tieu 54px de dau chuy nen trung tam muc tieu!
+                            sk.hmStandX = tx - dir * 54;
+                            sk.hmStandY = ty;
+                        }
+
+                        // 0..32%: Nhan vat lao ap sat muc tieu + keo can chuy ra sau lay da
+                        // 32..68%: Vung chuy cuc manh (co vet quet loi hoa)
+                        // 68..100%: Dau chuy nen trung + no xung kich hac-loi
+                        hammerScale = 1.05 + bIdx * 0.13; // Bua 1 (1.05x) -> Bua 8 (1.96x) cang bo cang to!
+                        double sDeg = VH3_S4_START_DEG[bIdx];
+                        double eDeg = VH3_S4_END_DEG[bIdx];
+
+                        if (lt < 0.32)
+                        {
+                            double mt = lt / 0.32;
+                            double me = 1.0 - (1.0 - mt) * (1.0 - mt);
+                            sk.hmCurX = sk.hmFromX + (int)((sk.hmStandX - sk.hmFromX) * me);
+                            sk.hmCurY = sk.hmFromY + (int)((sk.hmStandY - sk.hmFromY) * me);
+                            sk.hmCurCf = (mt < 0.65) ? ((bIdx % 2 == 0) ? 2 : 3) : 13;
+                            hammerDeg = sDeg - 14.0 * mt;
+                        }
+                        else if (lt < 0.68)
+                        {
+                            double st = (lt - 0.32) / 0.36;
+                            double se = st * st * (3.0 - 2.0 * st);
+                            sk.hmCurX = sk.hmStandX + sk.hmCurDir * (int)(se * 10.0);
+                            sk.hmCurY = sk.hmStandY;
+                            sk.hmCurCf = (st < 0.5) ? 14 : 18;
+                            hammerDeg = sDeg + (eDeg - sDeg) * se;
+                            drawArc = true;
+                            arcDeg = hammerDeg;
+                            arcAlpha = System.Math.Sin(st * 3.14159) * 0.95;
+                        }
+                        else
+                        {
+                            sk.hmCurX = sk.hmStandX + sk.hmCurDir * 10;
+                            sk.hmCurY = sk.hmStandY;
+                            sk.hmCurCf = 18;
+                            hammerDeg = eDeg;
+                            if (sk.hmHitMs < now - 260L)
+                            {
+                                sk.hmHitMs = now;
+                                sk.hmHitX = sk.hmImpX;
+                                sk.hmHitY = sk.hmImpY - 18;
+                                TriggerShockOnce(c, sk, 3410 + bIdx, 4 + (bIdx / 2));
+                            }
+                        }
+                    }
+                    // 3) Giai doan 3: BUA THU 9 — LIET THIEN TUYET CHUY (NHAY CAO 155px + BO TROI GIANG!)
+                    else
+                    {
+                        useUltHammer = true;
+                        if (elapsed < LEAP_END_MS)
+                        {
+                            double pt = (elapsed - STRIKE8_END_MS) / (double)(LEAP_END_MS - STRIKE8_END_MS);
+                            double jumpE = 1.0 - (1.0 - pt) * (1.0 - pt);
+                            sk.hmCurX = sk.hmStandX;
+                            sk.hmCurY = sk.hmStandY - (int)(jumpE * 155.0);
+                            sk.hmCurCf = (pt < 0.72) ? 7 : 17; // Nhay len troi -> giuong cu chuy qua dau
+                            hammerDeg = -135.0 + 35.0 * jumpE;
+                            hammerScale = 1.96 + 0.78 * jumpE; // Phinh to thanh Cu Chuy khong lo 2.74x!
+                            if (vh3S4RingImg != null)
+                            {
+                                g.drawSkill(vh3S4RingImg, sk.hmCurX, sk.hmCurY - 30, 88.0 + pt * 72.0, 88.0 + pt * 72.0, 1, 0, pt * 260.0, 0.85);
+                            }
+                        }
+                        else if (elapsed < SLAM_END_MS)
+                        {
+                            double st = (elapsed - LEAP_END_MS) / (double)(SLAM_END_MS - LEAP_END_MS);
+                            double slamE = st * st; // Roi tang toc cuc manh
+                            sk.hmCurX = sk.hmStandX + sk.hmCurDir * (int)(slamE * 14.0);
+                            sk.hmCurY = (sk.hmStandY - 155) + (int)(slamE * 155.0);
+                            sk.hmCurCf = (st < 0.75) ? 12 : 18;
+                            hammerDeg = -100.0 + 148.0 * slamE; // Bo manh tu tren dau (-100) xuong mat dat (+48)!
+                            hammerScale = 2.74;
+                            drawArc = true;
+                            arcDeg = hammerDeg;
+                            arcAlpha = 0.98;
+                        }
+                        else
+                        {
+                            sk.hmCurX = sk.hmStandX + sk.hmCurDir * 14;
+                            sk.hmCurY = sk.hmStandY;
+                            sk.hmCurCf = 18;
+                            hammerDeg = 48.0;
+                            hammerScale = 2.74;
+                            if (!sk.hmUltLanded)
+                            {
+                                sk.hmUltLanded = true;
+                                sk.hmUltLandMs = now;
+                                TriggerShockOnce(c, sk, 3499, 12);
+                            }
+                        }
+                    }
+
+                    // Cap nhat vi tri/pose ngay tren Char de khop 100% khung hinh ve
+                    c.cx = sk.hmCurX;
+                    c.cy = sk.hmCurY;
+                    c.cdir = sk.hmCurDir;
+                    c.cf = sk.hmCurCf;
+
+                    // 4) Ve Ho Nut Dung Nham + Cot Loi Hoa Bua Thu 9 (nam duoi & quanh diem nen)
+                    if (sk.hmUltLanded)
+                    {
+                        long uAge = now - sk.hmUltLandMs;
+                        double uDur = (double)(TOTAL_DUR_MS - SLAM_END_MS);
+                        double up = System.Math.Min(1.0, System.Math.Max(0.0, uAge / uDur));
+                        double uAlpha = (up < 0.65) ? 1.0 : System.Math.Max(0.0, (1.0 - up) / 0.35);
+                        int crX = sk.hmCurX + sk.hmCurDir * 58;
+                        int crY = sk.hmStandY;
+
+                        if (vh3S4CraterImg != null && uAlpha > 0.02)
+                        {
+                            double cScale = 0.72 + System.Math.Min(1.0, up * 3.5) * 0.48;
+                            g.drawSkill(vh3S4CraterImg, crX, crY - 22, 290.0 * cScale, 200.0 * cScale, 1, 0, 0, uAlpha);
+                        }
+                        if (vh3S4PillarImg != null && uAlpha > 0.02)
+                        {
+                            double pGrow = System.Math.Min(1.0, up * 5.0);
+                            double pw = 165.0 + (1.0 - up) * 45.0;
+                            double ph = 330.0 * pGrow;
+                            g.drawSkill(vh3S4PillarImg, crX, crY - ph * 0.48, pw, ph, 1, 0, 0, uAlpha * 0.95);
+                        }
+                        if (vh3S4HitImg != null && up < 0.45)
+                        {
+                            double bp = up / 0.45;
+                            double bSz = 120.0 + bp * 195.0;
+                            g.drawSkill(vh3S4HitImg, crX, crY - 26, bSz, bSz, 1, 0, bp * 55.0, 1.0 - bp);
+                        }
+                    }
+
+                    // 5) Ve Vet Quet Loi Hoa theo dung cung vung cua chuy
+                    double radRight = hammerDeg * 3.14159265 / 180.0;
+                    double radWorld = (sk.hmCurDir >= 0) ? radRight : (3.14159265 - radRight);
+                    double dirVx = System.Math.Cos(radWorld);
+                    double dirVy = System.Math.Sin(radWorld);
+                    double handX = sk.hmCurX + sk.hmCurDir * 7.0;
+                    double handY = sk.hmCurY - 22.0;
+
+                    if (drawArc && vh3S4ArcImg != null && arcAlpha > 0.02)
+                    {
+                        double arcDist = 34.0 * hammerScale;
+                        double arcSz = 115.0 * hammerScale;
+                        g.drawSkill(vh3S4ArcImg, handX + dirVx * arcDist, handY + dirVy * arcDist, arcSz, arcSz, dirVx, dirVy, 0, arcAlpha, .5, .5, sk.hmCurDir < 0);
+                    }
+
+                    // 6) Ve HAO THIEN CHUY RIG TRUC TIEP VAO BAN TAY NHAN VAT (pivot can chuy = 0.50, 0.86)
+                    Image hImg = (useUltHammer && vh3S4HammerUltImg != null) ? vh3S4HammerUltImg : vh3S4HammerImg;
+                    if (hImg != null)
+                    {
+                        double hw = 74.0 * hammerScale;
+                        double hh = 86.0 * hammerScale;
+                        double fadeOut = (elapsed > TOTAL_DUR_MS - 260L) ? System.Math.Max(0.0, (TOTAL_DUR_MS - elapsed) / 260.0) : 1.0;
+                        g.drawSkill(hImg, handX, handY, hw, hh, dirVx, dirVy, -90.0, fadeOut, 0.50, 0.86, sk.hmCurDir < 0);
+                    }
+
+                    // 7) Ve Hieu Ung No Xung Kich Hac-Loi cho 8 bua lien hoan
+                    long hAge = now - sk.hmHitMs;
+                    if (hAge >= 0L && hAge < 250L && vh3S4HitImg != null)
+                    {
+                        double hp = hAge / 250.0;
+                        double hSz = (92.0 + sk.hmLastStrikeIdx * 12.0) * (0.75 + hp * 0.65);
+                        g.drawSkill(vh3S4HitImg, sk.hmHitX, sk.hmHitY, hSz, hSz, 1, 0, (sk.hmLastStrikeIdx * 43) % 360, 1.0 - hp * hp);
+                    }
+                    return;
+                }
+
                 EnsureVh3ArtLoaded();
                 int hammerH = System.Math.Max(112, System.Math.Min(348, GameCanvas.h * 66 / 100));
                 int hammerW = hammerH * 2 / 3;

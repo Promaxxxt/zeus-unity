@@ -1819,6 +1819,10 @@ namespace Game2
             {
                 return;
             }
+            if (ZeusVoHonVfx.ApplyCharSkillMotion(this))
+            {
+                return;
+            }
             if ((!isCopy && clevel < 14) || statusMe == 1 || statusMe == 6)
             {
             }
