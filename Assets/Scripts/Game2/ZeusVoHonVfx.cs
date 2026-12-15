@@ -3101,8 +3101,8 @@ namespace Game2
                 }
 
                 EnsureVh5ArtLoaded();
-                int umFaceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
-                int faceTrans = (umFaceDir < 0) ? 2 : 0;
+                int faceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= cx) ? 1 : -1) : charDir;
+                int faceTrans = (faceDir < 0) ? 2 : 0;
 
                 if (sk.evoTier == 1)
                 {
