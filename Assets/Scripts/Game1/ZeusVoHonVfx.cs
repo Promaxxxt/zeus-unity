@@ -552,6 +552,8 @@ namespace Game1
                 anim.lastShockPhase = -1;
                 anim.startMs = mSystem.currentTimeMillis();
                 ZeusSkillBannerVfx.SpawnVoHonTitle(charId, vhId, anim.evoTier, isCuuBao, tx, ty);
+                Char meSfx = Char.myCharz();
+                ZeusSfx.PlayVoHonSkill(vhId, anim.evoTier, meSfx != null && meSfx.charID == charId);
                 if (activeSkills.Count > 32)
                 {
                     List<long> stale = new List<long>();

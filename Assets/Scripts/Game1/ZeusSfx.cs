@@ -7,6 +7,7 @@ namespace Game1
     public static class ZeusSfx
     {
         private static AudioSource src;
+        private static AudioSource skillSrc;
         private static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private static long lastClickMs = 0;
         private static long lastTickMs = 0;
@@ -28,6 +29,12 @@ namespace Game1
                 src.playOnAwake = false;
                 src.loop = false;
                 src.spatialBlend = 0f;
+                AudioSource[] allSrc = go.GetComponents<AudioSource>();
+                if (allSrc != null && allSrc.Length >= 2) skillSrc = allSrc[1];
+                else skillSrc = go.AddComponent<AudioSource>();
+                skillSrc.playOnAwake = false;
+                skillSrc.loop = false;
+                skillSrc.spatialBlend = 0f;
             }
             catch (System.Exception) { }
         }
@@ -131,6 +138,75 @@ namespace Game1
             if (slot == 3) Play("hh_hk3", 0.90f, 1.0f);
             else if (slot == 6) Play("hh_hk6", 0.90f, 1.0f);
             else Play("hh_hk9", 0.95f, slot == 10 ? 0.92f : 1.0f);
+        }
+
+        private static void PlaySkillClip(string name, float volume, float pitch)
+        {
+            if (TabManagement.tab != TabType.Tab1) return;
+            try
+            {
+                if (UnityEngine.AudioListener.volume <= 0.01f) return;
+            }
+            catch (System.Exception) { }
+            try
+            {
+                EnsureSource();
+                AudioSource target = (skillSrc != null) ? skillSrc : src;
+                if (target == null) return;
+                AudioClip clip;
+                if (!clips.TryGetValue(name, out clip))
+                {
+                    clip = Resources.Load<AudioClip>("ZeusSfx/" + name);
+                    clips[name] = clip;
+                }
+                if (clip != null)
+                {
+                    target.pitch = pitch;
+                    target.PlayOneShot(clip, volume);
+                }
+            }
+            catch (System.Exception) { }
+        }
+
+        public static void PlayVoHonSkill(int vhId, int evoTier, bool isOwner)
+        {
+            float vol = isOwner ? 0.95f : 0.45f;
+            string clipName = null;
+            float pitch = 1.0f;
+            if (vhId == 1)
+            {
+                // That Bao / Cuu Bao Luu Ly Thap
+                clipName = (evoTier == 4) ? "vh_sfx_6_cuubao_angel" : "vh_sfx_5_shadow_sword";
+                pitch = (evoTier == 4) ? 1.0f : 1.06f;
+            }
+            else if (vhId == 2)
+            {
+                // Vo Tinh Kiem: S1/S2 Van Kiem, S3 Hon Kiem Tram, S4 Vo Anh Than Long Tram
+                if (evoTier == 1) { clipName = "vh_sfx_1_vankiem"; pitch = 1.12f; }
+                else if (evoTier == 2) { clipName = "vh_sfx_1_vankiem"; pitch = 1.0f; }
+                else if (evoTier == 3) { clipName = "vh_sfx_2_heavy_slam"; pitch = 1.04f; }
+                else { clipName = "vh_sfx_5_shadow_sword"; pitch = 1.0f; }
+            }
+            else if (vhId == 3)
+            {
+                // Hao Thien Chuy: S1/S2 heavy slam, S3/S4 multi-strike combo
+                if (evoTier <= 2) { clipName = "vh_sfx_2_heavy_slam"; pitch = (evoTier == 1) ? 1.0f : 1.08f; }
+                else { clipName = "vh_sfx_3_hammer_combo"; pitch = (evoTier == 4) ? 0.96f : 1.0f; }
+            }
+            else if (vhId == 4)
+            {
+                // Nhu Cot Tho Ngoc: S1 Kim Than chime, S2/S3 claw, S4 Thai Than Cu Vien roar
+                if (evoTier == 1) { clipName = "vh_sfx_5_shadow_sword"; pitch = 1.15f; }
+                else if (evoTier <= 3) { clipName = "vh_sfx_4_rabbit_claw"; pitch = 1.0f; }
+                else { clipName = "vh_sfx_7_beast_roar"; pitch = 0.92f; }
+            }
+            else if (vhId == 5)
+            {
+                // Dai Luc Kim Cuong Ho: S1/S2/S4 beast roar & blast, S3 3 claws
+                if (evoTier == 3) { clipName = "vh_sfx_4_rabbit_claw"; pitch = 0.92f; }
+                else { clipName = "vh_sfx_7_beast_roar"; pitch = (evoTier == 4) ? 0.95f : 1.02f; }
+            }
+            if (clipName != null) PlaySkillClip(clipName, vol, pitch);
         }
     }
 }

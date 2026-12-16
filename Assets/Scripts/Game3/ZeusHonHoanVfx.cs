@@ -164,7 +164,7 @@ namespace Game3
                 st.activeSkillSlotIdx = (skillSlot == 3) ? 2 : ((skillSlot == 6) ? 5 : ((skillSlot == 9) ? 8 : 9));
                 st.activeSkillStartMs = now;
                 Char meSfx = Char.myCharz();
-                if (meSfx != null && meSfx.charID == ownerId) ZeusSfx.PlayHonHoanSkill(skillSlot);
+                if (meSfx != null && meSfx.charID == ownerId && (skillSlot == 10 || ZeusVoHonScr.myVoHonId < 1 || ZeusVoHonScr.myVoHonId > 5)) ZeusSfx.PlayHonHoanSkill(skillSlot);
 
                 if (skillSlot == 6)
                 {
