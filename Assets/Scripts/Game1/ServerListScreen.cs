@@ -1039,7 +1039,6 @@ namespace Game1
 			{
 				GameCanvas.serverScreen.initCommand();
 			}
-			// Tu ket noi lai phien moi sach se de dang nhap ngay khong can thoat game
 			try { if (Session_ME.gI().isConnected()) Session_ME.gI().close(); } catch (Exception) { }
 			testConnect = -1;
 			if (GameCanvas.currentScreen != GameCanvas.loginScr && GameCanvas.serverScreen != null)
@@ -1047,7 +1046,6 @@ namespace Game1
 				GameCanvas.serverScreen.switchToMe();
 			}
 			GameCanvas.connect();
-		}
 		}
 
 		private static void StartFastDownload()
