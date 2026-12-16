@@ -1176,6 +1176,31 @@ namespace Game3
 		}
 #endif
 
+		private static readonly byte[] SV_K = new byte[] { 0x5A, 0x3C, 0x71, 0xA9, 0x2F, 0x84, 0xD6, 0x1B };
+		private static readonly byte[] ENC_SV = new byte[] { 0x14, 0x6E, 0x3E, 0xE7, 0x6E, 0xD0, 0x85, 0x21, 0x6B, 0x0C, 0x42, 0x87, 0x1C, 0xBC, 0xF8, 0x29, 0x69, 0x0A, 0x5F, 0x9B, 0x1F, 0xB6, 0xEC, 0x2A, 0x6E, 0x08, 0x45, 0x9C, 0x15, 0xB4, 0xFA, 0x2B, 0x76, 0x0C };
+		private static readonly byte[] ENC_IP = new byte[] { 0x6B, 0x0C, 0x42, 0x87, 0x1C, 0xBC, 0xF8, 0x29, 0x69, 0x0A, 0x5F, 0x9B, 0x1F, 0xB6 };
+
+		private static string DecodeSvBytes(byte[] raw)
+		{
+			byte[] dec = new byte[raw.Length];
+			for (int i = 0; i < raw.Length; i++) dec[i] = (byte)(raw[i] ^ SV_K[i % SV_K.Length]);
+			return System.Text.Encoding.UTF8.GetString(dec);
+		}
+
+		public static string GetDefaultIp() { return DecodeSvBytes(ENC_IP); }
+
+		private static string DecodeSvPayload(string body)
+		{
+			if (string.IsNullOrEmpty(body)) return null;
+			body = body.Trim();
+			if (body.StartsWith("ENC:"))
+			{
+				try { return DecodeSvBytes(System.Convert.FromBase64String(body.Substring(4).Trim())).Trim(); }
+				catch (Exception) { return null; }
+			}
+			return body;
+		}
+
 		private static void FetchRemoteServerList()
 		{
 #if UNITY_WEBGL
@@ -1183,24 +1208,16 @@ namespace Game3
 #endif
 			try
 			{
-				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://raw.githubusercontent.com/Promaxxxt/nronats-server/main/server_list.txt?t=" + System.DateTime.UtcNow.Ticks);
-				req.Timeout = 3000;
-				req.ReadWriteTimeout = 3000;
+				System.Net.HttpWebRequest req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://daunatsnro.pro/api/sv.txt?t=" + System.DateTime.UtcNow.Ticks);
+				req.Timeout = 2500;
+				req.ReadWriteTimeout = 2500;
 				using (System.Net.HttpWebResponse resp = (System.Net.HttpWebResponse)req.GetResponse())
 				using (System.IO.StreamReader sr = new System.IO.StreamReader(resp.GetResponseStream()))
 				{
-					string body = sr.ReadToEnd();
-					if (!string.IsNullOrEmpty(body))
+					string body = DecodeSvPayload(sr.ReadToEnd());
+					if (!string.IsNullOrEmpty(body) && body.Contains(":") && body.Contains(","))
 					{
-						body = body.Trim();
-						if (body.Contains(":") && body.Contains(","))
-						{
-							smartPhoneVN = body;
-							javaVN = body;
-							smartPhoneIn = body;
-							javaIn = body;
-							linkDefault = body;
-						}
+						smartPhoneVN = javaVN = smartPhoneIn = javaIn = smartPhoneE = javaE = linkDefault = body;
 					}
 				}
 			}
@@ -1208,21 +1225,11 @@ namespace Game3
 		}
 
 		static ServerListScreen()
-        {
-            #if UNITY_WEBGL
-			smartPhoneVN = "NroNats Web:127.0.0.1:14445:0,0,0";
-#else
-			smartPhoneVN = "NroNats WiFi:192.168.1.63:14445:0,NroNats Local:127.0.0.1:14445:0,0,0";
-#endif
-            javaVN = smartPhoneVN;
-			smartPhoneIn = smartPhoneVN;
-			javaIn = smartPhoneVN;
-
-			smartPhoneE = "Universe 1:dragon.indonaga.com:14445:1,1,0";
-			javaE = "Universe 1:52.74.230.22:14445:1,1,0";
-			linkGetHost = "NroNats";
-			linkDefault = javaVN;
-			linkweb = "NroNats";
+		{
+			string defSv = DecodeSvBytes(ENC_SV);
+			smartPhoneVN = javaVN = smartPhoneIn = javaIn = smartPhoneE = javaE = linkDefault = defSv;
+			linkGetHost = "https://daunatsnro.pro";
+			linkweb = "https://daunatsnro.pro";
 			lengthServer = new int[3];
 			isGetData = false;
 			testConnect = -1;

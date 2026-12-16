@@ -70,7 +70,7 @@ namespace Game3
 		}
 
 		// Token: 0x040013DD RID: 5085
-		public static string IP = "103.231.248.134";
+		public static string IP = ServerListScreen.GetDefaultIp();
 
 		// Token: 0x040013DE RID: 5086
 		public static int PORT = 14445;
