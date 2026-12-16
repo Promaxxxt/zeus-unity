@@ -1225,9 +1225,12 @@ namespace Game1
                                 SplashScr.imgLogo = null;
                                 SmallImage.loadBigRMS();
                                 mSystem.gcc();
+                                ServerListScreen.isWait = false;
                                 ServerListScreen.bigOk = true;
                                 ServerListScreen.loadScreen = true;
                                 GameScr.gI().loadGameScr();
+                                if (GameCanvas.serverScreen != null) GameCanvas.serverScreen.initCommand();
+                                if (!Session_ME.gI().isConnected()) GameCanvas.connect();
                                 if (GameCanvas.currentScreen != GameCanvas.loginScr)
                                 {
                                     GameCanvas.serverScreen.switchToMe();

@@ -1020,7 +1020,14 @@ namespace Game3
 
 		private static void FinishZipDownload()
 		{
+			if (pendingResVersion > 0)
+			{
+				Rms.saveRMSString("ResVersion", pendingResVersion.ToString());
+			}
+			try { if (Session_ME.gI().isConnected()) Service.gI().getResource(3, null); } catch (Exception) { }
 			Controller.isLoadingData = false;
+			isWait = false;
+			stopDownload = false;
 			GameCanvas.endDlg();
 			SplashScr.imgLogo = null;
 			SmallImage.loadBigRMS();
@@ -1028,10 +1035,19 @@ namespace Game3
 			bigOk = true;
 			loadScreen = true;
 			GameScr.gI().loadGameScr();
-			if (GameCanvas.currentScreen != GameCanvas.loginScr)
+			if (GameCanvas.serverScreen != null)
+			{
+				GameCanvas.serverScreen.initCommand();
+			}
+			// Tu ket noi lai phien moi sach se de dang nhap ngay khong can thoat game
+			try { if (Session_ME.gI().isConnected()) Session_ME.gI().close(); } catch (Exception) { }
+			testConnect = -1;
+			if (GameCanvas.currentScreen != GameCanvas.loginScr && GameCanvas.serverScreen != null)
 			{
 				GameCanvas.serverScreen.switchToMe();
 			}
+			GameCanvas.connect();
+		}
 		}
 
 		private static void StartFastDownload()
@@ -1153,9 +1169,7 @@ namespace Game3
 						return;
 					}
 
-					Rms.saveRMSString("ResVersion", targetVer.ToString());
 					percent = 100;
-					Service.gI().getResource(3, null);
 					zipDownloading = false;
 					zipDownloadDone = true;
 				}

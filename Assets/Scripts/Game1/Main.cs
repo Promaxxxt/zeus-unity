@@ -430,10 +430,7 @@ namespace Game1
             if (paused)
             {
                 ZeusVoiceHud.StopAllOnTabSwitch();
-                if (GameCanvas.isWaiting())
-                {
-                    isQuitApp = true;
-                }
+                // Giu app song khi thu nho cua so noi / PiP
             }
             else
             {
