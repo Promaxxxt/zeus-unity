@@ -1,3 +1,6 @@
+permissions:
+  contents: write
+
 name: "2. Build Unity Android APK"
 
 on:
@@ -121,9 +124,12 @@ jobs:
             -executeMethod ZeusAutoBuild.BuildAndroid \
             -logFile -
 
-      - name: Dong goi file APK de tai ve
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zeus-Unity-Android-APK
-          path: build/Android/*.apk
-          if-no-files-found: error
+      - name: Dong goi file APK len GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_FILE=$(find build/Android -name "*.apk" | head -n 1)
+          test -n "$APK_FILE"
+          gh release view apk-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            && gh release upload apk-latest "$APK_FILE" --repo "$GITHUB_REPOSITORY" --clobber \
+            || gh release create apk-latest "$APK_FILE" --repo "$GITHUB_REPOSITORY" --title "NroNats Android APK Latest" --notes "Auto-built APK"
