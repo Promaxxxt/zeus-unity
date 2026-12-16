@@ -15,7 +15,7 @@ namespace Game3
 
         private static void EnsureSource()
         {
-            if (src != null) return;
+            if (src != null && skillSrc != null) return;
             try
             {
                 GameObject go = GameObject.Find("ZeusSfxHost");
@@ -24,17 +24,21 @@ namespace Game3
                     go = new GameObject("ZeusSfxHost");
                     UnityEngine.Object.DontDestroyOnLoad(go);
                 }
-                src = go.GetComponent<AudioSource>();
-                if (src == null) src = go.AddComponent<AudioSource>();
+                if (UnityEngine.Object.FindObjectOfType<AudioListener>() == null)
+                {
+                    go.AddComponent<AudioListener>();
+                }
+                AudioSource[] allSrc = go.GetComponents<AudioSource>();
+                src = (allSrc != null && allSrc.Length >= 1) ? allSrc[0] : go.AddComponent<AudioSource>();
                 src.playOnAwake = false;
                 src.loop = false;
                 src.spatialBlend = 0f;
-                AudioSource[] allSrc = go.GetComponents<AudioSource>();
-                if (allSrc != null && allSrc.Length >= 2) skillSrc = allSrc[1];
-                else skillSrc = go.AddComponent<AudioSource>();
+                src.volume = 1f;
+                skillSrc = (allSrc != null && allSrc.Length >= 2) ? allSrc[1] : go.AddComponent<AudioSource>();
                 skillSrc.playOnAwake = false;
                 skillSrc.loop = false;
                 skillSrc.spatialBlend = 0f;
+                skillSrc.volume = 1f;
             }
             catch (System.Exception) { }
         }
@@ -143,21 +147,18 @@ namespace Game3
         private static void PlaySkillClip(string name, float volume, float pitch)
         {
             if (TabManagement.tab != TabType.Tab3) return;
-            try
-            {
-                if (UnityEngine.AudioListener.volume <= 0.01f) return;
-            }
-            catch (System.Exception) { }
+            if (!Sound.isSound) return;
             try
             {
                 EnsureSource();
+                if (UnityEngine.AudioListener.volume <= 0.01f) UnityEngine.AudioListener.volume = 1f;
                 AudioSource target = (skillSrc != null) ? skillSrc : src;
                 if (target == null) return;
                 AudioClip clip;
-                if (!clips.TryGetValue(name, out clip))
+                if (!clips.TryGetValue(name, out clip) || clip == null)
                 {
                     clip = Resources.Load<AudioClip>("ZeusSfx/" + name);
-                    clips[name] = clip;
+                    if (clip != null) clips[name] = clip;
                 }
                 if (clip != null)
                 {
