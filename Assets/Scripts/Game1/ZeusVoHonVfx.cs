@@ -382,20 +382,24 @@ namespace Game1
             {
                 long age = mSystem.currentTimeMillis() - combo.startMs;
                 int x, y;
-                if (!combo.comboFinished && age >= 0 && age <= 4580 && ResolveLiveTarget(c, combo, out x, out y)
-                    && System.Math.Abs(x - c.cx) <= 600 && System.Math.Abs(y + (combo.targetType == 1 ? 20 : 26) - c.cy) <= 600)
+                if (!combo.comboFinished && age >= 0 && age <= 4580)
                 {
-                    if (combo.startX < 0) { combo.startX = c.cx; combo.startY = c.cy - 24; }
-                    int feet = y + (combo.targetType == 1 ? 20 : 26);
-                    double progress = System.Math.Min(1.0, age / 350.0);
-                    c.cx = combo.startX + (int)((x - combo.startX) * progress);
-                    c.cy = combo.startY + 24 + (int)((feet - combo.startY - 24) * progress);
-                    c.cdir = ((age / 520) % 2 == 0) ? 1 : -1;
-                    c.cf = age < 350 ? 2 : (age % 520 < 245 ? 14 : 18);
-                    c.cvx = c.cvy = 0;
-                    c.currentMovePoint = null;
-                    combo.comboMoving = true;
-                    return true;
+                    bool hasLive = ResolveLiveTarget(c, combo, out x, out y);
+                    if (!hasLive && combo.hmImpX != 0) { x = combo.hmImpX; y = combo.hmImpY; hasLive = true; }
+                    if (hasLive && System.Math.Abs(x - c.cx) <= 650 && System.Math.Abs(y + (combo.targetType == 1 ? 20 : 26) - c.cy) <= 650)
+                    {
+                        if (combo.startX < 0) { combo.startX = c.cx; combo.startY = c.cy - 24; }
+                        int feet = y + (combo.targetType == 1 ? 20 : 26);
+                        double progress = System.Math.Min(1.0, age / 350.0);
+                        c.cx = combo.startX + (int)((x - combo.startX) * progress);
+                        c.cy = combo.startY + 24 + (int)((feet - combo.startY - 24) * progress);
+                        c.cdir = ((age / 520) % 2 == 0) ? 1 : -1;
+                        c.cf = age < 350 ? 2 : (age % 520 < 245 ? 14 : 18);
+                        c.cvx = c.cvy = 0;
+                        c.currentMovePoint = null;
+                        combo.comboMoving = true;
+                        return true;
+                    }
                 }
                 if (combo.comboMoving) { combo.comboFinished = true; combo.comboMoving = false; c.cf = 0; c.statusMe = 1; }
             }
@@ -2406,7 +2410,7 @@ namespace Game1
                     int waves = System.Math.Max(9, sk.waveCount);
                     long waveDur = 520L;
                     long totalDur = waves * waveDur + 1900L;
-                    if (elapsed > totalDur || (sk.comboFinished && elapsed < 4580L)) { activeSkills.Remove(castKey); return; }
+                    if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
 
                     Image swingImg   = (vh3S3SwingImg   != null) ? vh3S3SwingImg   : phantomImg;
                     Image barrageImg = (vh3S3BarrageImg != null) ? vh3S3BarrageImg : phantomImg;
