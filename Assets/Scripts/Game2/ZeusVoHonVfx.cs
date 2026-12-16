@@ -36,9 +36,6 @@ namespace Game2
             public int startY;
             public int lastShockPhase;
             public SwordStorm storm;
-            public int[] bladeIds, bladeX, bladeY;
-            public int[] waveSizes;
-            public bool comboMoving, comboFinished;
             public int[] slashX, slashY;
             public int slashCount;
             public bool apeInit;
@@ -377,32 +374,6 @@ namespace Game2
         {
             if (c == null) return false;
             VoHonSkillAnim sk;
-            VoHonSkillAnim combo;
-            if (!c.isDie && activeSkills.TryGetValue((long)c.charID * 5 + 3, out combo) && combo.voHonId == 3)
-            {
-                long age = mSystem.currentTimeMillis() - combo.startMs;
-                int x, y;
-                if (!combo.comboFinished && age >= 0 && age <= 4580)
-                {
-                    bool hasLive = ResolveLiveTarget(c, combo, out x, out y);
-                    if (!hasLive && combo.hmImpX != 0) { x = combo.hmImpX; y = combo.hmImpY; hasLive = true; }
-                    if (hasLive && System.Math.Abs(x - c.cx) <= 650 && System.Math.Abs(y + (combo.targetType == 1 ? 20 : 26) - c.cy) <= 650)
-                    {
-                        if (combo.startX < 0) { combo.startX = c.cx; combo.startY = c.cy - 24; }
-                        int feet = y + (combo.targetType == 1 ? 20 : 26);
-                        double progress = System.Math.Min(1.0, age / 350.0);
-                        c.cx = combo.startX + (int)((x - combo.startX) * progress);
-                        c.cy = combo.startY + 24 + (int)((feet - combo.startY - 24) * progress);
-                        c.cdir = ((age / 520) % 2 == 0) ? 1 : -1;
-                        c.cf = age < 350 ? 2 : (age % 520 < 245 ? 14 : 18);
-                        c.cvx = c.cvy = 0;
-                        c.currentMovePoint = null;
-                        combo.comboMoving = true;
-                        return true;
-                    }
-                }
-                if (combo.comboMoving) { combo.comboFinished = true; combo.comboMoving = false; c.cf = 0; c.statusMe = 1; }
-            }
             if (!activeSkills.TryGetValue((long)c.charID * 5 + 4, out sk)) return false;
             if (sk.voHonId != 3 || sk.evoTier != 4) return false;
             long el = mSystem.currentTimeMillis() - sk.startMs;
@@ -632,11 +603,6 @@ namespace Game2
 
         private static bool ResolveLiveTarget(Char c, VoHonSkillAnim sk, out int outX, out int outY)
         {
-            if (sk.voHonId == 3 && sk.evoTier == 1)
-            {
-                outX = sk.tx; outY = sk.ty;
-                return true;
-            }
             int charDir = (c.cdir == 0) ? 1 : c.cdir;
             try
             {
@@ -678,7 +644,61 @@ namespace Game2
                     }
                 }
 
-                // Keep the last server point until an explicit target update arrives.
+                // Neu muc tieu cu da chet hoac chua co -> tu khoa muc tieu song gan nhat trong 600px
+                int bestDist = 600;
+                bool found = false;
+                int bx = 0, by = 0;
+                if (GameScr.vCharInMap != null)
+                {
+                    for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                    {
+                        Char ch = (Char)GameScr.vCharInMap.elementAt(i);
+                        if (ch == null || ch.charID == c.charID || ch.isDie || ch.cHP <= 0) continue;
+                        if (ch.charID < 0 && ch.clanID == -100) continue; // bo qua pet mini
+                        bool isBossOrEnemy = (ch.cTypePk == 5 || ch.cTypePk == 3);
+                        if (!isBossOrEnemy) continue;
+                        int dx = ch.cx - c.cx;
+                        int dy = ch.cy - c.cy;
+                        int d = (int)System.Math.Sqrt(dx * dx + dy * dy);
+                        if (d < bestDist)
+                        {
+                            bestDist = d;
+                            bx = ch.cx;
+                            by = ch.cy - 26;
+                            sk.targetType = 2;
+                            sk.targetId = ch.charID;
+                            found = true;
+                        }
+                    }
+                }
+                if (!found && GameScr.vMob != null)
+                {
+                    for (int i = 0; i < GameScr.vMob.size(); i++)
+                    {
+                        Mob m = (Mob)GameScr.vMob.elementAt(i);
+                        if (m == null || m.isDie || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                        int dx = m.x - c.cx;
+                        int dy = m.y - c.cy;
+                        int d = (int)System.Math.Sqrt(dx * dx + dy * dy);
+                        if (d < bestDist)
+                        {
+                            bestDist = d;
+                            bx = m.x;
+                            by = m.y - 20;
+                            sk.targetType = 1;
+                            sk.targetId = m.mobId;
+                            found = true;
+                        }
+                    }
+                }
+                if (found)
+                {
+                    outX = bx;
+                    outY = by;
+                    sk.tx = bx;
+                    sk.ty = by;
+                    return true;
+                }
             }
             catch (Exception) { }
 
@@ -847,29 +867,6 @@ namespace Game2
         // ==================== 5 VO HON x 3 BAC: COMBAT SKILL VFX ====================
 
         // The server resolves one live enemy per wave and broadcasts changes on 126/18.
-        public static void OnSwordWave(Message msg)
-        {
-            int owner = msg.reader().readInt(), wave = msg.reader().readByte(), count = msg.reader().readByte();
-            VoHonSkillAnim sk;
-            if (wave < 0 || wave >= 10 || count < 1 || count > 5 ||
-                !activeSkills.TryGetValue((long)owner * 5 + 2, out sk) || sk.voHonId != 2) return;
-            if (sk.waveSizes == null)
-            {
-                sk.waveSizes = new int[10];
-                sk.bladeIds = new int[50];
-                sk.bladeX = new int[50];
-                sk.bladeY = new int[50];
-            }
-            for (int k = 0; k < count; k++)
-            {
-                int i = wave * 5 + k;
-                sk.bladeIds[i] = msg.reader().readInt();
-                sk.bladeX[i] = msg.reader().readShort();
-                sk.bladeY[i] = msg.reader().readShort();
-            }
-            sk.waveSizes[wave] = count;
-        }
-
         public static void OnSkillTarget(Message msg)
         {
             int owner = msg.reader().readInt(), tier = msg.reader().readByte();
@@ -894,7 +891,7 @@ namespace Game2
                 public int arrive, delay, hit, color;
             }
             private readonly Blade[] blades = new Blade[Count];
-            private readonly int[] hitX = new int[Count], hitY = new int[Count];
+            private readonly int[] hitX = new int[Count / WaveSize], hitY = new int[Count / WaveSize];
             private readonly bool[] locked = new bool[Count / WaveSize];
             private static readonly double[] spine = { .48, .49, .49, .395, .56, .405 };
             private double aimX, aimY;
@@ -946,25 +943,10 @@ namespace Game2
                 {
                     long since = ms - FirstHit - wave * Gap;
                     if (since > 320 && locked[wave]) continue;
-                    int count = sk.waveSizes == null ? 0 : sk.waveSizes[wave];
-                    int offset = wave * WaveSize;
                     if (!locked[wave])
                     {
-                        if (count > 0 && since >= -Dive && GameScr.vMob != null)
-                        {
-                            for (int k = 0; k < GameScr.vMob.size(); k++)
-                            {
-                                Mob mob = (Mob)GameScr.vMob.elementAt(k);
-                                if (mob == null || mob.isDie || mob.hp <= 0) continue;
-                                for (int j = offset; j < offset + count; j++)
-                                    if (mob.mobId == sk.bladeIds[j]) { sk.bladeX[j] = mob.x; sk.bladeY[j] = mob.y - 20; }
-                            }
-                        }
-                        for (int k = 0; k < WaveSize; k++)
-                        {
-                            hitX[offset + k] = count == 0 ? tx : sk.bladeX[offset + k % count];
-                            hitY[offset + k] = count == 0 ? ty : sk.bladeY[offset + k % count];
-                        }
+                        hitX[wave] = tx;
+                        hitY[wave] = ty;
                         locked[wave] = since >= 0;
                     }
                     if (since > 320) continue;
@@ -988,9 +970,9 @@ namespace Game2
                         double fly = p * (.26 + .74 * p);
                         double sway = System.Math.Sin((System.Math.Min(ms, b.hit - Dive) - b.arrive) * .006 + i) * 2.1 * turn;
                         y += sway;
-                        double lockOn = count > 1 ? 1.0 : p * p;
-                        double endX = aimX + (hitX[i] - aimX) * lockOn + (row - 2) * 5;
-                        double endY = aimY + (hitY[i] - aimY) * lockOn + 6 + (row % 2) * 4;
+                        double lockOn = p * p;
+                        double endX = aimX + (hitX[wave] - aimX) * lockOn + (row - 2) * 5;
+                        double endY = aimY + (hitY[wave] - aimY) * lockOn + 6 + (row % 2) * 4;
                         double bend = (row - 2) * 6;
                         double dx = endX - b.x, dy = endY - y;
                         double diveAngle = System.Math.Atan2(dy * (.63 + .74 * fly), dx + bend * (1 - 2 * fly));
@@ -1012,15 +994,14 @@ namespace Game2
                     if (since < 0) continue;
                     double burst = since / 320.0;
                     double sz = 46 + 54 * burst;
-                    for (int k = offset; k < offset + System.Math.Max(1, count); k++)
-                        g.drawSkill(vh2S1HitImg, hitX[k], hitY[k], sz, sz, 1, 0, wave * 37, 1 - burst);
+                    g.drawSkill(vh2S1HitImg, hitX[wave], hitY[wave], sz, sz, 1, 0, wave * 37, 1 - burst);
                     TriggerShockOnce(owner, sk, 120 + wave, wave == 9 ? 6 : 2);
                 }
                 if (ms >= LastHit)
                 {
                     double t = (ms - LastHit) / (double)(End - LastHit);
                     double sz = 90 + 118 * t;
-                    g.drawSkill(vh2S3ImpactImg, hitX[45], hitY[45], sz, sz, 1, 0, 0, 1 - t);
+                    g.drawSkill(vh2S3ImpactImg, hitX[9], hitY[9], sz, sz, 1, 0, 0, 1 - t);
                 }
             }
         }
@@ -1057,15 +1038,6 @@ namespace Game2
 
             int targetX, targetY;
             bool hasLiveEnemy = ResolveLiveTarget(c, sk, out targetX, out targetY);
-            if (vhId == 3 && sk.evoTier == 3 && (elapsed >= 4580L || sk.comboFinished) && sk.hmImpX != 0)
-            {
-                targetX = sk.hmImpX; targetY = sk.hmImpY;
-            }
-            else if (vhId == 3 && sk.evoTier == 3)
-            {
-                if (sk.comboMoving) { targetX = c.cx; targetY = c.cy - 18; }
-                sk.hmImpX = targetX; sk.hmImpY = targetY;
-            }
 
             // =========================================================================
             // 1. THAT BAO / CUU BAO LUU LY THAP (V16 - 100% ANH VE SPRITE, KHONG VFX CODE):
@@ -1695,7 +1667,7 @@ namespace Game2
                     {
                         sk.slashX = new int[5];
                         sk.slashY = new int[5];
-                        sk.slashCount = CollectNearestEnemies(c, 5, 220, sk.slashX, sk.slashY);
+                        sk.slashCount = CollectNearestEnemies(c, 5, 540, sk.slashX, sk.slashY);
                         if (sk.slashCount == 0)
                         {
                             sk.slashCount = 1;
@@ -2530,10 +2502,10 @@ namespace Game2
             {
                 if (sk.evoTier == 4)
                 {
-                    // BAC 4: NHU COT THO NGOC — THAI THAN CU VIEN GIANG LAM (TROI 500px + TRIEU HOI 15s + DAM 200ms)
+                    // BAC 4: NHU COT THO NGOC — THAI THAN CU VIEN GIANG LAM (TROI 500px + TRIEU HOI 20s + DAM 200ms)
                     const long SUMMON_MS = 900L;
-                    const long ACTIVE_END_MS = 15900L;
-                    const long TOTAL_DUR_MS = 16600L;
+                    const long ACTIVE_END_MS = 20900L;
+                    const long TOTAL_DUR_MS = 21600L;
                     if (elapsed > TOTAL_DUR_MS) { activeSkills.Remove(castKey); return; }
 
                     EnsureVh4S4ArtLoaded();
@@ -2560,7 +2532,7 @@ namespace Game2
                                 {
                                     Mob m = (Mob)GameScr.vMob.elementAt(i);
                                     if (m == null || m.isDie || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
-                                    int mdx = m.x - sk.startX, mdy = m.y - (sk.startY + 24);
+                                    int mdx = m.x - sk.startX, mdy = m.y - sk.startY;
                                     if (mdx * mdx + mdy * mdy <= 500 * 500)
                                     {
                                         sk.boundTypes[sk.boundCount] = 1;
@@ -2577,7 +2549,7 @@ namespace Game2
                                     if (ch == null || ch.charID == c.charID || ch.isDie || ch.cHP <= 0) continue;
                                     if (ch.charID < 0 && ch.clanID == -100) continue;
                                     if (ch.cTypePk != 5 && ch.cTypePk != 3) continue;
-                                    int cdx = ch.cx - sk.startX, cdy = ch.cy - (sk.startY + 24);
+                                    int cdx = ch.cx - sk.startX, cdy = ch.cy - sk.startY;
                                     if (cdx * cdx + cdy * cdy <= 500 * 500)
                                     {
                                         sk.boundTypes[sk.boundCount] = 2;
@@ -2590,7 +2562,7 @@ namespace Game2
                         catch (Exception) { }
                     }
 
-                    // 2) Ve day leo anh sang troi quanh tat ca muc tieu bi troi con song (suot 15s)
+                    // 2) Ve day leo anh sang troi quanh tat ca muc tieu bi troi con song (suot 20s)
                     bool hasTarget = false;
                     int tX = (int)sk.apeX, tY = (int)sk.apeY;
                     bool foundNearestFallback = false;
@@ -2599,7 +2571,7 @@ namespace Game2
 
                     double bindPulse = 1.0 + 0.05 * System.Math.Sin(elapsed * 0.010);
                     double bindAlpha = (elapsed < 200L) ? (elapsed / 200.0)
-                        : System.Math.Min(0.92, System.Math.Max(0.0, (15000L - elapsed) / 300.0));
+                        : ((elapsed > ACTIVE_END_MS) ? System.Math.Max(0.0, 1.0 - (elapsed - ACTIVE_END_MS) / 700.0) : 0.92);
 
                     for (int bi = 0; bi < sk.boundCount; bi++)
                     {
@@ -2714,7 +2686,7 @@ namespace Game2
                         return;
                     }
 
-                    // 5) Giai doan san duoi & dam muc tieu (15s)
+                    // 5) Giai doan san duoi & dam muc tieu (20s)
                     Image drawApe = vh4S4SummonFrames[3];
                     double drawOffsetY = 0.0;
 
@@ -2887,8 +2859,8 @@ namespace Game2
                 }
                 else
                 {
-                    // BAC 3: PHONG MA NHU HOAN — Gap doi thoi gian (6.7s) + 6 nhat cao lien hoan & song du chan!
-                    long dur = 6700L;
+                    // BAC 3: PHONG MA NHU HOAN — Gap doi thoi gian (3.7s) + 6 nhat cao lien hoan & song du chan!
+                    long dur = 3700L;
                     if (elapsed > dur) { activeSkills.Remove(castKey); return; }
 
                     int faceDir = (hasLiveEnemy || sk.tx >= 0) ? ((targetX >= sk.startX) ? 1 : -1) : charDir;
@@ -2907,8 +2879,8 @@ namespace Game2
                     int shakeX = (f >= 2 && f <= 6) ? (int)(System.Math.Sin(elapsed * 0.16) * 8.0) : 0;
                     DrawCentered(g, fr, targetX + shakeX, targetY - 22, size, size, trans);
 
-                    // 6 nhat cao lien hoan chia deu suot 6.7s
-                    long[] clawTimes = { 350L, 760L, 2670L, 3080L, 4990L, 5400L };
+                    // 6 nhat cao lien hoan chia deu suot 3.7s
+                    long[] clawTimes = { 350L, 760L, 1170L, 1580L, 1990L, 2400L };
                     double[] clawAngs = { 0.62, -0.62, 0.18, -0.25, 0.78, -0.78 };
                     int clawsDone = 0;
                     for (int k = 0; k < 6; k++)
@@ -3169,10 +3141,11 @@ namespace Game2
                         TriggerShockOnce(c, sk, 51, 13);
                         long bEl = elapsed - 620L;
                         double stretch = System.Math.Min(1.0, (double)bEl / 420.0);
-                        double vx = targetX >= cx ? 1.0 : -1.0, vy = 0;
-                        double distance = 1.0;
-                        double start = 32;
-                        double reach = 300;
+                        double vx = targetX - cx, vy = targetY - (cy - 36);
+                        double distance = System.Math.Sqrt(vx * vx + vy * vy);
+                        if (distance < 1) { vx = faceDir; vy = 0; distance = 1; }
+                        double start = System.Math.Min(44, distance * .22);
+                        double reach = hasLiveEnemy ? distance + 20 : 554;
                         int bw = (int)((reach - start) * stretch);
                         int bPulse = (int)(System.Math.Sin(bEl * 0.022) * 18.0);
                         int bh = (bEl > 2180L)
@@ -3194,7 +3167,7 @@ namespace Game2
                                     TriggerShockOnce(c, sk, 52 + k, 8);
                                     double ep = (double)eEl / 820.0;
                                     int eSize = 92 + k * 14 + (int)(ep * 98.0);
-                                    double along = reach * (k + 1) / 3.0;
+                                    double along = (hasLiveEnemy ? distance : reach) * (k + 1) / 3.0;
                                     int ex = cx + (int)(vx * along / distance);
                                     int ey = cy - 36 + (int)(vy * along / distance);
                                     DrawCentered(g, vh5S2ExplodeImg, ex, ey, eSize, eSize, (k % 2 == 0) ? 0 : 2);
@@ -3250,7 +3223,7 @@ namespace Game2
                         long mEl = elapsed - mStart;
                         if (mEl < 0L) continue;
 
-                        int landX = cx + offsets[i] * faceDir * 2 / 3;
+                        int landX = cx + offsets[i] * faceDir;
                         int landY = cy - 8 + ((i % 3) - 1) * 14;
                         long fallDur = 540L;
 
