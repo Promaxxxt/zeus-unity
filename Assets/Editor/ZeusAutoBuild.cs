@@ -58,9 +58,61 @@ public static class ZeusAutoBuild
         }
     }
 
+    private static void EnsureSfxAssetsImported()
+    {
+        string sfxDir = "Assets/Resources/ZeusSfx";
+        if (!Directory.Exists(sfxDir))
+        {
+            Debug.LogError("[ZeusAutoBuild] KHONG THAY THU MUC " + sfxDir);
+            EditorApplication.Exit(1);
+            return;
+        }
+        string[] wavs = Directory.GetFiles(sfxDir, "*.wav", SearchOption.TopDirectoryOnly);
+        int imported = 0;
+        foreach (string f in wavs)
+        {
+            string ap = f.Replace("\\", "/");
+            AssetDatabase.ImportAsset(ap, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            AudioImporter ai = AssetImporter.GetAtPath(ap) as AudioImporter;
+            if (ai != null)
+            {
+                ai.forceToMono = true;
+                ai.loadInBackground = false;
+                AudioImporterSampleSettings s = ai.defaultSampleSettings;
+                s.loadType = AudioClipLoadType.DecompressOnLoad;
+                s.compressionFormat = AudioCompressionFormat.PCM;
+                ai.defaultSampleSettings = s;
+                ai.SetOverrideSampleSettings("Android", s);
+                ai.SaveAndReimport();
+                imported++;
+            }
+        }
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        string[] required = {
+            "vh_sfx_1_vankiem", "vh_sfx_2_heavy_slam", "vh_sfx_3_hammer_combo",
+            "vh_sfx_4_rabbit_claw", "vh_sfx_5_shadow_sword", "vh_sfx_6_cuubao_angel",
+            "vh_sfx_7_beast_roar"
+        };
+        int ok = 0;
+        foreach (string r in required)
+        {
+            AudioClip c = Resources.Load<AudioClip>("ZeusSfx/" + r);
+            if (c != null) ok++;
+            else Debug.LogError("[ZeusAutoBuild] THIEU SFX: ZeusSfx/" + r);
+        }
+        Debug.Log("[ZeusAutoBuild] SFX Check: imported=" + imported + " loaded=" + ok + "/7");
+        if (ok < 7)
+        {
+            Debug.LogError("[ZeusAutoBuild] THIEU AM THANH VO HON! Dung build ngay.");
+            EditorApplication.Exit(1);
+        }
+    }
+
     public static void BuildAndroid()
     {
         EnsureVfxAssetsImported();
+        EnsureSfxAssetsImported();
         var scenes = EditorBuildSettings.scenes
             .Where(s => s.enabled && !string.IsNullOrEmpty(s.path))
             .Select(s => s.path)
