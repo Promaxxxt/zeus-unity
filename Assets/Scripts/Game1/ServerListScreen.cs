@@ -190,7 +190,7 @@ namespace Game1
 			}
 		}
 
-		private void initCommand()
+		public void initCommand()
 		{
 			nCmdPlay = 0;
 			string text = Rms.loadRMSString("acc");
