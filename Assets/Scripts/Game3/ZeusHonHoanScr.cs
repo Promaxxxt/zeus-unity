@@ -44,6 +44,8 @@ namespace Game3
         private static readonly string[] TIER_LABEL = { "", "TRẮNG", "VÀNG", "TÍM", "ĐEN", "ĐỎ", "VÀNG KIM" };
         private int sel = 0;
         private int scrollY = 0;
+        private bool pickerOpen = false;
+        private int pickerTier = 1;
 
         private static Image imgCellLock, imgCellNorm, imgCellSel, imgSlot10Norm, imgSlot10Sel, imgStageBg;
         private static bool hhUiLoaded = false;
@@ -65,6 +67,7 @@ namespace Game3
             ZeusUI.Load();
             sendAction(0, 0);
             gI().scrollY = 0;
+            gI().pickerOpen = false;
             gI().switchToMe();
         }
 
@@ -209,6 +212,44 @@ namespace Game3
             return 0;
         }
 
+        private static int GetDirectAbsorbRatePct(int slotIdx, int tier)
+        {
+            if (slotIdx < 0 || slotIdx > 9 || tier < 1 || tier > 6 || (slotIdx == 9 && tier != 6)) return 0;
+            if (tier <= 3) return 100;
+            if (slotIdx == 9) return (tier == 6) ? 90 : 0;
+            int idx = System.Math.Max(0, System.Math.Min(8, slotIdx));
+            if (tier == 4) return (int)System.Math.Round(10.0 + idx * (60.0 / 8.0));
+            if (tier == 5) return (int)System.Math.Round(5.0 + idx * (75.0 / 8.0));
+            if (tier == 6) return (int)System.Math.Round(1.0 + idx * (89.0 / 8.0));
+            return 100;
+        }
+
+        private static bool CanAbsorbTier(int slotIdx, int tier)
+        {
+            if (slotIdx < 0 || slotIdx > 9 || tier < 1 || tier > 6) return false;
+            if (slotIdx == 9 && tier != 6) return false;
+            if (tier <= myRings[slotIdx]) return false;
+            return myBagRings[tier - 1] > 0;
+        }
+
+        private static bool HasAnyEligibleBagRing(int slotIdx)
+        {
+            for (int t = 1; t <= 6; t++)
+            {
+                if (CanAbsorbTier(slotIdx, t)) return true;
+            }
+            return false;
+        }
+
+        private static int FindDefaultPickerTier(int slotIdx)
+        {
+            for (int t = 1; t <= 6; t++)
+            {
+                if (CanAbsorbTier(slotIdx, t)) return t;
+            }
+            return (slotIdx == 9) ? 6 : System.Math.Min(6, myRings[slotIdx] + 1);
+        }
+
         private static List<string> WrapLines(string text, int maxW, mFont fnt)
         {
             List<string> res = new List<string>();
@@ -248,6 +289,63 @@ namespace Game3
             string stTxt = myEnabled ? "BẬT" : "TẮT";
             string sub = CountUnlocked() + "/10 (" + stTxt + ") • M.Thú:" + myManh + " Tr:" + myManhTrang + " Và:" + myManhVang + " Tí:" + myManhTim;
             EnsureHonHoanUiTex();
+            if (pickerOpen)
+            {
+                int curT = myRings[sel];
+                string curLbl = (curT > 0) ? TIER_LABEL[curT] : "CHƯA GẮN";
+                string pSub = "Ô " + ROMAN[sel] + " (" + ringNames[sel] + ") • Hiện tại: " + curLbl;
+                ZeusUI.DrawDragonFrame(g, false, px, py, "CHỌN VÒNG HỒN HOÀN", pSub);
+
+                int gxP = px + 36, gyP = py + 45;
+                int cardW = 118, cardH = 73, gapXP = 6, gapYP = 6;
+                for (int t = 1; t <= 6; t++)
+                {
+                    int idxT = t - 1;
+                    int col = idxT % 3;
+                    int row = idxT / 3;
+                    int cxP = gxP + col * (cardW + gapXP);
+                    int cyP = gyP + row * (cardH + gapYP);
+                    int qty = myBagRings[idxT];
+                    bool canUse = CanAbsorbTier(sel, t);
+                    bool isSelCard = (pickerTier == t);
+
+                    Image cBg = isSelCard ? imgCellSel : (canUse ? imgCellNorm : imgCellLock);
+                    if (cBg != null) g.drawImageScale(cBg, cxP, cyP, cardW, cardH, 0);
+                    else ZeusUI.DrawDragonBtn(g, cxP, cyP, cardW, cardH, isSelCard ? 1 : (canUse ? 2 : 0), "");
+
+                    mFont titleF = isSelCard ? mFont.tahoma_7b_yellow : (canUse ? mFont.tahoma_7b_white : mFont.tahoma_7_grey);
+                    titleF.drawString(g, TIER_LABEL[t], cxP + cardW / 2, cyP + 3, mFont.CENTER);
+
+                    ZeusHonHoanVfx.DrawUiSpinRing(g, sel, t, cxP + cardW / 2, cyP + 31, 68, 24, now);
+
+                    mFont qtyF = (qty > 0) ? mFont.tahoma_7_green : mFont.tahoma_7_grey;
+                    qtyF.drawString(g, "Túi: " + qty, cxP + cardW / 2, cyP + 47, mFont.CENTER);
+
+                    string stLine;
+                    mFont stF;
+                    if (sel == 9 && t != 6) { stLine = "Chỉ Vàng Kim"; stF = mFont.tahoma_7_grey; }
+                    else if (t <= curT) { stLine = "Đã đạt bậc"; stF = mFont.tahoma_7_grey; }
+                    else
+                    {
+                        int rate = GetDirectAbsorbRatePct(sel, t);
+                        stLine = "Tỷ lệ: " + rate + "%";
+                        stF = (rate >= 100) ? mFont.tahoma_7_green : mFont.tahoma_7b_yellow;
+                    }
+                    stF.drawString(g, stLine, cxP + cardW / 2, cyP + 58, mFont.CENTER);
+                }
+
+                int byP = py + 201;
+                int maxTierP = (sel <= 4) ? 4 : ((sel <= 7) ? 5 : 6);
+                string upLblP = (sel == 9) ? ((curT >= 6) ? "ĐÃ TỐI ĐA" : "ĐEO TỪ BOSS") : ((curT == 0) ? "MỞ VÒNG " + (sel + 1) : ((curT < maxTierP) ? "LÊN " + TIER_LABEL[curT + 1] : "ĐÃ TỐI ĐA"));
+                int upStyleP = (sel == 9) ? 0 : ((curT < maxTierP) ? 1 : 0);
+                bool canAbsorbSel = CanAbsorbTier(sel, pickerTier);
+                string absLbl = canAbsorbSel ? ("GẮN " + TIER_LABEL[pickerTier]) : "KHÔNG THỂ GẮN";
+
+                ZeusUI.DrawDragonBtn(g, px + 36, byP, 90, 22, 0, "QUAY LẠI");
+                ZeusUI.DrawDragonBtn(g, px + 132, byP, 132, 22, upStyleP, upLblP);
+                ZeusUI.DrawDragonBtn(g, px + 270, byP, 132, 22, canAbsorbSel ? 2 : 0, absLbl);
+                return;
+            }
             ZeusUI.DrawDragonFrame(g, false, px, py, "THẬP HOÀN THẦN CẤP", sub);
 
             // Cot trai: Luoi 3x3 LON HON (48x42) + O Vong 10 Than Cap (150x26) — tat ca vong deu XOAY 3D truc tiep!
@@ -351,19 +449,12 @@ namespace Game3
 
             // Nut hanh dong duoi day: Dot pha nhanh + Hap thu Vong trong tui (neu co)
             int by = py + 201;
-            int bagTier = FindHighestBagRingTier();
             int maxTierSlot = (sel <= 4) ? 4 : ((sel <= 7) ? 5 : 6);
             string upLbl = (sel == 9) ? ((selTier >= 6) ? "ĐÃ TỐI ĐA" : "ĐEO TỪ BOSS") : ((selTier == 0) ? "MỞ VÒNG " + (sel + 1) : ((selTier < maxTierSlot) ? "LÊN " + TIER_LABEL[selTier + 1] : "ĐÃ TỐI ĐA"));
             int upStyle = (sel == 9) ? 0 : ((selTier < maxTierSlot) ? 1 : 0);
-            if (bagTier > 0)
-            {
-                ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
-                ZeusUI.DrawDragonBtn(g, rx + 108, by, 104, 22, 2, "GẮN " + TIER_LABEL[bagTier]);
-            }
-            else
-            {
-                ZeusUI.DrawDragonBtn(g, rx, by, rw, 22, upStyle, upLbl);
-            }
+            bool hasRing = HasAnyEligibleBagRing(sel);
+            ZeusUI.DrawDragonBtn(g, rx, by, 104, 22, upStyle, upLbl);
+            ZeusUI.DrawDragonBtn(g, rx + 108, by, 104, 22, hasRing ? 2 : 0, "CHỌN VÒNG");
         }
 
         public override void updateKey()
@@ -399,7 +490,56 @@ namespace Game3
             if (GameCanvas.isPointerHoldIn(px + 378, py + 8, 50, 50))
             {
                 GameCanvas.clearAllPointerEvent();
+                if (pickerOpen)
+                {
+                    pickerOpen = false;
+                    return;
+                }
                 GameScr.gI().switchToMe();
+                return;
+            }
+
+            if (pickerOpen)
+            {
+                int gxP = px + 36, gyP = py + 45;
+                int cardW = 118, cardH = 73, gapXP = 6, gapYP = 6;
+                for (int t = 1; t <= 6; t++)
+                {
+                    int idxT = t - 1;
+                    int col = idxT % 3;
+                    int row = idxT / 3;
+                    int cxP = gxP + col * (cardW + gapXP);
+                    int cyP = gyP + row * (cardH + gapYP);
+                    if (GameCanvas.isPointerHoldIn(cxP, cyP, cardW, cardH))
+                    {
+                        pickerTier = t;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                }
+                int byP = py + 201;
+                if (GameCanvas.isPointerHoldIn(px + 36, byP, 90, 22))
+                {
+                    pickerOpen = false;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(px + 132, byP, 132, 22))
+                {
+                    sendAction(2, (sbyte)sel);
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(px + 270, byP, 132, 22))
+                {
+                    if (CanAbsorbTier(sel, pickerTier))
+                    {
+                        sendAbsorb((sbyte)sel, (sbyte)pickerTier);
+                        pickerOpen = false;
+                    }
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
                 return;
             }
 
@@ -461,25 +601,16 @@ namespace Game3
             }
 
             int by = py + 201;
-            int bagTier = FindHighestBagRingTier();
-            if (bagTier > 0)
-            {
-                if (GameCanvas.isPointerHoldIn(rx, by, 104, 22))
-                {
-                    sendAction(2, (sbyte)sel);
-                    GameCanvas.clearAllPointerEvent();
-                    return;
-                }
-                if (GameCanvas.isPointerHoldIn(rx + 108, by, 104, 22))
-                {
-                    sendAbsorb((sbyte)sel, (sbyte)bagTier);
-                    GameCanvas.clearAllPointerEvent();
-                    return;
-                }
-            }
-            else if (GameCanvas.isPointerHoldIn(rx, by, rw, 22))
+            if (GameCanvas.isPointerHoldIn(rx, by, 104, 22))
             {
                 sendAction(2, (sbyte)sel);
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(rx + 108, by, 104, 22))
+            {
+                pickerTier = FindDefaultPickerTier(sel);
+                pickerOpen = true;
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
