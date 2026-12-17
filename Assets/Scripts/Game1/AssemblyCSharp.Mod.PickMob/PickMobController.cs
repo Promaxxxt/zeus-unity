@@ -90,6 +90,8 @@ namespace Game1.AssemblyCSharp.Mod.PickMob
 							return;
 						case TpyePickItem.PickItemTanSat:
 							Service.gI().pickItem(itemMap.itemMapID);
+							itemMap.countAutoPick++;
+							IndexItemPick++;
 							Wait((Pk9rPickMob.TimesAutoPickItemMax <= 1) ? 1 : 500);
 							return;
 					}

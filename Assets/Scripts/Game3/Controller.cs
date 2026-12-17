@@ -4100,7 +4100,7 @@ namespace Game3
                                 Res.outz("cmd: -5 err: " + ex37.StackTrace);
                             }
                             GameScr.gI().getFlagImage(char15.charID, char15.cFlag);
-                            Debug.Log("Cmd: -5 PLAYER_ADD: cID| cName| cFlag| cBag|    " + @char.charID + " | " + @char.cName + " | " + @char.cFlag + " | " + @char.bag);
+                            Debug.Log("Cmd: -5 PLAYER_ADD: cID| cName| cFlag| cBag|    " + char15.charID + " | " + char15.cName + " | " + char15.cFlag + " | " + char15.bag);
                             break;
                         }
                     case -7:

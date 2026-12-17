@@ -5216,7 +5216,7 @@ namespace Game1
                 GameCanvas.debug("E3", 0);
                 for (int i = 0; i < vCharInMap.size(); i++)
                 {
-                    ((Char)vCharInMap.elementAt(i)).update();
+                    try { ((Char)vCharInMap.elementAt(i)).update(); } catch (Exception) { }
                 }
                 for (int i = 0; i < Teleport.vTeleport.size(); i++)
                 {
