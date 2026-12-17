@@ -6168,7 +6168,8 @@ namespace Game3
                     b = 1;
                 }
             }
-            SmallImage.drawSmallImage(g, id[b], x + ((dir != 1) ? num : (-num)), y - num2, (dir != 1) ? 2 : 0, StaticObj.VCENTER_HCENTER);
+            int wingOffsetY = (id[b] >= 29589 && id[b] <= 29623) ? 8 : 0;
+            SmallImage.drawSmallImage(g, id[b], x + ((dir != 1) ? num : (-num)), y - num2 + wingOffsetY, (dir != 1) ? 2 : 0, StaticObj.VCENTER_HCENTER);
         }
 
         public bool isCharBodyImageID(int id)
