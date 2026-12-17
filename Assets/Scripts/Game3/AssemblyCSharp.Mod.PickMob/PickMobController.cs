@@ -296,7 +296,7 @@ namespace Game3.AssemblyCSharp.Mod.PickMob
 
 		private static bool IsMobTanSat(Mob mob)
 		{
-			if (mob.status == 0 || mob.status == 1 || mob.hp <= 0 || mob.isMobMe)
+			if (mob.status == 0 || mob.status == 1 || mob.hp <= 0 || mob.isMobMe || !GameScr.gI().isMeCanAttackMob(mob))
 			{
 				return false;
 			}

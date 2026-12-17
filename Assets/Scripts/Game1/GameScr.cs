@@ -2884,6 +2884,10 @@ namespace Game1
             {
                 return false;
             }
+            if (!m.isMobMe)
+            {
+                return true;
+            }
             Char @char = findCharInMap(m.mobId);
             if (@char == null)
             {
