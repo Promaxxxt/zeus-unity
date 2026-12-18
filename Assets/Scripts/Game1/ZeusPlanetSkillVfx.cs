@@ -248,7 +248,7 @@ namespace Game1
 
         private static bool IsBeamSkill(int skId)
         {
-            return skId == 11 || skId == 17 || skId == 24 || skId == 25;
+            return skId == 11 || skId == 24 || skId == 25;
         }
 
         private static bool IsMeleeSkill(int skId)
@@ -525,34 +525,66 @@ namespace Game1
                 Image img = GetTex(a.skillId, frame);
                 if (img == null) continue;
 
-                if (IsMeleeSkill(a.skillId))
+                if (IsMeleeSkill(a.skillId)) // Dragon (0), Demon (2), Galick (4) - ha thap ngang tam dam/than
                 {
+                    int meleeY = sy - 14;
+                    int hitY = ty - 14;
                     if (frame == 0)
                     {
-                        int sz = (int)(78.0 * lvScale);
-                        DrawCentered(g, img, handX, handY, sz, sz, trans);
+                        int sz = (int)(62.0 * lvScale);
+                        DrawCentered(g, img, handX, meleeY, sz, sz, trans);
                     }
                     else if (frame == 1)
                     {
                         double u = System.Math.Min(1.0, (p - 0.25) / 0.25);
                         int px = (int)(handX * (1.0 - u) + tx * u);
-                        int py = (int)(handY * (1.0 - u) + (ty - 24) * u);
-                        int sz = (int)(116.0 * lvScale);
+                        int py = (int)(meleeY * (1.0 - u) + hitY * u);
+                        int sz = (int)(84.0 * lvScale);
                         DrawCentered(g, img, px, py, sz, sz, trans);
                     }
                     else
                     {
-                        int sz = (int)(120.0 * lvScale);
-                        DrawCentered(g, img, tx, ty - 24, sz, sz, 0);
+                        int sz = (int)(90.0 * lvScale);
+                        DrawCentered(g, img, tx, hitY, sz, sz, 0);
                     }
                 }
-                else if (a.skillId == 24 || a.skillId == 25) // Super Kamejoko / Lien Hoan Chuong — seamless continuous beam!
+                else if (a.skillId == 17) // Lien Hoan - don lien tuc gon ghe, khong keo dan dai
+                {
+                    int meleeY = sy - 14;
+                    int hitY = ty - 14;
+                    Image f0 = GetTex(a.skillId, 0);
+                    Image f1 = GetTex(a.skillId, 1);
+                    Image f2 = GetTex(a.skillId, 2);
+                    Image f3 = GetTex(a.skillId, 3);
+                    if (p < 0.25)
+                    {
+                        int sz = (int)(58.0 * lvScale);
+                        DrawCentered(g, f0, handX, meleeY, sz, sz, trans);
+                    }
+                    else if (p < 0.72)
+                    {
+                        double u = (p - 0.25) / 0.47;
+                        int px = (int)(handX + (tx - handX) * u);
+                        int py = (int)(meleeY + (hitY - meleeY) * u);
+                        int jx = (int)(System.Math.Sin(el * 0.09) * 8.0);
+                        int jy = (int)(System.Math.Cos(el * 0.11) * 6.0);
+                        int strikeSz = (int)(74.0 * lvScale);
+                        int hitSz = (int)(68.0 * lvScale);
+                        DrawCentered(g, f1 != null ? f1 : f0, px, py, strikeSz, strikeSz, trans);
+                        DrawCentered(g, f2 != null ? f2 : f0, tx + jx, hitY + jy, hitSz, hitSz, trans);
+                    }
+                    else
+                    {
+                        int boomSz = (int)(86.0 * lvScale);
+                        DrawCentered(g, f3 != null ? f3 : f0, tx, hitY, boomSz, boomSz, 0);
+                    }
+                }
+                else if (a.skillId == 24 || a.skillId == 25) // Super Kamejoko / Lien Hoan Chuong
                 {
                     int beamY = handY;
                     int endX = (System.Math.Abs(tx - handX) < 90) ? (handX + a.dir * 190) : tx;
                     if (p < 0.78)
                     {
-                        // Continuous beam from hands straight to target + core flare at hands + head flare at target
                         double grow = System.Math.Min(1.0, p / 0.22);
                         int curEndX = (int)(handX + (endX - handX) * grow);
                         int beamH = (int)(112.0 * lvScale * (0.92 + 0.12 * System.Math.Sin(el * 0.03)));
@@ -568,12 +600,11 @@ namespace Game1
                     }
                     else
                     {
-                        // Final supernova explosion at target
                         int boomSz = (int)(210.0 * lvScale * (0.95 + (p - 0.78) * 0.6));
                         DrawCentered(g, GetTex(a.skillId, 3), endX, beamY, boomSz, boomSz, 0);
                     }
                 }
-                else if (IsEnergyOrbSkill(a.skillId)) // Kamejoko (1), Masenko (3), Antomic (5): qua cau nang luong bay toi muc tieu roi no
+                else if (IsEnergyOrbSkill(a.skillId)) // Kamejoko (1), Masenko (3), Antomic (5)
                 {
                     int targetY = ty - 16;
                     Image f0 = GetTex(a.skillId, 0);
@@ -615,7 +646,7 @@ namespace Game1
                         DrawCentered(g, f3 != null ? f3 : f0, tx, targetY, boomSz, boomSz, 0);
                     }
                 }
-                else if (IsBeamSkill(a.skillId)) // Makankosappo (11), Lien Hoan (17)
+                else if (IsBeamSkill(a.skillId)) // Makankosappo (11)
                 {
                     int beamY = handY;
                     int endX = (System.Math.Abs(tx - handX) < 70) ? (handX + a.dir * 150) : tx;
