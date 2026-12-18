@@ -4,23 +4,26 @@ using System.Collections.Generic;
 namespace Game3
 {
     /// <summary>
-    /// Hieu ung 12 ky nang Boss (Bo 1: 1..6 + Bo 2: 7..12) 12-frame lien tiep (14 FPS)
-    /// + 12 hieu ung trang thai bam 12-frame tren than muc tieu.
-    /// 100% ve bang anh sprite nen trong suot tu Assets/Resources/res/x1..x4/BossSkill/ (GameCanvas.loadImage).
+    /// Hieu ung 18 ky nang Boss (Bo 1: 1..6 + Bo 2: 7..12 + Bo 3 Pro Bam-Khoa Cham Dat: 13..18)
+    /// 12-frame lien tiep (14 FPS) + 18 aura trang thai bam 12-frame tren than muc tieu.
+    /// Co che Pro (skill 8, 9, 13..18): bam sat muc tieu o frames 0..3, vua cham dat (frame 4) KHOA CUNG vi tri cham!
     /// </summary>
     public static class ZeusBossSkillVfx
     {
-        private const int MAX_SKILL = 12;
+        private const int MAX_SKILL = 18;
         private const int FRAME_COUNT = 12;
         private const long FRAME_MS = 72L; // ~14 FPS
 
         private class BossAnim
         {
             public int bossId;
-            public int skillType; // 1..12
+            public int targetId;
+            public int skillType; // 1..18
             public int bx, by;
             public int tx, ty;
             public int dir;
+            public int lockFrame; // > 0: bam target o frames < lockFrame, tu lockFrame tro di KHOA CUNG toa do cham dat
+            public bool posLocked;
             public long startMs;
             public long durationMs;
             public bool shocked;
@@ -29,7 +32,7 @@ namespace Game3
         private class TargetAura
         {
             public int targetId;
-            public int skillType; // 1..12
+            public int skillType; // 1..18
             public long startMs;
             public long endMs;
         }
@@ -64,6 +67,7 @@ namespace Game3
 
         private static Char FindCharOrMe(int charId)
         {
+            if (charId <= 0) return null;
             Char me = Char.myCharz();
             if (me != null && me.charID == charId) return me;
             return GameScr.findCharInMap(charId);
@@ -87,7 +91,7 @@ namespace Game3
             t.skillType = skillType;
             t.startMs = now;
             t.endMs = now + effMs;
-            if (activeAuras.Count > 40) activeAuras.RemoveAt(0);
+            if (activeAuras.Count > 48) activeAuras.RemoveAt(0);
             activeAuras.Add(t);
         }
 
@@ -104,7 +108,7 @@ namespace Game3
                 int targetId = msg.reader().readInt();
                 int effMs = msg.reader().readShort();
 
-                // 101..112 = chi gan hieu ung bam cho muc tieu phu bi lan
+                // 101..118 = chi gan hieu ung bam cho muc tieu bi trung don
                 if (skillType >= 101 && skillType <= 100 + MAX_SKILL)
                 {
                     AddTargetAura(skillType - 100, targetId, effMs);
@@ -116,17 +120,21 @@ namespace Game3
 
                 BossAnim a = new BossAnim();
                 a.bossId = bossId;
+                a.targetId = targetId;
                 a.skillType = skillType;
                 a.bx = bx;
                 a.by = by;
                 a.tx = tx;
                 a.ty = ty;
                 a.dir = (tx >= bx) ? 1 : -1;
+                // Skill roi tu tren xuong / moc tu dat (8, 9, 13..18): bam muc tieu o f0..f3, vua cham dat (f4) KHOA CUNG vi tri!
+                a.lockFrame = (skillType == 8 || skillType == 9 || (skillType >= 13 && skillType <= 18)) ? 4 : 0;
+                a.posLocked = (a.lockFrame <= 0);
                 a.startMs = mSystem.currentTimeMillis();
                 a.durationMs = FRAME_COUNT * FRAME_MS;
                 a.shocked = false;
 
-                if (activeAnims.Count > 32) activeAnims.RemoveAt(0);
+                if (activeAnims.Count > 36) activeAnims.RemoveAt(0);
                 activeAnims.Add(a);
 
                 if (targetId > 0 && effMs > 0)
@@ -170,7 +178,7 @@ namespace Game3
         {
             long now = mSystem.currentTimeMillis();
 
-            // 1. Hieu ung trang thai bam 12-frame tren than muc tieu (ca 12 skill, gom ca ban than Char.myCharz)
+            // 1. Hieu ung trang thai bam 12-frame tren than muc tieu (ca 18 skill, gom ca ban than Char.myCharz)
             if (activeAuras.Count > 0)
             {
                 for (int i = activeAuras.Count - 1; i >= 0; i--)
@@ -198,7 +206,7 @@ namespace Game3
                 }
             }
 
-            // 2. Hieu ung 12 chieu thuc chinh 12-frame lien tiep (14 FPS)
+            // 2. Hieu ung 18 chieu thuc chinh 12-frame lien tiep (14 FPS)
             if (activeAnims.Count == 0) return;
             for (int i = activeAnims.Count - 1; i >= 0; i--)
             {
@@ -214,10 +222,28 @@ namespace Game3
                 if (fIdx < 0) fIdx = 0;
                 if (fIdx >= FRAME_COUNT) fIdx = FRAME_COUNT - 1;
 
+                // Co che Pro: bam sat muc tieu truoc khi cham dat (f0..f3), vua cham dat (f4) KHOA CUNG vi tri!
+                if (!a.posLocked && a.lockFrame > 0)
+                {
+                    if (fIdx < a.lockFrame)
+                    {
+                        Char tChar = FindCharOrMe(a.targetId);
+                        if (tChar != null && !tChar.isDie && tChar.cHP > 0)
+                        {
+                            a.tx = tChar.cx;
+                            a.ty = tChar.cy;
+                        }
+                    }
+                    else
+                    {
+                        a.posLocked = true;
+                    }
+                }
+
                 if (fIdx >= 4 && !a.shocked)
                 {
                     a.shocked = true;
-                    GameScr.shock_scr = (a.skillType == 7 || a.skillType == 8 || a.skillType == 12) ? 8 : 5;
+                    GameScr.shock_scr = (a.skillType >= 13 || a.skillType == 7 || a.skillType == 8 || a.skillType == 12) ? 8 : 5;
                 }
 
                 Image img = skillFrames[a.skillType, fIdx];
@@ -235,27 +261,22 @@ namespace Game3
                 int dir = (a.tx >= cx) ? 1 : -1;
                 switch (a.skillType)
                 {
-                    case 3: // Than Phan Ket Gioi (bo 1) - cot sang tren muc tieu
-                        DrawCentered(g, img, a.tx, a.ty - 92, 168, 198, 0);
-                        break;
-                    case 7: // Ho Den Hu Khong - sieu rong quanh tam Boss
-                        DrawCentered(g, img, cx, cy - 36, 260, 260, 0);
-                        break;
-                    case 8: // Mua Thien Thach - lao tu troi xuong diem no (tx, ty)
-                        DrawCentered(g, img, a.tx, a.ty - 96, 220, 250, 0);
-                        break;
-                    case 9: // Thien Loi Cuu Kiep - cot set cao choc troi tai (tx, ty)
-                        DrawCentered(g, img, a.tx, a.ty - 122, 170, 270, 0);
-                        break;
-                    case 10: // Doc Vuc Tu Than - dam doc rong sat mat dat quanh Boss
-                        DrawCentered(g, img, cx, cy - 52, 250, 150, 0);
-                        break;
-                    case 11: // Than Kiem Tram Khong - nhat chem gon sac ben tai muc tieu
-                        DrawCentered(g, img, a.tx, a.ty - 32, 165, 165, (dir >= 0) ? 0 : 2);
-                        break;
-                    case 12: // Phuong Hoang Tai Sinh - doi canh lua sieu rong sau lung Boss
-                        DrawCentered(g, img, cx, cy - 58, 280, 220, 0);
-                        break;
+                    // Bo 1 special
+                    case 3:  DrawCentered(g, img, a.tx, a.ty - 92, 168, 198, 0); break;
+                    // Bo 2 (7..12)
+                    case 7:  DrawCentered(g, img, cx, cy - 36, 260, 260, 0); break;
+                    case 8:  DrawCentered(g, img, a.tx, a.ty - 96, 220, 250, 0); break;
+                    case 9:  DrawCentered(g, img, a.tx, a.ty - 122, 170, 270, 0); break;
+                    case 10: DrawCentered(g, img, cx, cy - 52, 250, 150, 0); break;
+                    case 11: DrawCentered(g, img, a.tx, a.ty - 32, 165, 165, (dir >= 0) ? 0 : 2); break;
+                    case 12: DrawCentered(g, img, cx, cy - 58, 280, 220, 0); break;
+                    // Bo 3 Pro (13..18: Bam muc tieu f0..f3 -> Cham dat khoa cung vi tri f4..f11)
+                    case 13: DrawCentered(g, img, a.tx, a.ty - 118, 190, 270, 0); break;
+                    case 14: DrawCentered(g, img, a.tx, a.ty - 102, 240, 240, 0); break;
+                    case 15: DrawCentered(g, img, a.tx, a.ty - 84,  250, 210, 0); break;
+                    case 16: DrawCentered(g, img, a.tx, a.ty - 106, 230, 250, 0); break;
+                    case 17: DrawCentered(g, img, a.tx, a.ty - 108, 210, 250, 0); break;
+                    case 18: DrawCentered(g, img, a.tx, a.ty - 104, 270, 240, 0); break;
                     default: // Bo 1 (1, 2, 4, 5, 6)
                     {
                         int sz = 196;
