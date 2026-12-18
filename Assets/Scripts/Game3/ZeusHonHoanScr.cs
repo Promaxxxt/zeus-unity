@@ -86,15 +86,15 @@ namespace Game3
                     Char meF = Char.myCharz();
                     sbyte tType = 0;
                     int tId = -1;
-                    if (meF != null && meF.mobFocus != null && meF.mobFocus.hp > 0 && meF.mobFocus.status != 0 && meF.mobFocus.status != 1)
-                    {
-                        tType = 1;
-                        tId = meF.mobFocus.mobId;
-                    }
-                    else if (meF != null && meF.charFocus != null && meF.charFocus.cHP > 0)
+                    if (meF != null && meF.charFocus != null && meF.charFocus.cHP > 0 && meF.isMeCanAttackOtherPlayer(meF.charFocus))
                     {
                         tType = 2;
                         tId = meF.charFocus.charID;
+                    }
+                    else if (meF != null && meF.mobFocus != null && meF.mobFocus.hp > 0 && meF.mobFocus.status != 0 && meF.mobFocus.status != 1)
+                    {
+                        tType = 1;
+                        tId = meF.mobFocus.mobId;
                     }
                     m.writer().writeByte(tType);
                     m.writer().writeInt(tId);
