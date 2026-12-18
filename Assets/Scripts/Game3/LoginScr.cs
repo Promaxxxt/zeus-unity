@@ -357,9 +357,7 @@ namespace Game3
 				GameCanvas.startOKDlg("Mật khẩu phải từ 4 đến 32 ký tự!");
 				return;
 			}
-			GameCanvas.msgdlg.setInfo("Đăng ký tài khoản mới?
-Tài khoản: " + u + "
-Mật khẩu: " + p, new Command(mResources.ACCEPT, this, 4000, null), null, new Command(mResources.NO, GameCanvas.instance, 8882, null));
+			GameCanvas.msgdlg.setInfo("Đăng ký tài khoản mới?\nTài khoản: " + u + "\nMật khẩu: " + p, new Command(mResources.ACCEPT, this, 4000, null), null, new Command(mResources.NO, GameCanvas.instance, 8882, null));
 			GameCanvas.currentDialog = GameCanvas.msgdlg;
 		}
 
