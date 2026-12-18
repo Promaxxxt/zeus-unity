@@ -515,18 +515,7 @@ namespace Game1
                 order++;
             }
 
-            if (isFront && now < st.buff6EndMs)
-            {
-                double p6 = 0.5 + 0.5 * System.Math.Sin(now * 0.008);
-                int auraW = (int)(78 + p6 * 14);
-                int auraH = (int)(30 + p6 * 6);
-                int f6 = (int)((now / 70L) % 8L);
-                Image r6 = GetTex("sp8_f_" + f6);
-                if (r6 != null)
-                {
-                    g.drawImageScale(r6, c.cx - auraW / 2, c.cy - 14 - auraH / 2, auraW, auraH, 0);
-                }
-            }
+
         }
 
         public static void PaintCharRingsBack(mGraphics g, Char c)
