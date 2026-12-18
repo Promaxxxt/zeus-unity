@@ -3257,7 +3257,10 @@ namespace Game1
                         }
                     }
 
-                    // 480..4900ms: 6 dot x 3 = 18 Thien Thach Ho Viem lao cheo co tan anh + no ruc lua!
+                    // 480..4900ms: 6 dot x 3 = 18 Thien Thach Ho Viem KHOA VI TRI MAT DAT luc tung chieu (khong chay theo nhan vat)
+                    int rainX = (sk.startX > 0) ? sk.startX : cx;
+                    int rainY = (sk.startY > 0) ? sk.startY : cy;
+                    int rainDir = (sk.tx >= 0 && sk.tx != rainX) ? ((sk.tx >= rainX) ? 1 : -1) : 1;
                     int[] offsets = { -195, -95, 15, 120, 210, -145, -35, 75, 175, -110, 40, 150, -175, -55, 65, 190, -125, 105 };
                     for (int i = 0; i < 18; i++)
                     {
@@ -3266,15 +3269,15 @@ namespace Game1
                         long mEl = elapsed - mStart;
                         if (mEl < 0L) continue;
 
-                        int landX = cx + offsets[i] * faceDir;
-                        int landY = cy - 8 + ((i % 3) - 1) * 14;
+                        int landX = rainX + offsets[i] * rainDir;
+                        int landY = rainY - 8 + ((i % 3) - 1) * 14;
                         long fallDur = 540L;
 
                         if (mEl <= fallDur)
                         {
                             double t = (double)mEl / (double)fallDur;
                             double ease = t * t;
-                            int startX = landX - faceDir * 185;
+                            int startX = landX - rainDir * 185;
                             int startY = landY - 275;
                             int curX = startX + (int)((landX - startX) * ease);
                             int curY = startY + (int)((landY - startY) * ease);
