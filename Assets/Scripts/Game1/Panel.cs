@@ -10965,7 +10965,7 @@ namespace Game1
             }
             if (idAction == 10031)
             {
-                Session_ME.gI().close();
+                setTypeMain(); cmx = (cmtoX = 0);
             }
             if (idAction == 11000)
             {
