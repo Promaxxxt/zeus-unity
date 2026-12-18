@@ -59,7 +59,7 @@ namespace Game3
         {
             if (tier < 1 || tier > 6) return;
             int ringNum = slotIdx + 1;
-            long periodMs = 74L + (long)slotIdx * 12L;
+            long periodMs = 56L + (long)slotIdx * 4L;
             int step = (int)((now / periodMs) % 8L);
             int frame = (ringNum % 2 == 1) ? ((8 - step) % 8) : step;
             string prefix = GetRingPrefix(slotIdx, tier);
@@ -369,7 +369,7 @@ namespace Game3
                 int cnt = 0;
                 for (int i = 0; i < 10; i++) if (st.tiers[i] >= 1 && st.tiers[i] <= 6) slots[cnt++] = i;
 
-                long baseDiv = fastSpin ? 44L : 86L;
+                long baseDiv = fastSpin ? 36L : 62L;
                 bool fewRings = (cnt <= 6);
                 for (int idx = cnt - 1; idx >= 0; idx--)
                 {
@@ -386,7 +386,7 @@ namespace Game3
                     int ringCenterY = c.cy + 2;
 
                     int ringNum = slotIdx + 1;
-                    long periodMs = baseDiv + (long)slotIdx * 16L;
+                    long periodMs = baseDiv + (long)slotIdx * 4L;
                     int step = (int)((now / periodMs) % 8L);
                     int frame = (ringNum % 2 == 1) ? ((8 - step) % 8) : step;
 
@@ -438,8 +438,8 @@ namespace Game3
                 double curY = flatY + dropY * 0.72;
 
                 // Tang toc xoay muot tu 78ms -> 20ms trong 3s nang cao, binh thuong quay nhe nhang duoi chan
-                long basePeriod = (spinAccel > 0.01) ? (long)(78.0 - 58.0 * spinAccel) : (fastSpin ? 44L : 78L);
-                long periodMs = System.Math.Max(18L, basePeriod + (long)(slotIdx * (spinAccel > 0.01 ? (14.0 * (1.0 - 0.7 * spinAccel)) : 15.0)));
+                long basePeriod = (spinAccel > 0.01) ? (long)(58.0 - 40.0 * spinAccel) : (fastSpin ? 34L : 58L);
+                long periodMs = System.Math.Max(18L, basePeriod + (long)(slotIdx * (spinAccel > 0.01 ? (4.0 * (1.0 - 0.7 * spinAccel)) : 4.0)));
 
                 if (isThisSkillRing)
                 {
