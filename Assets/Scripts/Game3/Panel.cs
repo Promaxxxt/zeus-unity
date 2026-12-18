@@ -11749,6 +11749,11 @@ namespace Game3
             {
                 return;
             }
+            if (selected == strCauhinh.Length - 1)
+            {
+                SoundMn.gI().PorataOutfitOption();
+                return;
+            }
             switch (selected)
             {
                 case 0:

@@ -453,6 +453,7 @@ namespace Game2
             GameScr.isPaintChatVip = Rms.loadRMSInt("serverchat") != 1;
             Char.isPaintAura = Rms.loadRMSInt("isPaintAura") == 1;
             Char.isPaintAura2 = Rms.loadRMSInt("isPaintAura2") == 1;
+            Char.isHidePorataOutfit = Rms.loadRMSInt("hidePorata") == 1;
             Res.init();
             SmallImage.loadBigImage();
             Panel.WIDTH_PANEL = 191;

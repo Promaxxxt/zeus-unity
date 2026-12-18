@@ -236,15 +236,16 @@ namespace Game3
 			string text2 = "[  ]   ";
 			if (Main.isPC && !Main.isAndroid)
 			{
-				Panel.strCauhinh = new string[6]
-				{
+				Panel.strCauhinh = new string[7]
+			{
 				(!Char.isPaintAura) ? (text2 + mResources.aura_off.Trim()) : (text + mResources.aura_off.Trim()),
 				(!Char.isPaintAura2) ? (text2 + mResources.aura_off_2.Trim()) : (text + mResources.aura_off_2.Trim()),
 				(!GameCanvas.isPlaySound) ? (text2 + mResources.turnOffSound.Trim()) : (text + mResources.turnOffSound.Trim()),
 				(mGraphics.zoomLevel <= 1) ? (text2 + mResources.x2Screen) : (text + mResources.x1Screen),
 				(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS"),
-				"Giao diện nút: " + ZeusHudTheme.GetThemeName()
-				};
+				"Giao diện nút: " + ZeusHudTheme.GetThemeName(),
+			(!Char.isHidePorataOutfit) ? (text + "Ngoại hình bông tai") : (text2 + "Ngoại hình bông tai")
+			};
 				return;
 			}
 			string text3 = ((GameScr.isAnalog != 0) ? (text + mResources.turnOffAnalog) : (text2 + mResources.turnOnAnalog));
@@ -252,7 +253,7 @@ namespace Game3
 			{
 				text3 = (GameScr.isPaintChatVip ? (text + mResources.serverchat_off) : (text2 + mResources.serverchat_off));
 			}
-			Panel.strCauhinh = new string[7]
+			Panel.strCauhinh = new string[8]
 			{
 			(!Char.isPaintAura) ? (text2 + mResources.aura_off.Trim()) : (text + mResources.aura_off.Trim()),
 			(!Char.isPaintAura2) ? (text2 + mResources.aura_off_2.Trim()) : (text + mResources.aura_off_2.Trim()),
@@ -260,7 +261,8 @@ namespace Game3
 			(!GameCanvas.lowGraphic) ? (text2 + mResources.cauhinhthap.Trim()) : (text + mResources.cauhinhthap.Trim()),
 			text3,
 			(!GameCanvas.isHighFps) ? (text2 + "60 FPS") : (text + "60 FPS"),
-			"Giao diện nút: " + ZeusHudTheme.GetThemeName()
+			"Giao diện nút: " + ZeusHudTheme.GetThemeName(),
+			(!Char.isHidePorataOutfit) ? (text + "Ngoại hình bông tai") : (text2 + "Ngoại hình bông tai")
 			};
 		}
 
@@ -438,6 +440,15 @@ namespace Game3
 				Rms.saveRMSInt("isPaintAura2", 1);
 				Char.isPaintAura2 = true;
 			}
+			getStrOption();
+		}
+
+		
+		public void PorataOutfitOption()
+		{
+			Char.isHidePorataOutfit = !Char.isHidePorataOutfit;
+			Rms.saveRMSInt("hidePorata", Char.isHidePorataOutfit ? 1 : 0);
+			Service.gI().sendHidePorataOutfit(Char.isHidePorataOutfit);
 			getStrOption();
 		}
 

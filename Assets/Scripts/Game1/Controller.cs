@@ -70,6 +70,7 @@ namespace Game1
         public void onConnectOK(bool isMain1)
         {
             isMain = isMain1;
+            Char.isSyncedPorataOutfit = false;
             mSystem.onConnectOK();
         }
 
@@ -1643,6 +1644,7 @@ namespace Game1
                             break;
                         }
                     case -42:
+                        if (Char.isHidePorataOutfit && !Char.isSyncedPorataOutfit) { Char.isSyncedPorataOutfit = true; Service.gI().sendHidePorataOutfit(true); }
                         Char.myCharz().cHPGoc = msg.readGioiHan();
                         Char.myCharz().cMPGoc = msg.readGioiHan();
                         Char.myCharz().cDamGoc = msg.readGioiHan();

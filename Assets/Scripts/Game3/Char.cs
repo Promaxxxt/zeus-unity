@@ -1160,6 +1160,8 @@ namespace Game3
         public short idAuraEff = -1;
 
         public static bool isPaintAura = true;
+        public static bool isHidePorataOutfit = false;
+        public static bool isSyncedPorataOutfit = false;
 
         public static bool isPaintAura2 = true;
 

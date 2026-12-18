@@ -3294,7 +3294,20 @@ namespace Game2
 			}
 		}
 
-		public void sendOptHat()
+		
+        public void sendHidePorataOutfit(bool hide)
+        {
+            try
+            {
+                Message message = new Message(-96);
+                message.writer().writeByte(hide ? 1 : 0);
+                session.sendMessage(message);
+                message.cleanup();
+            }
+            catch (Exception) { }
+        }
+
+        public void sendOptHat()
 		{
 			Message message = new Message((sbyte)24);
 			try
