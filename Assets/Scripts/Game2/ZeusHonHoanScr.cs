@@ -126,6 +126,7 @@ namespace Game2
                 sbyte sub = msg.reader().readByte();
                 if (sub == 19) { NatsText.Load(msg); return; }
                 if (sub == 20) { ZeusPlanetSkillVfx.OnServerImage(msg); return; }
+                if (sub == 30) { ZeusBossSkillVfx.OnBossSkillVfx(msg); return; }
                 if (sub == 10) { ZeusVoHonScr.onSyncData(msg); return; }
                 if (sub == 11) { ZeusVoHonVfx.onSyncMapChar(msg); return; }
                 if (sub == 13) { ZeusVoHonVfx.onAbsorbCeremony(msg); return; }

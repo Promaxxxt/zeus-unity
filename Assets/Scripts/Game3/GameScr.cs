@@ -6761,6 +6761,7 @@ namespace Game3
                     }
                 }
                 ZeusHonHoanVfx.PaintWorldVfx(g);
+                ZeusBossSkillVfx.PaintWorldVfx(g);
                 ZeusThanKhiVfx.PaintWorldEffectsTop(g);
                 ZeusHudTheme.PaintExtraSkillButtons(g);
                 paintGamePad(g);
