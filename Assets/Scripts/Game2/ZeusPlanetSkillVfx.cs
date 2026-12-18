@@ -692,29 +692,29 @@ namespace Game2
                     {
                         if (!a.shocked) { a.shocked = true; TriggerShake(a.tx, 4); }
                         int sz = (int)(205.0 * lvScale);
-                        DrawCentered(g, img, tx, ty - 34, sz, sz, 0);
+                        DrawCentered(g, img, tx, ty - 18, sz, sz, 0);
                     }
                     else
                     {
                         int sz = (int)(222.0 * lvScale);
-                        DrawCentered(g, img, tx, ty - 36, sz, sz, 0);
+                        DrawCentered(g, img, tx, ty - 18, sz, sz, 0);
                     }
                 }
                 else if (a.skillId == 6 || a.skillId == 14) // Thai Duong Ha San / Tu Phat No
                 {
                     if (a.skillId == 14 && frame == 2 && !a.shocked) { a.shocked = true; TriggerShake(a.sx, 5); }
                     int sz = (int)((135.0 + p * 85.0) * lvScale);
-                    DrawCentered(g, img, sx, sy - 34, sz, sz, 0);
+                    DrawCentered(g, img, sx, sy - 20, sz, sz, 0);
                 }
                 else if (IsSelfSkill(a.skillId))
                 {
                     int sz = (int)((120.0 + p * 20.0) * lvScale);
-                    DrawCentered(g, img, sx, sy - 32, sz, sz, 0);
+                    DrawCentered(g, img, sx, sy - 20, sz, sz, 0);
                 }
                 else // Target CC / AoE (22 Thoi Mien, 23 Troi, 18 Socola, 26 Ma Phong Ba)
                 {
                     int sz = (int)(((a.skillId == 26) ? 160.0 : 122.0) * lvScale + p * 24.0);
-                    DrawCentered(g, img, tx, ty - 28, sz, sz, 0);
+                    DrawCentered(g, img, tx, ty - 18, sz, sz, 0);
                 }
             }
         }
