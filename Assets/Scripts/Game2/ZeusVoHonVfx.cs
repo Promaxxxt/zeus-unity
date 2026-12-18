@@ -34,6 +34,12 @@ namespace Game2
             public int targetId;
             public int startX;
             public int startY;
+            public bool impactPosLocked;
+            public int lockedX, lockedY;
+            public bool castDirLocked;
+            public int lockedCastDir;
+            public int lockedStartX, lockedStartY;
+            public int lockedAimX, lockedAimY;
             public int lastShockPhase;
             public SwordStorm storm;
             public int[] slashX, slashY;
@@ -1899,6 +1905,15 @@ namespace Game2
                         }
                         else
                         {
+                            if (!sk.impactPosLocked)
+                            {
+                                sk.impactPosLocked = true;
+                                sk.lockedX = targetX;
+                                sk.lockedY = targetY;
+                            }
+                            int hitX = sk.lockedX;
+                            int hitY = sk.lockedY;
+                            int hitLandY = hitY + 14 - swordH * 45 / 100;
                             TriggerShockOnce(c, sk, 31, 20);
                             long post = elapsed - 3250L;
                             float fade = System.Math.Max(0f, 1.0f - (float)post / 2050f);
@@ -1907,13 +1922,13 @@ namespace Game2
 
                             if (post < 1550L)
                             {
-                                DrawCentered(g, giantSw, targetX + shakeX, landY + shakeY, swordW, swordH, 0);
+                                DrawCentered(g, giantSw, hitX + shakeX, hitLandY + shakeY, swordW, swordH, 0);
                             }
                             if (post < 1400L)
                             {
                                 double bp = (double)post / 1400.0;
                                 int bSize = 195 + (int)(bp * 155.0);
-                                DrawCentered(g, impactImg, targetX, targetY - 48, bSize, bSize, 0);
+                                DrawCentered(g, impactImg, hitX, hitY - 48, bSize, bSize, 0);
                             }
                             // Du chan thu 2 (650..1950ms sau khi cham dat): Song no phu + 6 tia kiem khi vang ra xung quanh!
                             if (post >= 650L && post < 1950L)
@@ -1923,15 +1938,15 @@ namespace Game2
                                 if (vh2S1HitImg != null)
                                 {
                                     int sSize = 140 + (int)(sp * 145.0);
-                                    DrawCentered(g, vh2S1HitImg, targetX, targetY - 32, sSize, sSize, 2);
+                                    DrawCentered(g, vh2S1HitImg, hitX, hitY - 32, sSize, sSize, 2);
                                 }
                                 if (vh2S1SlashImg != null)
                                 {
                                     for (int k = 0; k < 6; k++)
                                     {
                                         double a = k * 1.0472 + 0.3;
-                                        int rx = targetX + (int)(System.Math.Cos(a) * (45.0 + sp * 145.0));
-                                        int ry = targetY - 26 + (int)(System.Math.Sin(a) * (24.0 + sp * 75.0));
+                                        int rx = hitX + (int)(System.Math.Cos(a) * (45.0 + sp * 145.0));
+                                        int ry = hitY - 26 + (int)(System.Math.Sin(a) * (24.0 + sp * 75.0));
                                         g.drawSkill(vh2S1SlashImg, rx, ry, 76, 62, 145 * System.Math.Cos(a), 75 * System.Math.Sin(a));
                                     }
                                 }
@@ -1939,7 +1954,9 @@ namespace Game2
                         }
                     }
 
-                    mFont.tahoma_7_red.drawString(g, "HỒN KIẾM TRẢM!", targetX, targetY - 168, mFont.CENTER);
+                    int lblX = sk.impactPosLocked ? sk.lockedX : targetX;
+                    int lblY = sk.impactPosLocked ? sk.lockedY : targetY;
+                    mFont.tahoma_7_red.drawString(g, "HỒN KIẾM TRẢM!", lblX, lblY - 168, mFont.CENTER);
                     return;
                 }
             }
@@ -2272,7 +2289,15 @@ namespace Game2
                     }
                     else
                     {
-                        // VA CHAM TROI GIANG (1250..3900ms): Ho no nut dat + Bua cam rung tai ho + 2 dot sam no!
+                        // VA CHAM TROI GIANG (1250..3900ms): Khoa cung vi tri roi + Ho no nut dat + Bua cam rung tai ho!
+                        if (!sk.impactPosLocked)
+                        {
+                            sk.impactPosLocked = true;
+                            sk.lockedX = targetX;
+                            sk.lockedY = targetY;
+                        }
+                        int hitX = sk.lockedX;
+                        int hitGroundY = sk.lockedY + 18;
                         TriggerShockOnce(c, sk, 1, 16);
                         long post = elapsed - 1250L;
                         double pT = System.Math.Min(1.0, (double)post / 2200.0);
@@ -2281,12 +2306,12 @@ namespace Game2
                         int shakeY = (post < 750L) ? (int)(System.Math.Cos(post * 0.16) * 5.0 * fade) : 0;
 
                         int cSize = 190 + (int)(pT * 150.0);
-                        DrawCentered(g, craterImg, targetX + shakeX, groundY - 38 + shakeY, cSize, cSize, 0);
+                        DrawCentered(g, craterImg, hitX + shakeX, hitGroundY - 38 + shakeY, cSize, cSize, 0);
 
                         // Bua khong lo cam chat trong ho no rung manh (0..1450ms sau va cham)
                         if (post < 1450L)
                         {
-                            DrawCentered(g, giantHammer, targetX + shakeX, groundY - contact + shakeY, hammerW, hammerH, 0);
+                            DrawCentered(g, giantHammer, hitX + shakeX, hitGroundY - contact + shakeY, hammerW, hammerH, 0);
                         }
 
                         // Dot no sam set 1 (0..700ms)
@@ -2294,7 +2319,7 @@ namespace Game2
                         {
                             double bT = (double)post / 700.0;
                             int bSize = 160 + (int)(bT * 135.0);
-                            DrawCentered(g, burstImg, targetX, groundY - 28, bSize, bSize, 0);
+                            DrawCentered(g, burstImg, hitX, hitGroundY - 28, bSize, bSize, 0);
                         }
                         // Dot du chan sam set 2 (820..1750ms)
                         if (post >= 820L && post < 1750L && burstImg != null)
@@ -2302,11 +2327,13 @@ namespace Game2
                             TriggerShockOnce(c, sk, 2, 10);
                             double bT2 = (double)(post - 820L) / 930.0;
                             int bSize2 = 135 + (int)(bT2 * 165.0);
-                            DrawCentered(g, burstImg, targetX, groundY - 34, bSize2, bSize2, 2);
+                            DrawCentered(g, burstImg, hitX, hitGroundY - 34, bSize2, bSize2, 2);
                         }
                     }
 
-                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", targetX, targetY - 148, mFont.CENTER);
+                    int lblX3 = sk.impactPosLocked ? sk.lockedX : targetX;
+                    int lblY3 = sk.impactPosLocked ? sk.lockedY : targetY;
+                    mFont.tahoma_7_red.drawString(g, "ĐẠI TU DI CHÙY!", lblX3, lblY3 - 148, mFont.CENTER);
                     return;
                 }
                 else if (sk.evoTier == 2)
@@ -3112,6 +3139,22 @@ namespace Game2
                     long dur = 3300L;
                     if (elapsed > dur) { activeSkills.Remove(castKey); return; }
 
+                    if (!sk.castDirLocked)
+                    {
+                        sk.castDirLocked = true;
+                        sk.lockedCastDir = faceDir;
+                        sk.lockedStartX = cx;
+                        sk.lockedStartY = cy;
+                        sk.lockedAimX = hasLiveEnemy ? targetX : (cx + faceDir * 554);
+                        sk.lockedAimY = hasLiveEnemy ? targetY : (cy - 36);
+                    }
+                    int bDir = sk.lockedCastDir;
+                    int bTrans = (bDir < 0) ? 2 : 0;
+                    int bCx = sk.lockedStartX;
+                    int bCy = sk.lockedStartY;
+                    int bTx = sk.lockedAimX;
+                    int bTy = sk.lockedAimY;
+
                     // Pha 1 (0..820ms): Bach Ho Kim Cuong tu khi + vong gam nang luong truoc mat nhan vat
                     if (elapsed < 820L)
                     {
@@ -3119,19 +3162,19 @@ namespace Game2
                         if (vh5AuraImg != null)
                         {
                             int aSz = 110 + (int)(p * 65.0);
-                            DrawCentered(g, vh5AuraImg, cx + faceDir * 28, cy - 38, aSz, aSz, faceTrans);
+                            DrawCentered(g, vh5AuraImg, bCx + bDir * 28, bCy - 38, aSz, aSz, bTrans);
                         }
                         if (vh5RoarImg != null && elapsed >= 220L)
                         {
                             double rp = (double)(elapsed - 220L) / 600.0;
                             int rSz = 70 + (int)(rp * 130.0);
-                            DrawCentered(g, vh5RoarImg, cx + faceDir * 44, cy - 38, rSz, rSz, 0);
+                            DrawCentered(g, vh5RoarImg, bCx + bDir * 44, bCy - 38, rSz, rSz, 0);
                         }
                         if (vh5T1TigerImg != null)
                         {
                             int tw = 118 + (int)(p * 62.0);
                             int th = (tw * 3) / 4;
-                            DrawCentered(g, vh5T1TigerImg, cx + faceDir * (28 + (int)(p * 28.0)), cy - 38, tw, th, faceTrans);
+                            DrawCentered(g, vh5T1TigerImg, bCx + bDir * (28 + (int)(p * 28.0)), bCy - 38, tw, th, bTrans);
                         }
                     }
 
@@ -3141,18 +3184,18 @@ namespace Game2
                         TriggerShockOnce(c, sk, 51, 13);
                         long bEl = elapsed - 620L;
                         double stretch = System.Math.Min(1.0, (double)bEl / 420.0);
-                        double vx = targetX - cx, vy = targetY - (cy - 36);
+                        double vx = bTx - bCx, vy = bTy - (bCy - 36);
                         double distance = System.Math.Sqrt(vx * vx + vy * vy);
-                        if (distance < 1) { vx = faceDir; vy = 0; distance = 1; }
+                        if (distance < 1) { vx = bDir; vy = 0; distance = 1; }
                         double start = System.Math.Min(44, distance * .22);
-                        double reach = hasLiveEnemy ? distance + 20 : 554;
+                        double reach = System.Math.Max(distance + 20, 554);
                         int bw = (int)((reach - start) * stretch);
                         int bPulse = (int)(System.Math.Sin(bEl * 0.022) * 18.0);
                         int bh = (bEl > 2180L)
                             ? (int)(182.0 * System.Math.Max(0.2, 1.0 - (double)(bEl - 2180L) / 500.0))
                             : (182 + bPulse);
-                        double bx = cx + vx / distance * (start + bw * .5);
-                        double by = cy - 36 + vy / distance * (start + bw * .5);
+                        double bx = bCx + vx / distance * (start + bw * .5);
+                        double by = bCy - 36 + vy / distance * (start + bw * .5);
                         g.drawSkill(vh5S1BeamImg, bx, by, bw, bh, vx, vy);
 
                         // 3 vu no lien hoan doc theo chum song phao nang luong!
@@ -3167,16 +3210,16 @@ namespace Game2
                                     TriggerShockOnce(c, sk, 52 + k, 8);
                                     double ep = (double)eEl / 820.0;
                                     int eSize = 92 + k * 14 + (int)(ep * 98.0);
-                                    double along = (hasLiveEnemy ? distance : reach) * (k + 1) / 3.0;
-                                    int ex = cx + (int)(vx * along / distance);
-                                    int ey = cy - 36 + (int)(vy * along / distance);
+                                    double along = reach * (k + 1) / 3.0;
+                                    int ex = bCx + (int)(vx * along / distance);
+                                    int ey = bCy - 36 + (int)(vy * along / distance);
                                     DrawCentered(g, vh5S2ExplodeImg, ex, ey, eSize, eSize, (k % 2 == 0) ? 0 : 2);
                                 }
                             }
                         }
                     }
 
-                    mFont.tahoma_7b_yellow.drawString(g, "BẠCH HỔ LIỆT QUANG BA!", cx, cy - 110, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, "BẠCH HỔ LIỆT QUANG BA!", bCx, bCy - 110, mFont.CENTER);
                     return;
                 }
                 else if (sk.evoTier == 2)
