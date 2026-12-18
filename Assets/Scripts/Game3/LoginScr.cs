@@ -237,11 +237,11 @@ namespace Game3
 			cmdOK = new Command(mResources.OK, this, 2008, null);
 			cmdOK.x = GameCanvas.w / 2 - 84;
 			cmdOK.y = cmdLogin.y;
-			cmdFogetPass = new Command(mResources.forgetPass, this, 1003, null);
-			cmdFogetPass.x = GameCanvas.w / 2 + 3;
-			cmdFogetPass.y = cmdLogin.y;
+			cmdRes = new Command("Đăng ký", this, 2002, null);
+			cmdRes.x = GameCanvas.w / 2 + 3;
+			cmdRes.y = cmdLogin.y;
 			center = cmdOK;
-			left = cmdFogetPass;
+			left = cmdRes;
 		}
 
 		public static void getServerLink()
@@ -335,71 +335,42 @@ namespace Game3
 
 		protected void doRegister()
 		{
-			if (tfUser.getText().Equals(string.Empty))
+			string u = tfUser.getText().Trim();
+			string p = tfPass.getText().Trim();
+			if (u.Length < 4 || u.Length > 24)
 			{
-				GameCanvas.startOKDlg(mResources.userBlank);
+				GameCanvas.startOKDlg("Tên tài khoản phải từ 4 đến 24 ký tự!");
 				return;
 			}
-			char[] array = tfUser.getText().ToCharArray();
-			if (tfPass.getText().Equals(string.Empty))
+			for (int i = 0; i < u.Length; i++)
 			{
-				GameCanvas.startOKDlg(mResources.passwordBlank);
+				char ch = u[i];
+				bool ok = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '.' || ch == '@';
+				if (!ok)
+				{
+					GameCanvas.startOKDlg("Tên tài khoản chỉ gồm chữ cái, số và _ . @");
+					return;
+				}
+			}
+			if (p.Length < 4 || p.Length > 32)
+			{
+				GameCanvas.startOKDlg("Mật khẩu phải từ 4 đến 32 ký tự!");
 				return;
 			}
-			if (tfUser.getText().Length < 5)
-			{
-				GameCanvas.startOKDlg(mResources.accTooShort);
-				return;
-			}
-			int num = 0;
-			string text = null;
-			if (mResources.language == 2)
-			{
-				if (tfUser.getText().IndexOf("@") == -1 || tfUser.getText().IndexOf(".") == -1)
-				{
-					text = mResources.emailInvalid;
-				}
-				num = 0;
-			}
-			else
-			{
-				try
-				{
-					long num2 = long.Parse(tfUser.getText());
-					if (tfUser.getText().Length < 8 || tfUser.getText().Length > 12 || (!tfUser.getText().StartsWith("0") && !tfUser.getText().StartsWith("84")))
-					{
-						text = mResources.phoneInvalid;
-					}
-					num = 1;
-				}
-				catch (Exception)
-				{
-					if (tfUser.getText().IndexOf("@") == -1 || tfUser.getText().IndexOf(".") == -1)
-					{
-						text = mResources.emailInvalid;
-					}
-					num = 0;
-				}
-			}
-			if (text != null)
-			{
-				GameCanvas.startOKDlg(text);
-			}
-			else
-			{
-				GameCanvas.msgdlg.setInfo(mResources.plsCheckAcc + ((num != 1) ? (mResources.email + ": ") : (mResources.phone + ": ")) + tfUser.getText() + "\n" + mResources.password + ": " + tfPass.getText(), new Command(mResources.ACCEPT, this, 4000, null), null, new Command(mResources.NO, GameCanvas.instance, 8882, null));
-			}
+			GameCanvas.msgdlg.setInfo("Đăng ký tài khoản mới?
+Tài khoản: " + u + "
+Mật khẩu: " + p, new Command(mResources.ACCEPT, this, 4000, null), null, new Command(mResources.NO, GameCanvas.instance, 8882, null));
 			GameCanvas.currentDialog = GameCanvas.msgdlg;
 		}
 
-		protected void doRegister(string user)
+protected void doRegister(string user)
 		{
 			isFAQ = false;
 			GameCanvas.startWaitDlg(mResources.CONNECTING);
 			GameCanvas.connect();
 			GameCanvas.startWaitDlg(mResources.REGISTERING);
 			passRe = tfPass.getText();
-			Service.gI().requestRegister(user, tfPass.getText(), Rms.loadRMSString("userAo3" + ServerListScreen.ipSelect), Rms.loadRMSString("passAo" + ServerListScreen.ipSelect), GameMidlet.VERSION);
+			Service.gI().requestRegister(user.Trim(), tfPass.getText().Trim(), string.Empty, string.Empty, GameMidlet.VERSION);
 			Rms.saveRMSString("acc3", user);
 			Rms.saveRMSString("pass3", tfPass.getText());
 			t = 20;
