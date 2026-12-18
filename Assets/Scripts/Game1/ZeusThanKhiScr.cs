@@ -48,15 +48,15 @@ namespace Game1
                     int tId = -1;
                     if (meF != null)
                     {
-                        if (meF.mobFocus != null && meF.mobFocus.status != 0 && meF.mobFocus.hp > 0)
-                        {
-                            tType = 1;
-                            tId = meF.mobFocus.mobId;
-                        }
-                        else if (meF.charFocus != null)
+                        if (meF.charFocus != null && meF.charFocus.cHP > 0 && meF.isMeCanAttackOtherPlayer(meF.charFocus))
                         {
                             tType = 2;
                             tId = meF.charFocus.charID;
+                        }
+                        else if (meF.mobFocus != null && meF.mobFocus.status != 0 && meF.mobFocus.status != 1 && meF.mobFocus.hp > 0)
+                        {
+                            tType = 1;
+                            tId = meF.mobFocus.mobId;
                         }
                     }
                     m.writer().writeByte(tType);

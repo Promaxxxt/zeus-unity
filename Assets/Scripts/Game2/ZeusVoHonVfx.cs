@@ -2531,8 +2531,8 @@ namespace Game2
                 {
                     // BAC 4: NHU COT THO NGOC — THAI THAN CU VIEN GIANG LAM (TROI 500px + TRIEU HOI 20s + DAM 200ms)
                     const long SUMMON_MS = 900L;
-                    const long ACTIVE_END_MS = 20900L;
-                    const long TOTAL_DUR_MS = 21600L;
+                    const long ACTIVE_END_MS = 10900L;
+                    const long TOTAL_DUR_MS = 11600L;
                     if (elapsed > TOTAL_DUR_MS) { activeSkills.Remove(castKey); return; }
 
                     EnsureVh4S4ArtLoaded();
