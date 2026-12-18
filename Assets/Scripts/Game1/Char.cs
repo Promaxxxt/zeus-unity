@@ -3081,6 +3081,10 @@ namespace Game1
                 effPaints = null;
                 currentMovePoint = null;
                 arr = null;
+                if (isUseSkillAfterCharge || isCreateDark)
+                {
+                    stopUseChargeSkill();
+                }
                 if ((TileMap.tileTypeAtPixel(cx, cy) & 2) != 2)
                 {
                     delayFall = 5;
@@ -3107,6 +3111,10 @@ namespace Game1
                 eff0 = (eff1 = (eff2 = null));
                 i0 = (i1 = (i2 = 0));
                 arr = null;
+                if (isUseSkillAfterCharge || isCreateDark)
+                {
+                    stopUseChargeSkill();
+                }
                 if ((TileMap.tileTypeAtPixel(cx, cy) & 2) != 2)
                 {
                     delayFall = 5;
@@ -5341,6 +5349,10 @@ namespace Game1
                 {
                     Service.gI().sendPlayerAttack(myVector, myVector2, type);
                     hasSendAttack = true;
+                    if (isUseSkillAfterCharge || isCreateDark)
+                    {
+                        stopUseChargeSkill();
+                    }
                 }
                 return;
             }
