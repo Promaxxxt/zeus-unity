@@ -3,6 +3,9 @@ name: "5. Build Unity WebGL (Play on iOS Safari & Browser)"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-webgl:
     runs-on: ubuntu-latest
@@ -64,9 +67,15 @@ jobs:
           zip -r ../NroNats-WebGL.zip .
           ls -lh ../NroNats-WebGL.zip
 
-      - name: Upload Artifact WebGL
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zeus-Unity-WebGL
-          path: build/NroNats-WebGL.zip
-          if-no-files-found: error
+      - name: Upload Artifact WebGL (GitHub Release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ART_NAME: "Zeus-Unity-WebGL"
+          ART_PATH: "build/NroNats-WebGL.zip"
+        run: |
+          PY=$(command -v python3 || command -v python)
+          OUT_FILE=$($PY -c "import os,glob,shutil,zipfile; n=os.environ['ART_NAME']; p=os.environ['ART_PATH']; ms=glob.glob(p,recursive=True) or ([p] if os.path.exists(p) else []); assert ms, 'Not found: '+p; f=ms[0]; ext=os.path.splitext(f)[1].lower(); is_s=(len(ms)==1 and os.path.isfile(f) and ext in ('.apk','.ipa','.zip')); out=(n+ext if is_s else n+'.zip'); (shutil.copy2(f,out) if os.path.abspath(f)!=os.path.abspath(out) else None) if is_s else None; z=None if is_s else zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,fn),os.path.relpath(os.path.join(r,fn),m)) for m in ([] if is_s else ms) for r,_,fs in (os.walk(m) if os.path.isdir(m) else [(os.path.dirname(m) or '.',[], [os.path.basename(m)])]) for fn in fs]; z and z.close(); print(out)" | tr -d '\r')
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title 'NroNats Latest Builds' --notes 'Auto-built APK, PC, iOS IPA, WebGL'
+          gh release upload latest "$OUT_FILE" --clobber
+          echo "Uploaded $OUT_FILE to Release latest"

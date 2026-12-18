@@ -16,6 +16,9 @@ on:
         required: true
         default: "14445"
 
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -91,9 +94,15 @@ jobs:
           if (-not (Test-Path "build/Windows/NroNats.exe")) { exit 1 }
           Compress-Archive -Path "build/Windows/*" -DestinationPath "build/NroNats-PC-Win64.zip" -Force
 
-      - name: Dong goi ban PC de tai ve
-        uses: actions/upload-artifact@v4
-        with:
-          name: Zeus-Unity-Windows-PC
-          path: build/NroNats-PC-Win64.zip
-          if-no-files-found: error
+      - name: Dong goi ban PC de tai ve (GitHub Release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ART_NAME: "Zeus-Unity-Windows-PC"
+          ART_PATH: "build/NroNats-PC-Win64.zip"
+        run: |
+          PY=$(command -v python3 || command -v python)
+          OUT_FILE=$($PY -c "import os,glob,shutil,zipfile; n=os.environ['ART_NAME']; p=os.environ['ART_PATH']; ms=glob.glob(p,recursive=True) or ([p] if os.path.exists(p) else []); assert ms, 'Not found: '+p; f=ms[0]; ext=os.path.splitext(f)[1].lower(); is_s=(len(ms)==1 and os.path.isfile(f) and ext in ('.apk','.ipa','.zip')); out=(n+ext if is_s else n+'.zip'); (shutil.copy2(f,out) if os.path.abspath(f)!=os.path.abspath(out) else None) if is_s else None; z=None if is_s else zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,fn),os.path.relpath(os.path.join(r,fn),m)) for m in ([] if is_s else ms) for r,_,fs in (os.walk(m) if os.path.isdir(m) else [(os.path.dirname(m) or '.',[], [os.path.basename(m)])]) for fn in fs]; z and z.close(); print(out)" | tr -d '\r')
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title 'NroNats Latest Builds' --notes 'Auto-built APK, PC, iOS IPA, WebGL'
+          gh release upload latest "$OUT_FILE" --clobber
+          echo "Uploaded $OUT_FILE to Release latest"
