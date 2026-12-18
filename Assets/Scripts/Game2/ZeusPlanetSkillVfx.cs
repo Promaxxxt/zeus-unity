@@ -241,9 +241,14 @@ namespace Game2
                 || skId == 14 || skId == 19 || skId == 20 || skId == 21 || skId == 27 || skId == 28 || skId == 29;
         }
 
+        private static bool IsEnergyOrbSkill(int skId)
+        {
+            return skId == 1 || skId == 3 || skId == 5;
+        }
+
         private static bool IsBeamSkill(int skId)
         {
-            return skId == 1 || skId == 3 || skId == 5 || skId == 11 || skId == 17 || skId == 24 || skId == 25;
+            return skId == 11 || skId == 17 || skId == 24 || skId == 25;
         }
 
         private static bool IsMeleeSkill(int skId)
@@ -487,18 +492,19 @@ namespace Game2
                 int worldSy = a.sy;
                 Char me = Char.myCharz();
                 Char owner = (me != null && me.charID == a.ownerId) ? me : GameScr.findCharInMap(a.ownerId);
-                if (owner != null && (a.isChargeOnly || IsSelfSkill(a.skillId) || IsBeamSkill(a.skillId)))
+                if (owner != null && (a.isChargeOnly || IsSelfSkill(a.skillId) || IsBeamSkill(a.skillId) || (IsEnergyOrbSkill(a.skillId) && p < 0.16)))
                 {
                     worldSx = owner.cx;
                     worldSy = owner.cy;
+                    if (IsEnergyOrbSkill(a.skillId)) { a.sx = owner.cx; a.sy = owner.cy; }
                 }
 
                 int sx = worldSx - GameScr.cmx;
                 int sy = worldSy - GameScr.cmy;
                 int tx = a.tx - GameScr.cmx;
                 int ty = a.ty - GameScr.cmy;
-                int handX = sx + a.dir * 20;
-                int handY = sy - 26;
+                int handX = sx + a.dir * 16;
+                int handY = sy - 16;
 
                 // Dedicated Charge Phase (e.g., Super Kamejoko timeGong)
                 if (a.isChargeOnly)
@@ -567,7 +573,49 @@ namespace Game2
                         DrawCentered(g, GetTex(a.skillId, 3), endX, beamY, boomSz, boomSz, 0);
                     }
                 }
-                else if (IsBeamSkill(a.skillId)) // Kamejoko (1), Masenko (3), Antomic (5), Makankosappo (11), Lien Hoan (17)
+                else if (IsEnergyOrbSkill(a.skillId)) // Kamejoko (1), Masenko (3), Antomic (5): qua cau nang luong bay toi muc tieu roi no
+                {
+                    int targetY = ty - 16;
+                    Image f0 = GetTex(a.skillId, 0);
+                    Image f2 = GetTex(a.skillId, 2);
+                    Image f3 = GetTex(a.skillId, 3);
+                    if (p < 0.16)
+                    {
+                        double tCharge = p / 0.16;
+                        int sz = (int)((40.0 + 28.0 * tCharge) * lvScale);
+                        DrawCentered(g, f0, handX, handY, sz, sz, 0);
+                    }
+                    else if (p < 0.72)
+                    {
+                        double u = (p - 0.16) / 0.56;
+                        u = u * (0.85 + 0.15 * u);
+                        int px = (int)(handX + (tx - handX) * u);
+                        int py = (int)(handY + (targetY - handY) * u);
+                        double pulse = 0.94 + 0.10 * System.Math.Sin(el * 0.045);
+
+                        double uTail2 = System.Math.Max(0.0, u - 0.14);
+                        double uTail1 = System.Math.Max(0.0, u - 0.07);
+                        int t2x = (int)(handX + (tx - handX) * uTail2);
+                        int t2y = (int)(handY + (targetY - handY) * uTail2);
+                        int t1x = (int)(handX + (tx - handX) * uTail1);
+                        int t1y = (int)(handY + (targetY - handY) * uTail1);
+                        DrawCentered(g, f0, t2x, t2y, (int)(34.0 * lvScale), (int)(34.0 * lvScale), trans);
+                        DrawCentered(g, f0, t1x, t1y, (int)(48.0 * lvScale), (int)(48.0 * lvScale), trans);
+
+                        int orbSz = (int)(74.0 * lvScale * pulse);
+                        int coreSz = (int)(54.0 * lvScale * pulse);
+                        DrawCentered(g, f2 != null ? f2 : f0, px, py, orbSz, orbSz, trans);
+                        DrawCentered(g, f0, px, py, coreSz, coreSz, 0);
+                    }
+                    else
+                    {
+                        if (!a.shocked) { a.shocked = true; TriggerShake(a.tx, 2); }
+                        double tBoom = (p - 0.72) / 0.28;
+                        int boomSz = (int)((96.0 + 44.0 * tBoom) * lvScale);
+                        DrawCentered(g, f3 != null ? f3 : f0, tx, targetY, boomSz, boomSz, 0);
+                    }
+                }
+                else if (IsBeamSkill(a.skillId)) // Makankosappo (11), Lien Hoan (17)
                 {
                     int beamY = handY;
                     int endX = (System.Math.Abs(tx - handX) < 70) ? (handX + a.dir * 150) : tx;
