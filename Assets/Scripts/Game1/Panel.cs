@@ -1953,8 +1953,9 @@ namespace Game1
                         waitToPerform = 2;
                     }
                 }
-                if (Equals(GameCanvas.panel) && GameCanvas.panel2 == null && GameCanvas.isPointerJustRelease && !GameCanvas.isPointer(X, Y, W, H) && !pointerIsDowning)
+                if (!isClose && Equals(GameCanvas.panel) && GameCanvas.panel2 == null && GameCanvas.isPointerJustRelease && !GameCanvas.isPointer(X, Y, W, H) && !pointerIsDowning)
                 {
+                    GameCanvas.clearAllPointerEvent();
                     hide();
                     return;
                 }
@@ -8032,7 +8033,8 @@ namespace Game1
             {
                 Service.gI().sendThachDau(-1);
             }
-            SoundMn.gI().buttonClose();
+            if (!isClose) SoundMn.gI().buttonClose();
+            GameCanvas.clearAllPointerEvent();
             GameScr.isPaint = true;
             TileMap.lastPlanetId = -1;
             if (imgMap != null)

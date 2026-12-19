@@ -573,14 +573,21 @@ namespace Game2
 			poolCount++;
 		}
 
+		private long _lastBtnSndMs;
 		public void buttonClose()
 		{
+			long now = mSystem.currentTimeMillis();
+			if (now - _lastBtnSndMs < 120L) return;
+			_lastBtnSndMs = now;
 			Sound.playSound(BUTTON_CLOSE, 0.5f);
 			poolCount++;
 		}
 
 		public void buttonClick()
 		{
+			long now = mSystem.currentTimeMillis();
+			if (now - _lastBtnSndMs < 120L) return;
+			_lastBtnSndMs = now;
 			Sound.playSound(BUTTON_CLICK, 0.5f);
 			poolCount++;
 		}

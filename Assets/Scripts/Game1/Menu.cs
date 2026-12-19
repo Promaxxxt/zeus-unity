@@ -301,7 +301,7 @@ namespace Game1
 					GameCanvas.panel.cp.updateKey();
 				}
 			}
-			if (!disableClose && GameCanvas.isPointerJustRelease && !GameCanvas.isPointer(menuX, menuY, w, menuH) && !pointerIsDowning && !GameScr.gI().isRongThanMenu() && flag2)
+			if (!isClose && !disableClose && GameCanvas.isPointerJustRelease && !GameCanvas.isPointer(menuX, menuY, w, menuH) && !pointerIsDowning && !GameScr.gI().isRongThanMenu() && flag2)
 			{
 				if (!isScrolling() && !ChatPopup.checkClick)
 				{
