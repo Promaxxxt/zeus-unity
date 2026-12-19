@@ -237,11 +237,14 @@ namespace Game3
 			cmdOK = new Command(mResources.OK, this, 2008, null);
 			cmdOK.x = GameCanvas.w / 2 - 84;
 			cmdOK.y = cmdLogin.y;
+			cmdFogetPass = new Command("Đăng ký", this, 1005, null);
+			cmdFogetPass.x = GameCanvas.w / 2 + 3;
+			cmdFogetPass.y = cmdOK.y;
 			cmdRes = new Command("Đăng ký", this, 2002, null);
 			cmdRes.x = GameCanvas.w / 2 + 3;
 			cmdRes.y = cmdLogin.y;
 			center = cmdOK;
-			left = cmdRes;
+			left = cmdFogetPass;
 		}
 
 		public static void getServerLink()
@@ -914,13 +917,32 @@ protected void doRegister(string user)
 				case 1005:
 					try
 					{
-						GameMidlet.instance.platformRequest(ServerListScreen.linkweb);
-						break;
+						string regU = tfUser.getText().Trim();
+						string regP = tfPass.getText().Trim();
+						if (regU.Length < 4 || regP.Length < 4)
+						{
+							GameCanvas.startOKDlg("Nhập tài khoản và mật khẩu (từ 4 ký tự) vào 2 ô trên rồi bấm Đăng ký!");
+							break;
+						}
+						Rms.saveRMSString("acc", regU);
+						Rms.saveRMSString("pass", regP);
+						if (!Session_ME.gI().isConnected())
+						{
+							GameCanvas.connect();
+						}
+						Message msgReg = new Message(-29);
+						msgReg.writer().writeByte(1);
+						msgReg.writer().writeUTF(regU);
+						msgReg.writer().writeUTF(regP);
+						Session_ME.gI().sendMessage(msgReg);
+						msgReg.cleanup();
+						GameCanvas.startWaitDlg("Đang đăng ký tài khoản...");
 					}
 					catch (Exception)
 					{
-						break;
+						GameCanvas.startOKDlg("Không thể kết nối máy chủ để đăng ký!");
 					}
+					break;
 				case 10041:
 					Rms.saveRMSInt("lowGraphic", 0);
 					GameCanvas.startOK(mResources.plsRestartGame, 8885, null);
