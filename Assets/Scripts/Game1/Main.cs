@@ -101,6 +101,7 @@ namespace Game1
 
         private void Start()
         {
+            if (GameObject.Find("ZeusWebBridge") == null) { GameObject wb = new GameObject("ZeusWebBridge"); wb.AddComponent<ZeusWebBridgeBehaviour>(); DontDestroyOnLoad(wb); }
             VuDang.LoadGame();
             Time.timeScale = 1f;
             if (started)
@@ -475,6 +476,64 @@ namespace Game1
                 return true;
             }
             return false;
+        }
+    }
+
+    public class ZeusWebBridgeBehaviour : MonoBehaviour
+    {
+        public void OnWebKeyInput(string payload)
+        {
+            if (string.IsNullOrEmpty(payload) || GameMidlet.gameCanvas == null) return;
+            try
+            {
+                if (ChatTextField.gI().isShow && ChatTextField.gI().tfChat != null)
+                {
+                    if (payload == "__BKSP__")
+                    {
+                        ChatTextField.gI().keyPressed(-8);
+                    }
+                    else if (payload == "__ENTER__")
+                    {
+                        if (ChatTextField.gI().left != null) ChatTextField.gI().left.performAction();
+                    }
+                    else
+                    {
+                        ChatTextField.gI().tfChat.setText(ChatTextField.gI().tfChat.getText() + payload);
+                        if (ChatTextField.gI().right != null) ChatTextField.gI().right.caption = mResources.DELETE;
+                    }
+                    return;
+                }
+                if (GameCanvas.currentDialog == null && GameCanvas.currentScreen is LoginScr)
+                {
+                    LoginScr ls = (LoginScr)GameCanvas.currentScreen;
+                    TField tf = (ls.tfPass != null && ls.tfPass.isFocus) ? ls.tfPass : ls.tfUser;
+                    if (tf != null)
+                    {
+                        if (payload == "__BKSP__") tf.keyPressed(-8);
+                        else if (payload != "__ENTER__") tf.setText(tf.getText() + payload);
+                        return;
+                    }
+                }
+                if (payload == "__BKSP__")
+                {
+                    GameMidlet.gameCanvas.keyPressedz(-8);
+                    GameMidlet.gameCanvas.keyReleasedz(-8);
+                    return;
+                }
+                if (payload == "__ENTER__")
+                {
+                    GameMidlet.gameCanvas.keyPressedz(-5);
+                    GameMidlet.gameCanvas.keyReleasedz(-5);
+                    return;
+                }
+                for (int i = 0; i < payload.Length; i++)
+                {
+                    int code = (int)payload[i];
+                    GameMidlet.gameCanvas.keyPressedz(code);
+                    GameMidlet.gameCanvas.keyReleasedz(code);
+                }
+            }
+            catch (System.Exception) {}
         }
     }
 }
