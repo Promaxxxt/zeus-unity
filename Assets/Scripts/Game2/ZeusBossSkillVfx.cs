@@ -3,26 +3,21 @@ using System.Collections.Generic;
 
 namespace Game2
 {
-    /// <summary>
-    /// Hieu ung 18 ky nang Boss (Bo 1: 1..6 + Bo 2: 7..12 + Bo 3 Pro Bam-Khoa Cham Dat: 13..18)
-    /// 12-frame lien tiep (14 FPS) + 18 aura trang thai bam 12-frame tren than muc tieu.
-    /// Co che Pro (skill 8, 9, 13..18): bam sat muc tieu o frames 0..3, vua cham dat (frame 4) KHOA CUNG vi tri cham!
-    /// </summary>
     public static class ZeusBossSkillVfx
     {
         private const int MAX_SKILL = 18;
         private const int FRAME_COUNT = 12;
-        private const long FRAME_MS = 72L; // ~14 FPS
+        private const long FRAME_MS = 72L;
 
         private class BossAnim
         {
             public int bossId;
             public int targetId;
-            public int skillType; // 1..18
+            public int skillType;
             public int bx, by;
             public int tx, ty;
             public int dir;
-            public int lockFrame; // > 0: bam target o frames < lockFrame, tu lockFrame tro di KHOA CUNG toa do cham dat
+            public int lockFrame;
             public bool posLocked;
             public long startMs;
             public long durationMs;
@@ -32,7 +27,7 @@ namespace Game2
         private class TargetAura
         {
             public int targetId;
-            public int skillType; // 1..18
+            public int skillType;
             public long startMs;
             public long endMs;
         }
@@ -44,6 +39,27 @@ namespace Game2
         private static readonly bool[] skillLoaded = new bool[MAX_SKILL + 1];
         private static readonly bool[] effLoaded = new bool[MAX_SKILL + 1];
         private static int lastMapId = -9999;
+
+        private static int FindGroundY(int x, int startY)
+        {
+            if (TileMap.pxh <= 0) return startY;
+            int maxY = TileMap.pxh - 12;
+            int sy = (startY < 24) ? 24 : startY;
+            for (int y = sy; y <= maxY; y += 12)
+            {
+                if (TileMap.tileTypeAt(x, y, TileMap.T_TOP))
+                {
+                    return (y / 24) * 24;
+                }
+            }
+            return startY;
+        }
+
+        private static bool IsGroundSkill(int skillType)
+        {
+            return skillType == 3 || skillType == 8 || skillType == 9 || skillType == 10
+                || (skillType >= 13 && skillType <= 18);
+        }
 
         private static void EnsureSkillLoaded(int skillType)
         {
@@ -108,7 +124,6 @@ namespace Game2
                 int targetId = msg.reader().readInt();
                 int effMs = msg.reader().readShort();
 
-                // 101..118 = chi gan hieu ung bam cho muc tieu bi trung don
                 if (skillType >= 101 && skillType <= 100 + MAX_SKILL)
                 {
                     AddTargetAura(skillType - 100, targetId, effMs);
@@ -125,10 +140,12 @@ namespace Game2
                 a.bx = bx;
                 a.by = by;
                 a.tx = tx;
-                a.ty = ty;
+                a.ty = IsGroundSkill(skillType) ? FindGroundY(tx, ty) : ty;
                 a.dir = (tx >= bx) ? 1 : -1;
-                // Skill roi tu tren xuong / moc tu dat (8, 9, 13..18): bam muc tieu o f0..f3, vua cham dat (f4) KHOA CUNG vi tri!
-                a.lockFrame = (skillType == 8 || skillType == 9 || (skillType >= 13 && skillType <= 18)) ? 4 : 0;
+                // Skill roi tu troi (8, 9, 13, 14, 16, 17, 18): bam X muc tieu f0..f3 (luon ep mat dat), f4 khoa cung.
+                // Skill 15 (Dia Chan Dung Nham): khoa cung mat dat ngay tu dau, khong truot theo nguoi.
+                a.lockFrame = (skillType == 8 || skillType == 9 || skillType == 13 || skillType == 14
+                    || skillType == 16 || skillType == 17 || skillType == 18) ? 4 : 0;
                 a.posLocked = (a.lockFrame <= 0);
                 a.startMs = mSystem.currentTimeMillis();
                 a.durationMs = FRAME_COUNT * FRAME_MS;
@@ -178,7 +195,7 @@ namespace Game2
         {
             long now = mSystem.currentTimeMillis();
 
-            // 1. Hieu ung trang thai bam 12-frame tren than muc tieu (ca 18 skill, gom ca ban than Char.myCharz)
+            // 1. Hieu ung trang thai bam tren than muc tieu (ha tam xuong cy - 16, gon 62x66)
             if (activeAuras.Count > 0)
             {
                 for (int i = activeAuras.Count - 1; i >= 0; i--)
@@ -201,12 +218,12 @@ namespace Game2
                     Image eImg = effFrames[a.skillType, ef];
                     if (eImg != null)
                     {
-                        DrawCentered(g, eImg, targetChar.cx, targetChar.cy - 28, 78, 86, 0);
+                        DrawCentered(g, eImg, targetChar.cx, targetChar.cy - 16, 62, 66, 0);
                     }
                 }
             }
 
-            // 2. Hieu ung 18 chieu thuc chinh 12-frame lien tiep (14 FPS)
+            // 2. Hieu ung 18 chieu thuc chinh
             if (activeAnims.Count == 0) return;
             for (int i = activeAnims.Count - 1; i >= 0; i--)
             {
@@ -222,7 +239,6 @@ namespace Game2
                 if (fIdx < 0) fIdx = 0;
                 if (fIdx >= FRAME_COUNT) fIdx = FRAME_COUNT - 1;
 
-                // Co che Pro: bam sat muc tieu truoc khi cham dat (f0..f3), vua cham dat (f4) KHOA CUNG vi tri!
                 if (!a.posLocked && a.lockFrame > 0)
                 {
                     if (fIdx < a.lockFrame)
@@ -231,7 +247,7 @@ namespace Game2
                         if (tChar != null && !tChar.isDie && tChar.cHP > 0)
                         {
                             a.tx = tChar.cx;
-                            a.ty = tChar.cy;
+                            a.ty = FindGroundY(tChar.cx, tChar.cy);
                         }
                     }
                     else
@@ -261,28 +277,25 @@ namespace Game2
                 int dir = (a.tx >= cx) ? 1 : -1;
                 switch (a.skillType)
                 {
-                    // Bo 1 special
-                    case 3:  DrawCentered(g, img, a.tx, a.ty - 92, 168, 198, 0); break;
-                    // Bo 2 (7..12)
-                    case 7:  DrawCentered(g, img, cx, cy - 36, 260, 260, 0); break;
+                    case 3:  DrawCentered(g, img, a.tx, a.ty - 78, 168, 198, 0); break;
+                    case 7:  DrawCentered(g, img, cx, cy - 30, 260, 260, 0); break;
                     case 8:  DrawCentered(g, img, a.tx, a.ty - 96, 220, 250, 0); break;
-                    case 9:  DrawCentered(g, img, a.tx, a.ty - 122, 170, 270, 0); break;
-                    case 10: DrawCentered(g, img, cx, cy - 52, 250, 150, 0); break;
-                    case 11: DrawCentered(g, img, a.tx, a.ty - 32, 165, 165, (dir >= 0) ? 0 : 2); break;
-                    case 12: DrawCentered(g, img, cx, cy - 58, 280, 220, 0); break;
-                    // Bo 3 Pro (13..18: Bam muc tieu f0..f3 -> Cham dat khoa cung vi tri f4..f11)
-                    case 13: DrawCentered(g, img, a.tx, a.ty - 118, 190, 270, 0); break;
-                    case 14: DrawCentered(g, img, a.tx, a.ty - 102, 240, 240, 0); break;
-                    case 15: DrawCentered(g, img, a.tx, a.ty - 84,  250, 210, 0); break;
-                    case 16: DrawCentered(g, img, a.tx, a.ty - 106, 230, 250, 0); break;
-                    case 17: DrawCentered(g, img, a.tx, a.ty - 108, 210, 250, 0); break;
-                    case 18: DrawCentered(g, img, a.tx, a.ty - 104, 270, 240, 0); break;
-                    default: // Bo 1 (1, 2, 4, 5, 6)
+                    case 9:  DrawCentered(g, img, a.tx, a.ty - 115, 170, 270, 0); break;
+                    case 10: DrawCentered(g, img, cx, FindGroundY(cx, cy) - 42, 250, 150, 0); break;
+                    case 11: DrawCentered(g, img, a.tx, a.ty - 22, 165, 165, (dir >= 0) ? 0 : 2); break;
+                    case 12: DrawCentered(g, img, cx, cy - 44, 280, 220, 0); break;
+                    case 13: DrawCentered(g, img, a.tx, a.ty - 112, 190, 270, 0); break;
+                    case 14: DrawCentered(g, img, a.tx, a.ty - 96, 240, 240, 0); break;
+                    case 15: DrawCentered(g, img, a.tx, a.ty - 76, 250, 210, 0); break;
+                    case 16: DrawCentered(g, img, a.tx, a.ty - 100, 230, 250, 0); break;
+                    case 17: DrawCentered(g, img, a.tx, a.ty - 102, 210, 250, 0); break;
+                    case 18: DrawCentered(g, img, a.tx, a.ty - 96, 270, 240, 0); break;
+                    default:
                     {
                         int sz = 196;
                         int anchorX = cx + dir * (sz / 2 - 12);
                         int trans = (dir >= 0) ? 0 : 2;
-                        DrawCentered(g, img, anchorX, cy - 30, sz, sz, trans);
+                        DrawCentered(g, img, anchorX, cy - 22, sz, sz, trans);
                         break;
                     }
                 }
