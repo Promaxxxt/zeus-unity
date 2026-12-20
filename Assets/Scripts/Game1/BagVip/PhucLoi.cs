@@ -48,6 +48,42 @@ namespace Game1.BagVip
             return 24;
         }
 
+        private int GetColsPerRow()
+        {
+            int slotSz = GetItemSlotSize();
+            int cw = 250 - 10;
+            int btnW = 54;
+            return System.Math.Max(1, (cw - btnW - 14) / (slotSz + 3));
+        }
+
+        private int GetCardHeight(PhucLoiTemplate tpl)
+        {
+            if (tpl == null || tpl.arrItemPhucLoi == null || tpl.arrItemPhucLoi.Length == 0)
+                return CARD_H;
+            int cols = GetColsPerRow();
+            int rows = (tpl.arrItemPhucLoi.Length + cols - 1) / cols;
+            if (rows <= 1) return CARD_H;
+            return CARD_H + (rows - 1) * (GetItemSlotSize() + 3);
+        }
+
+        private int GetTotalListHeight(PhucLoiTemplate[] templates)
+        {
+            if (templates == null || templates.Length == 0) return 0;
+            int total = 0;
+            for (int i = 0; i < templates.Length; i++)
+                total += GetCardHeight(templates[i]) + 4;
+            return total;
+        }
+
+        private string FormatQty(int q)
+        {
+            if (q >= 1000000000) return (q / 1000000000) + "B";
+            if (q >= 1000000) return (q / 1000000) + "M";
+            if (q >= 10000) return (q / 1000) + "K";
+            return q.ToString();
+        }
+
+
         private int plDragMode = 0; // 0=none, 1=tab, 2=list, 3=info
         private int plLastDragY = 0;
 
@@ -87,8 +123,8 @@ namespace Game1.BagVip
                     if (scrollList == null) InitScrollList();
                     if (scrollList != null)
                     {
-                        int n = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length;
-                        int limL = System.Math.Max(0, n * (CARD_H + 4) - rh);
+                        int totalH = GetTotalListHeight(PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates);
+                        int limL = System.Math.Max(0, totalH - rh);
                         scrollList.cmyLim = limL;
                         if (scrollList.cmy > limL) scrollList.cmy = limL;
                     }
@@ -183,9 +219,12 @@ namespace Game1.BagVip
                 if (PhucLoiList.arrPhucLoi != null && currIndex >= 0 && currIndex < PhucLoiList.arrPhucLoi.Length
                     && PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates != null)
                 {
-                    int n = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates.Length;
-                    if (n > 0)
-                        scrollList.setStyle(n, CARD_H + 4, rx, ry, rw, rh, true, 1);
+                    var tpls = PhucLoiList.arrPhucLoi[currIndex].arrPhucLoiTemplates;
+                    if (tpls.Length > 0)
+                    {
+                        scrollList.setStyle(tpls.Length, CARD_H + 4, rx, ry, rw, rh, true, 1);
+                        scrollList.cmyLim = System.Math.Max(0, GetTotalListHeight(tpls) - rh);
+                    }
                 }
             }
             catch (Exception e) { Debug.LogError(e.ToString()); }
@@ -324,20 +363,24 @@ namespace Game1.BagVip
                     g.setClip(rx + 2, ry + 2, rw - 4, rh - 4);
                     g.translate(0, -scrollList.cmy);
 
+                    int curCardY = ry + 3;
+                    int colsPerRow = GetColsPerRow();
                     for (int t = 0; t < templates.Length; t++)
                     {
-                        int cy = ry + 3 + t * (CARD_H + 4);
-                        int cx = rx + 5;
                         var tpl = templates[t];
+                        int cardH = GetCardHeight(tpl);
+                        int cy = curCardY;
+                        curCardY += cardH + 4;
+                        int cx = rx + 5;
 
                         bool isClaimedRow = (tpl.active == 0 && Char.myCharz().active_phucloi != null && tpl.Id >= 0 && tpl.Id < Char.myCharz().active_phucloi.Length && Char.myCharz().active_phucloi[tpl.Id] != 0);
                         bool canClaimRow = (PhucLoiList.arrPhucLoi[currIndex].action == 2)
                             ? (curCount == tpl.max_count)
                             : (curCount >= tpl.max_count);
                         g.setColor((!isClaimedRow && canClaimRow) ? 0x122D24 : 0x13222B);
-                        g.fillRect(cx, cy, cw, CARD_H, 3);
+                        g.fillRect(cx, cy, cw, cardH, 3);
                         g.setColor((!isClaimedRow && canClaimRow) ? 0x4ADE80 : 0xC99945);
-                        g.drawRect(cx, cy, cw - 1, CARD_H - 1);
+                        g.drawRect(cx, cy, cw - 1, cardH - 1);
 
                         g.setColor(0xF7E8C8);
                         g.fillRect(cx + 3, cy + 3, 130, 13, 2);
@@ -348,11 +391,12 @@ namespace Game1.BagVip
                         Item[] items = tpl.arrItemPhucLoi;
                         if (items != null)
                         {
-                            int maxCols = System.Math.Min(items.Length, (cw - btnW - 14) / (slotSz + 3));
-                            for (int col = 0; col < maxCols; col++)
+                            for (int idx = 0; idx < items.Length; idx++)
                             {
+                                int row = idx / colsPerRow;
+                                int col = idx % colsPerRow;
                                 int ix = cx + 5 + col * (slotSz + 3);
-                                int iy = cy + 19;
+                                int iy = cy + 19 + row * (slotSz + 3);
                                 if (btnItem != null)
                                 {
                                     g.drawImage(btnItem, ix, iy);
@@ -364,16 +408,16 @@ namespace Game1.BagVip
                                     g.setColor(0xC99945);
                                     g.drawRect(ix, iy, slotSz - 1, slotSz - 1);
                                 }
-                                if (items[col] != null && items[col].template != null)
+                                if (items[idx] != null && items[idx].template != null)
                                 {
-                                    SmallImage.drawSmallImage(g, items[col].template.iconID, ix + slotSz / 2, iy + slotSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
-                                    if (items[col].quantity > 1)
-                                        mFont.tahoma_7_yellow.drawString(g, $"{items[col].quantity}", ix + slotSz - 1, iy + slotSz - 9, mFont.RIGHT, mFont.tahoma_7b_dark);
+                                    SmallImage.drawSmallImage(g, items[idx].template.iconID, ix + slotSz / 2, iy + slotSz / 2, 0, mGraphics.VCENTER | mGraphics.HCENTER);
+                                    if (items[idx].quantity > 1)
+                                        mFont.tahoma_7_yellow.drawString(g, FormatQty(items[idx].quantity), ix + slotSz - 1, iy + slotSz - 9, mFont.RIGHT, mFont.tahoma_7b_dark);
                                     if (!isItemInfo && !isShowInfo
                                         && GameCanvas.isPointerHoldIn(ix, iy - scrollList.cmy, slotSz, slotSz)
                                         && GameCanvas.isPointerHoldIn(rx, ry, rw, rh) && ZeusUI.IsTap())
                                     {
-                                        itemDetails = items[col];
+                                        itemDetails = items[idx];
                                         isItemInfo = true;
                                         InitScrollInfo();
                                         GameCanvas.clearAllPointerEvent();
@@ -382,7 +426,7 @@ namespace Game1.BagVip
                             }
                         }
 
-                        int barX = cx + 5, barY = cy + CARD_H - 9, barW = cw - btnW - 18;
+                        int barX = cx + 5, barY = cy + cardH - 9, barW = cw - btnW - 18;
                         g.setColor(0x091218);
                         g.fillRect(barX, barY, barW, 5, 2);
                         long maxV = System.Math.Max(1L, (long)tpl.max_count);
@@ -394,7 +438,7 @@ namespace Game1.BagVip
                         }
 
                         int bx = cx + cw - btnW - 5;
-                        int by = cy + 17;
+                        int by = cy + (cardH - 24) / 2;
                         // [ZEUS_PHUCLOI_BTN_STYLE] Phân biệt rõ 3 trạng thái: Đủ điều kiện (sáng nổi bật) / Chưa đủ (xám tối) / Đã nhận (mờ dịu)
                         bool isClaimed = isClaimedRow;
                         bool canClaim = canClaimRow;
