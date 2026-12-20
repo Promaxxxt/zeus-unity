@@ -10265,6 +10265,7 @@ namespace Game1
             {
                 Res.outz("FIRE ZONE");
                 isChangeZone = true;
+                timeShow = 0;
                 GameCanvas.panel.hide();
             }
         }
