@@ -8,6 +8,10 @@ namespace Game2
 	public class Rms
 	{
 		public static int status;
+#if UNITY_WEBGL && !UNITY_EDITOR
+		private static bool webDirty = false;
+		private static float webLastSync = 0f;
+#endif
 
 		public static sbyte[] data;
 
@@ -166,6 +170,14 @@ namespace Game2
 				data = __loadRMS(filename);
 				status = 0;
 			}
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (webDirty && Time.realtimeSinceStartup - webLastSync >= 1.5f)
+			{
+				webDirty = false;
+				webLastSync = Time.realtimeSinceStartup;
+				PlayerPrefs.Save();
+			}
+#endif
 		}
 
 		public static int loadRMSInt(string file)
@@ -201,7 +213,19 @@ namespace Game2
 			fileStream.Write(ArrayCast.cast(data), 0, data.Length);
 			fileStream.Flush();
 			fileStream.Close();
-			try { Main.setBackupIcloud(text); } catch { }
+			try { Main.setBackupIcloud(text);
+#if UNITY_WEBGL && !UNITY_EDITOR
+			if (filename == "acc" || filename == "pass" || filename == "check" || filename == "svselect" || filename == "NRlink2")
+			{
+				webDirty = false;
+				webLastSync = Time.realtimeSinceStartup;
+				PlayerPrefs.Save();
+			}
+			else
+			{
+				webDirty = true;
+			}
+#endif } catch { }
 		}
 
 		private static sbyte[] __loadRMS(string filename)
