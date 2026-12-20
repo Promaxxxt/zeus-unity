@@ -274,6 +274,10 @@ namespace Game3
 
 		public void doClearRMS()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			return;
+#endif
+
 			if (isPC)
 			{
 				int num = Rms.loadRMSInt("lastZoomlevel");

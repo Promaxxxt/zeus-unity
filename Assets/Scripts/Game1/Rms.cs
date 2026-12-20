@@ -11,6 +11,20 @@ namespace Game1
 #if UNITY_WEBGL && !UNITY_EDITOR
 		private static bool webDirty = false;
 		private static float webLastSync = 0f;
+		private static int webSyncSeq = 0;
+		[System.Runtime.InteropServices.DllImport("__Internal")]
+		private static extern void ZeusSyncFS();
+		private static void WebFlushStorage()
+		{
+			try
+			{
+				webSyncSeq++;
+				PlayerPrefs.SetInt("_zeus_rms_sync", webSyncSeq);
+				PlayerPrefs.Save();
+				ZeusSyncFS();
+			}
+			catch { }
+		}
 #endif
 
 
@@ -176,7 +190,7 @@ namespace Game1
 			{
 				webDirty = false;
 				webLastSync = Time.realtimeSinceStartup;
-				PlayerPrefs.Save();
+				WebFlushStorage();
 			}
 #endif
 
@@ -221,7 +235,7 @@ namespace Game1
 			{
 				webDirty = false;
 				webLastSync = Time.realtimeSinceStartup;
-				PlayerPrefs.Save();
+				WebFlushStorage();
 			}
 			else
 			{
