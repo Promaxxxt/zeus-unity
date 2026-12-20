@@ -13,6 +13,7 @@ namespace Game2
 		private static float webLastSync = 0f;
 #endif
 
+
 		public static sbyte[] data;
 
 		public static string filename;
@@ -178,6 +179,7 @@ namespace Game2
 				PlayerPrefs.Save();
 			}
 #endif
+
 		}
 
 		public static int loadRMSInt(string file)
@@ -225,7 +227,8 @@ namespace Game2
 			{
 				webDirty = true;
 			}
-#endif } catch { }
+#endif
+ } catch { }
 		}
 
 		private static sbyte[] __loadRMS(string filename)
