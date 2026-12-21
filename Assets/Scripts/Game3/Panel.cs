@@ -8199,28 +8199,27 @@ namespace Game3
                             doFireBox();
                             break;
                         case 3:
-                            private void doFireZone()
-        {
-            if (selected != -1)
-            {
-                if (type == 3)
-                {
-                    if (Char.myCharz().cHP > 0 && Char.myCharz().statusMe != 14)
-                    {
-                        InfoDlg.showWait();
-                        Service.gI().requestChangeZone(selected, -1);
-                    }
-                    isChangeZone = false;
-                    timeShow = 0;
-                    isClose = true;
-                    return;
-                }
-                Res.outz("FIRE ZONE");
-                isChangeZone = true;
-                timeShow = 0;
-                GameCanvas.panel.hide();
-            }
-        }
+                            doFireZone();
+                            break;
+                        case 1:
+                        case 17:
+                            doFireShop();
+                            break;
+                        case 25:
+                            doSpeacialSkill();
+                            break;
+                        case 4:
+                            doFireMap();
+                            break;
+                        case 14:
+                            doFireMapTrans();
+                            break;
+                        case 7:
+                            if (Equals(GameCanvas.panel2) && GameCanvas.panel.type == 2)
+                            {
+                                doFireBox();
+                                return;
+                            }
                             doFireInventory();
                             break;
                         case 8:
@@ -10264,6 +10263,18 @@ namespace Game3
         {
             if (selected != -1)
             {
+                if (type == 3)
+                {
+                    if (Char.myCharz().cHP > 0 && Char.myCharz().statusMe != 14)
+                    {
+                        InfoDlg.showWait();
+                        Service.gI().requestChangeZone(selected, -1);
+                    }
+                    isChangeZone = false;
+                    timeShow = 0;
+                    isClose = true;
+                    return;
+                }
                 Res.outz("FIRE ZONE");
                 isChangeZone = true;
                 timeShow = 0;
