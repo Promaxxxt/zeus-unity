@@ -586,7 +586,7 @@ namespace Game2
 			{
 				currUpdateKhu = mSystem.currentTimeMillis();
 				useItem();
-				if (isUpdateKhu && !TileMap.mapName.Contains("Nhà") && !(TileMap.mapName == "Cổng phi thuyền") && !(TileMap.mapName == "Phòng chờ") && !(TileMap.mapName == "Thánh địa Kaio") && !(TileMap.mapName == "Thần điện") && !(TileMap.mapName == "Rừng Karin") && !(TileMap.mapName == "Tháp Karin") && !(TileMap.mapName == "Phòng chỉ huy") && !(TileMap.mapName == "Đấu trường") && !TileMap.mapName.Contains("Cửa Ải") && !TileMap.mapName.Contains("Trại độc nhãn") && !TileMap.mapName.Contains("Tường thành") && !TileMap.mapName.Contains("Tầng") && !(TileMap.mapName == "Hành tinh Bill") && !(TileMap.mapName == "Hành tinh Kaio") && !(TileMap.mapName == "Lãnh địa bang hội"))
+				if (isUpdateKhu && (GameScr.gI().zones == null || (GameCanvas.panel != null && GameCanvas.panel.isShow && GameCanvas.panel.type == 3)) && !TileMap.mapName.Contains("Nhà") && !(TileMap.mapName == "Cổng phi thuyền") && !(TileMap.mapName == "Phòng chờ") && !(TileMap.mapName == "Thánh địa Kaio") && !(TileMap.mapName == "Thần điện") && !(TileMap.mapName == "Rừng Karin") && !(TileMap.mapName == "Tháp Karin") && !(TileMap.mapName == "Phòng chỉ huy") && !(TileMap.mapName == "Đấu trường") && !TileMap.mapName.Contains("Cửa Ải") && !TileMap.mapName.Contains("Trại độc nhãn") && !TileMap.mapName.Contains("Tường thành") && !TileMap.mapName.Contains("Tầng") && !(TileMap.mapName == "Hành tinh Bill") && !(TileMap.mapName == "Hành tinh Kaio") && !(TileMap.mapName == "Lãnh địa bang hội"))
 				{
 					Service.gI().openUIZone();
 				}

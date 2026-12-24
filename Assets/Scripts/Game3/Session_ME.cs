@@ -94,7 +94,7 @@ namespace Game3
 						}
 						try
 						{
-							Thread.Sleep(5);
+							// [ZEUS_FIX_PC] removed sleep per packet
 						}
 						catch (Exception)
 						{
@@ -523,6 +523,7 @@ namespace Game3
 		public void doConnect(string host, int port)
 		{
 			sc = new TcpClient();
+			sc.NoDelay = true;
 			sc.Connect(host, port);
 			dataStream = sc.GetStream();
 			dis = new BinaryReader(dataStream, new UTF8Encoding());

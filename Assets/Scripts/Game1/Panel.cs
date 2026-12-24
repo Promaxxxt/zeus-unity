@@ -2980,7 +2980,7 @@ namespace Game1
                 }
                 checkOptionSelect();
                 pointerDownTime = 0;
-                waitToPerform = 10;
+                waitToPerform = (type == 3) ? 1 : 10;
                 SoundMn.gI().panelClick();
             }
             else if (selected != -1 && pointerDownTime > 5)
@@ -3205,7 +3205,7 @@ namespace Game1
                 }
                 checkOptionSelect();
                 pointerDownTime = 0;
-                waitToPerform = 10;
+                waitToPerform = (type == 3) ? 1 : 10;
                 SoundMn.gI().panelClick();
             }
             else if (selected != -1 && pointerDownTime > 5)

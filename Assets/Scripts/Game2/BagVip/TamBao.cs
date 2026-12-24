@@ -487,6 +487,12 @@ namespace Game2.BagVip
                 mFont keyFont = (selectedKeyIndex == 1) ? mFont.tahoma_7b_blue : (selectedKeyIndex == 2 ? mFont.tahoma_7b_red : mFont.tahoma_7b_dark);
                 keyFont.drawString(g, KEY_NAMES[selectedKeyIndex], X + 374, Y + 96, mFont.CENTER);
                 ZeusUI.DrawDragonBtn(g, X + 324, Y + 111, 100, 19, 0, "ĐỔI XU / QUÀ");
+                g.setColor(0x261B12);
+                g.fillRect(X + 322, Y + 133, 104, 96);
+                ZeusUI.DrawDragonBtn(g, X + 324, Y + 135, 100, 21, 0, "QUAY x1");
+                ZeusUI.DrawDragonBtn(g, X + 324, Y + 159, 100, 21, 2, "QUAY x10");
+                ZeusUI.DrawDragonBtn(g, X + 324, Y + 183, 100, 21, 2, "QUAY x50");
+                ZeusUI.DrawDragonBtn(g, X + 324, Y + 207, 100, 21, 1, "QUAY x100");
 
                 if (!isItemInfo && !isKeyPicker && !isSpinning && !showX10Result)
                 {
@@ -496,15 +502,22 @@ namespace Game2.BagVip
                         isKeyPicker = true;
                         ZeusSfx.PlayClick(); GameCanvas.clearAllPointerEvent();
                     }
-                    // Nut QUAY x1
-                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 136, 100, 38) && ZeusUI.IsTap())
+                    // Nut QUAY x1 / x10 / x50 / x100
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 135, 100, 21) && ZeusUI.IsTap())
                     {
                         StartSpin(1);
                     }
-                    // Nut QUAY x10
-                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 178, 100, 38) && ZeusUI.IsTap())
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 159, 100, 21) && ZeusUI.IsTap())
                     {
                         StartSpin(10);
+                    }
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 183, 100, 21) && ZeusUI.IsTap())
+                    {
+                        StartSpin(50);
+                    }
+                    else if (GameCanvas.isPointerHoldIn(X + 324, Y + 207, 100, 21) && ZeusUI.IsTap())
+                    {
+                        StartSpin(100);
                     }
                 }
 
@@ -526,7 +539,8 @@ namespace Game2.BagVip
             ZeusUI.DrawParchmentBox(g, px, py, pw, ph);
             g.setColor(0xD9A441);
             g.drawRect(px + 1, py + 1, pw - 3, ph - 3);
-            mFont.tahoma_7b_red.drawString(g, "KẾT QUẢ QUAY x10 (" + KEY_NAMES[selectedKeyIndex] + ")", px + pw / 2 - 6, py + 7, mFont.CENTER);
+            int resCnt = (pendingSpinCount > 0) ? pendingSpinCount : 10;
+            mFont.tahoma_7b_red.drawString(g, "KẾT QUẢ QUAY x" + resCnt + " (" + KEY_NAMES[selectedKeyIndex] + ")", px + pw / 2 - 6, py + 7, mFont.CENTER);
             ZeusUI.DrawDragonBtn(g, px + pw - 22, py + 4, 18, 16, 1, "X");
             if (GameCanvas.isPointerHoldIn(px + pw - 24, py + 2, 24, 20) && ZeusUI.IsTap())
             {
@@ -563,12 +577,12 @@ namespace Game2.BagVip
             }
 
             int btnY = py + ph - 26;
-            ZeusUI.DrawDragonBtn(g, px + 16, btnY, 118, 20, 2, "QUAY TIẾP x10");
+            ZeusUI.DrawDragonBtn(g, px + 16, btnY, 118, 20, 2, "QUAY TIẾP x" + resCnt);
             ZeusUI.DrawDragonBtn(g, px + pw - 96, btnY, 80, 20, 1, "ĐÓNG");
             if (GameCanvas.isPointerHoldIn(px + 16, btnY, 118, 20) && ZeusUI.IsTap())
             {
                 showX10Result = false;
-                StartSpin(10);
+                StartSpin(resCnt);
                 return;
             }
             if (GameCanvas.isPointerHoldIn(px + pw - 96, btnY, 80, 20) && ZeusUI.IsTap())

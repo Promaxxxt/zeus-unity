@@ -5144,7 +5144,7 @@ namespace Game1
             }
             AutoHoiSinh();
             Char.myCharz().cspeed = 6;
-            if (GameCanvas.gameTick % 20 == 0)
+            if (GameCanvas.gameTick % 60 == 0 && GameCanvas.panel != null && GameCanvas.panel.isShow && GameCanvas.panel.type == 3)
             {
                 Service.gI().openUIZone();
             }
