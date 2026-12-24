@@ -386,7 +386,7 @@ namespace Game1
 				}
 				else
 				{
-					recieveMsg.addElement(msg);
+					lock (recieveMsg) recieveMsg.addElement(msg);
 				}
 			}
 			if (wsPos > 4096) wsCompact();
@@ -550,62 +550,25 @@ namespace Game1
 			sbyte[] data = m.getData();
 			try
 			{
+				int num = (data != null) ? data.Length : 0;
+				byte[] buf = new byte[3 + num];
+				int pos = 0;
+				buf[pos++] = unchecked((byte)(getKeyComplete ? writeKey(m.command) : m.command));
 				if (getKeyComplete)
 				{
-					sbyte value = writeKey(m.command);
-					dos.Write(value);
+					buf[pos++] = unchecked((byte)writeKey((sbyte)(num >> 8)));
+					buf[pos++] = unchecked((byte)writeKey((sbyte)(num & 0xFF)));
+					for (int i = 0; i < num; i++) buf[pos++] = unchecked((byte)writeKey(data[i]));
 				}
 				else
 				{
-					dos.Write(m.command);
+					buf[pos++] = (byte)(num & 0xFF);
+					buf[pos++] = (byte)((num >> 8) & 0xFF);
+					pos = 3;
 				}
-				if (data != null)
-				{
-					int num = data.Length;
-					if (getKeyComplete)
-					{
-						int num2 = writeKey((sbyte)(num >> 8));
-						dos.Write((sbyte)num2);
-						int num3 = writeKey((sbyte)(num & 0xFF));
-						dos.Write((sbyte)num3);
-					}
-					else
-					{
-						dos.Write((ushort)num);
-					}
-					if (getKeyComplete)
-					{
-						// One socket write for a voice payload, keeping the original key order.
-						if (m.command == 119)
-						{
-							byte[] payload = new byte[num];
-							for (int i = 0; i < num; i++) payload[i] = unchecked((byte)writeKey(data[i]));
-							dos.Write(payload, 0, num);
-						}
-						else
-						{
-							for (int i = 0; i < num; i++) dos.Write(writeKey(data[i]));
-						}
-					}
-					sendByteCount += 5 + data.Length;
-				}
-				else
-				{
-					if (getKeyComplete)
-					{
-						int num4 = 0;
-						int num5 = writeKey((sbyte)(num4 >> 8));
-						dos.Write((sbyte)num5);
-						int num6 = writeKey((sbyte)(num4 & 0xFF));
-						dos.Write((sbyte)num6);
-					}
-					else
-					{
-						dos.Write((ushort)0);
-					}
-					sendByteCount += 5;
-				}
+				dos.Write(buf, 0, pos);
 				dos.Flush();
+				sendByteCount += 5 + num;
 			}
 			catch (Exception ex)
 			{
@@ -647,7 +610,7 @@ namespace Game1
 			}
 			else
 			{
-				recieveMsg.addElement(msg);
+				lock (recieveMsg) recieveMsg.addElement(msg);
 			}
 		}
 
@@ -706,20 +669,18 @@ namespace Game1
 				}
 			}
 #endif
-			while (recieveMsg.size() > 0)
+			while (true)
 			{
-				Message message = (Message)recieveMsg.elementAt(0);
-				if (Controller.isStopReadMessage)
+				if (Controller.isStopReadMessage) { break; }
+				Message message = null;
+				lock (recieveMsg)
 				{
-					break;
-				}
-				if (message == null)
-				{
+					if (recieveMsg.size() <= 0) break;
+					message = (Message)recieveMsg.elementAt(0);
 					recieveMsg.removeElementAt(0);
-					break;
 				}
+				if (message == null) { break; }
 				messageHandler.onMessage(message);
-				recieveMsg.removeElementAt(0);
 			}
 		}
 
