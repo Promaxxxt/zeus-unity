@@ -101,6 +101,9 @@ namespace Game3
 
         private void Start()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			base.enabled = false; return;
+#endif
 			VuDang.LoadGame();
 			Time.timeScale = 1f;
 			if (started)
@@ -160,6 +163,9 @@ namespace Game3
 
 		private void OnGUI()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			base.enabled = false; return;
+#endif
 			if (count >= 10)
 			{
 				if (fps == 0)
@@ -301,6 +307,9 @@ namespace Game3
 
 		private void FixedUpdate()
 		{
+#if UNITY_WEBGL && !UNITY_EDITOR
+			base.enabled = false; return;
+#endif
 			Rms.update();
 			count++;
 			if (count >= 10)

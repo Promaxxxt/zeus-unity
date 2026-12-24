@@ -195,7 +195,11 @@ namespace Game1
             {
                 Screen.orientation = ScreenOrientation.LandscapeLeft;
                 Application.runInBackground = true;
+                #if UNITY_WEBGL && !UNITY_EDITOR
+                Application.targetFrameRate = 30;
+#else
                 Application.targetFrameRate = (Rms.loadRMSInt("fps") == 1) ? 35 : 60;
+#endif
                 base.useGUILayout = false;
 
                 isCompactDevice = detectCompactDevice();

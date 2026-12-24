@@ -2600,6 +2600,7 @@ namespace Game3
             Texture2D result = new Texture2D(targetX, targetY);
             result.ReadPixels(new Rect(0, 0, targetX, targetY), 0, 0);
             result.Apply();
+            RenderTexture.active = null; rt.Release(); UnityEngine.Object.Destroy(rt);
             return result;
         }
         public static void resizeImage(Image img)

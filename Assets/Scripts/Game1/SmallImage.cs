@@ -271,9 +271,23 @@ namespace Game1
 					smallCount++;
 				}
 			}
+			#if UNITY_WEBGL
+			if (num > 150)
+#else
 			if (num > 200 && GameCanvas.lowGraphic)
+#endif
 			{
+				for (int _k = 0; _k < imgNew.Length; _k++)
+				{
+					if (imgNew[_k] != null && imgNew[_k].img != null && imgNew[_k].img != imgEmpty && imgNew[_k].img.texture != null)
+					{
+						try { UnityEngine.Object.Destroy(imgNew[_k].img.texture); } catch { }
+					}
+				}
 				imgNew = new Small[maxSmall];
+#if UNITY_WEBGL
+				UnityEngine.Resources.UnloadUnusedAssets();
+#endif
 			}
 		}
 	}

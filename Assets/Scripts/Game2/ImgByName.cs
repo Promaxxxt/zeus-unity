@@ -109,7 +109,10 @@ namespace Game2
 			}
 			for (int i = 0; i < myVector.size(); i++)
 			{
-				hash.remove((string)myVector.elementAt(i));
+				string _k = (string)myVector.elementAt(i);
+				MainImage _mi = (MainImage)hash.get(_k);
+				if (_mi != null && _mi.img != null && _mi.img.texture != null) { try { UnityEngine.Object.Destroy(_mi.img.texture); } catch { } }
+				hash.remove(_k);
 			}
 		}
 	}

@@ -101,8 +101,17 @@ namespace Game1
 
 		private void cache(string key, Texture value)
 		{
+			#if UNITY_WEBGL
+			if (cachedTextures.Count > 150)
+#else
 			if (cachedTextures.Count > 400)
+#endif
 			{
+				foreach (System.Collections.DictionaryEntry _de in cachedTextures)
+				{
+					Texture2D _t = _de.Value as Texture2D;
+					if (_t != null) UnityEngine.Object.Destroy(_t);
+				}
 				cachedTextures.Clear();
 			}
 			if (value.width * value.height < GameCanvas.w * GameCanvas.h)

@@ -1282,7 +1282,11 @@ namespace Game3
 
             if (imgLogoGif == null)
             {
+                #if UNITY_WEBGL
+                lenghtFrame = 1;
+#else
                 lenghtFrame = 50;
+#endif
                 imgLogoGif = new Image[lenghtFrame];
             }
             for (int i = 0; i < lenghtFrame; i++)
@@ -8053,7 +8057,11 @@ namespace Game3
 
         public static void checkRemoveImage()
         {
+            #if UNITY_WEBGL
+            ImgByName.checkDelHash(ImgByName.hashImagePath, 1, false);
+#else
             ImgByName.checkDelHash(ImgByName.hashImagePath, 10, false);
+#endif
         }
 
         public static void StartServerPopUp(string strMsg)
