@@ -299,6 +299,10 @@ namespace Game3
 
 		public static void getServerList(string str)
 		{
+			if (!string.IsNullOrEmpty(str) && !str.Contains("127.0.0.1:14445") && IsLocalDevRunning())
+			{
+				str = "LOCAL DEV:127.0.0.1:14445:0," + str.Trim();
+			}
 			lengthServer = new int[3];
 			string[] array = Res.split(str.Trim(), ",", 0);
 			Res.outz("tem leng= " + array.Length);
@@ -1234,6 +1238,29 @@ namespace Game3
 				}
 			}
 			catch (Exception) { }
+		}
+
+
+		private static bool IsLocalDevRunning()
+		{
+#if UNITY_WEBGL
+			return false;
+#else
+			try
+			{
+				using (System.Net.Sockets.TcpClient tc = new System.Net.Sockets.TcpClient())
+				{
+					System.IAsyncResult ar = tc.BeginConnect("127.0.0.1", 14445, null, null);
+					if (ar.AsyncWaitHandle.WaitOne(150, false))
+					{
+						tc.EndConnect(ar);
+						return tc.Connected;
+					}
+				}
+			}
+			catch (Exception) { }
+			return false;
+#endif
 		}
 
 		static ServerListScreen()
