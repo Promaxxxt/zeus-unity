@@ -100,6 +100,130 @@ namespace Game1
             return img;
         }
 
+
+        private static int loadedCinemaTkId = 0;
+
+        private static Image GetCinemaSheet(int tkId, int sheetIdx)
+        {
+            if (tkId < 2103 || tkId > 2107 || sheetIdx < 0 || sheetIdx > 3) return null;
+            // Giu RAM nhe cho WebGL/Mobile: khi doi sang Than Khi khac thi don cache 4 sheet cu
+            if (loadedCinemaTkId != 0 && loadedCinemaTkId != tkId)
+            {
+                for (int s = 0; s < 4; s++) frameCache.Remove("cin_" + loadedCinemaTkId + "_s" + s);
+                loadedCinemaTkId = tkId;
+            }
+            else if (loadedCinemaTkId == 0)
+            {
+                loadedCinemaTkId = tkId;
+            }
+            string ck = "cin_" + tkId + "_s" + sheetIdx;
+            Image img;
+            if (frameCache.TryGetValue(ck, out img)) return img;
+            try { img = Image.createImage(Main.res + "/ThanKhiCinema/tk_" + tkId + "_s" + sheetIdx); }
+            catch (Exception) { img = null; }
+            frameCache[ck] = img;
+            return img;
+        }
+
+        // Chi kich hoat cho 5 Than Khi (#2103..#2107) khi co Hon Hoan Vong 10 Vang Kim (isGodGold10 == true).
+        // Phat 64 frame hoat anh that (4 Sprite Sheet 4x4) + nhan vat bay len tam lam dong tac tung chieu.
+        // Tat ca cac vong/pham chat thap hon giu nguyen 100% hieu ung cu.
+        private static bool PaintGodGold10Cinema(mGraphics g, ActiveVfx e, double prog, long dt)
+        {
+            if (e.tkId < 2103 || e.tkId > 2107) return false;
+            int frameIdx = (int)(prog * 64.0);
+            if (frameIdx < 0) frameIdx = 0;
+            if (frameIdx > 63) frameIdx = 63;
+
+            int sheetIdx = frameIdx / 16;
+            int cell = frameIdx % 16;
+            int col = cell % 4;
+            int row = cell / 4;
+
+            Image sheet = GetCinemaSheet(e.tkId, sheetIdx);
+            if (sheet == null || sheet.texture == null) return false;
+
+            int viewW = GameCanvas.w;
+            int viewH = GameCanvas.h;
+            int worldCx = GameScr.cmx + viewW / 2;
+            int worldCy = GameScr.cmy + viewH / 2;
+
+            // Thong so rieng theo tung cay Than Khi
+            double charHideProg;
+            double impactProg;
+            int flashCol;
+            switch (e.tkId)
+            {
+                case 2103: charHideProg = 0.56; impactProg = 0.66; flashCol = 0x67E8F9; break; // Thoi Khong Ngung Dong
+                case 2104: charHideProg = 0.32; impactProg = 0.75; flashCol = 0xF5D0FE; break; // Loi Long Pha Thien
+                case 2105: charHideProg = 0.52; impactProg = 0.69; flashCol = 0xD8B4FE; break; // Van Thuong Tram Diet
+                case 2106: charHideProg = 0.44; impactProg = 0.516; flashCol = 0xFF6B6B; break; // Huyet Hai Tu La
+                default:   charHideProg = 0.56; impactProg = 0.72; flashCol = 0xFFF6C8; break; // De Vuong Phan Quyet
+            }
+
+            // 1. Lam toi nen map de hieu ung bung sang tuyet doi
+            float dim = (prog < 0.06) ? (float)(prog / 0.06 * 0.72)
+                      : ((prog < 0.88) ? 0.72f : (float)(0.72 * (1.0 - (prog - 0.88) / 0.12)));
+            if (dim > 0.01f)
+            {
+                g.setColor(0x060402, dim);
+                g.fillRect(GameScr.cmx, GameScr.cmy, viewW, viewH);
+            }
+
+            // 2. Ve khung hinh that tu Sprite Sheet 4x4 phu kin man hinh (giu ty le 16:9 khong meo)
+            float scrW = viewW * mGraphics.zoomLevel;
+            float scrH = viewH * mGraphics.zoomLevel;
+            float drawW = System.Math.Max(scrW, scrH * (16f / 9f));
+            float drawH = drawW * (9f / 16f);
+            float dx = (scrW - drawW) * 0.5f;
+            float dy = (scrH - drawH) * 0.5f;
+
+            UnityEngine.Rect uv = new UnityEngine.Rect(col * 0.25f, 1.0f - (row + 1) * 0.25f, 0.25f, 0.25f);
+            var prevCol = UnityEngine.GUI.color;
+            UnityEngine.GUI.color = UnityEngine.Color.white;
+            UnityEngine.GUI.DrawTextureWithTexCoords(new UnityEngine.Rect(dx, dy, drawW, drawH), sheet.texture, uv);
+            UnityEngine.GUI.color = prevCol;
+
+            // 3. Nhan vat dang tung chieu bay len giua tam vong tran phap & lam dong tac tu luc / giang chuong
+            if (prog < charHideProg)
+            {
+                Char me = Char.myCharz();
+                Char caster = (me != null && me.charID == e.ownerId) ? me : GameScr.findCharInMap(e.ownerId);
+                if (caster != null)
+                {
+                    double riseP = System.Math.Min(1.0, prog / 0.14);
+                    double riseEase = 1.0 - (1.0 - riseP) * (1.0 - riseP);
+                    int startY = worldCy + viewH / 4;
+                    int targetY = worldCy + 22;
+                    int charY = startY + (int)((targetY - startY) * riseEase) + (int)(System.Math.Sin(prog * 24.0) * 3.0);
+
+                    int castCf;
+                    if (prog < 0.14) castCf = 7; // Bay len
+                    else if (prog < charHideProg - 0.12) castCf = ((dt / 120L) % 2L == 0L) ? 18 : 19; // Tu luc / vung tay
+                    else castCf = 21; // Giang chuong
+
+                    int dir = (caster.cdir == 0) ? 1 : caster.cdir;
+                    caster.paintCharBody(g, worldCx, charY, dir, castCf, true);
+                }
+            }
+
+            // 4. Rung chan camera & chop sang dung nhip bung no dame toan map
+            if (prog >= 0.16 && prog < impactProg - 0.15) TriggerTkShock(e, 71, 6);
+            else if (prog >= impactProg - 0.15 && prog < impactProg) TriggerTkShock(e, 72, 13);
+            else if (prog >= impactProg) TriggerTkShock(e, 73, 20);
+
+            if (prog >= impactProg - 0.02 && prog <= impactProg + 0.05)
+            {
+                float fp = 1.0f - (float)System.Math.Abs(prog - impactProg) / 0.045f;
+                if (fp > 0.02f)
+                {
+                    g.setColor(flashCol, System.Math.Min(0.62f, fp * 0.62f));
+                    g.fillRect(GameScr.cmx, GameScr.cmy, viewW, viewH);
+                }
+            }
+            return true;
+        }
+
         private static int GetTierColor(int tier)
         {
             if (tier == 1) return 0xE2EEFF;
@@ -275,7 +399,9 @@ namespace Game1
             int rSlot = (ringSlot == 3 || ringSlot == 6 || ringSlot == 9 || ringSlot == 10) ? ringSlot : 10;
             bool isGodGold10 = (rSlot == 10 && rTier == 6);
             long dur;
-            if (tkId == 2103) dur = (rSlot == 3) ? 1400L : ((rSlot == 6) ? 1900L : ((rSlot == 9) ? 2650L : 3500L));
+            bool isAll5Gold10 = (tkId >= 2103 && tkId <= 2107 && isGodGold10);
+            if (isAll5Gold10) dur = 4500L;
+            else if (tkId == 2103) dur = (rSlot == 3) ? 1400L : ((rSlot == 6) ? 1900L : ((rSlot == 9) ? 2650L : 3500L));
             else dur = (rSlot == 3) ? 1050L : ((rSlot == 6) ? 1300L : ((rSlot == 9) ? 1650L : (isGodGold10 ? 2150L : 1800L)));
             // Phase 1 (0..380ms): Hien anh ten skill + bung Vong Hon Hoan truoc; Phase 2 (tu 380ms): VFX Hon Ky bung no tren lop tren cung!
             int csx = tx, csy = ty;
@@ -323,7 +449,7 @@ namespace Game1
             }
             SpawnSkillTitle(ownerId, tkId, rSlot, csx, csy);
             ZeusHonHoanVfx.TriggerRingExpandIfIdle(ownerId, rSlot, rTier, csx, csy);
-            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, sx = csx, sy = csy, isArtifactCast = ringSlot == 11, ringSlot = rSlot, ringTier = rTier, startMs = now + 380L, durationMs = dur });
+            effects.Add(new ActiveVfx { ownerId = ownerId, tkId = tkId, tx = tx, ty = ty, sx = csx, sy = csy, isArtifactCast = ringSlot == 11, ringSlot = rSlot, ringTier = rTier, startMs = isAll5Gold10 ? now : (now + 380L), durationMs = dur });
             castStartMs[ownerId] = now;
             if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3500L);
             Char meHk = Char.myCharz();
@@ -628,6 +754,7 @@ namespace Game1
                         }
                     }
 
+                    if (isGodGold10 && PaintGodGold10Cinema(g, e, prog, dt)) { continue; }
                     if (e.tkId == 2103)
                     {
                         // #2103 THOI KHONG NGUNG DONG: KHONG GIAN DONG BANG + DONG HO KHONG LO + PHA LE TREO TAI MUC TIEU
