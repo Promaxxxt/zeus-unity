@@ -83,10 +83,18 @@ namespace Game1
             return img;
         }
 
+        private static bool cinemaDrawnThisFrame = false;
+
         public static void PaintWorldEffectsTop(mGraphics g)
         {
             g.translate(-GameScr.cmx, -GameScr.cmy);
-            try { PaintWorldEffects(g, mSystem.currentTimeMillis()); }
+            try
+            {
+                cinemaDrawnThisFrame = false;
+                PaintWorldEffects(g, mSystem.currentTimeMillis());
+                // Ve lai so sat thuong (FlyText / ZeusDamageFont) LEN TREN lop VFX Cinema toan man hinh!
+                if (cinemaDrawnThisFrame) mSystem.paintFlyText(g);
+            }
             finally { g.translate(GameScr.cmx, GameScr.cmy); }
         }
 
@@ -221,6 +229,7 @@ namespace Game1
                     g.fillRect(GameScr.cmx, GameScr.cmy, viewW, viewH);
                 }
             }
+            cinemaDrawnThisFrame = true;
             return true;
         }
 
