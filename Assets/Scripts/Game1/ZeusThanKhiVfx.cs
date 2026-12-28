@@ -453,7 +453,9 @@ namespace Game1
             castStartMs[ownerId] = now;
             if (tkId == 2107) shieldUntil[ownerId] = now + (isGodGold10 ? 6000L : 3500L);
             Char meHk = Char.myCharz();
-            if (meHk != null && meHk.charID == ownerId) ZeusSfx.PlayHonHoanSkill(rSlot);
+            bool isOwnerHk = (meHk != null && meHk.charID == ownerId);
+            if (isAll5Gold10) ZeusSfx.PlayThanKhiCinema(tkId, isOwnerHk);
+            else if (isOwnerHk) ZeusSfx.PlayHonHoanSkill(rSlot);
             if (effects.Count > 24) effects.RemoveAt(0);
         }
 

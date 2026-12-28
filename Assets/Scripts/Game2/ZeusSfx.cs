@@ -162,6 +162,13 @@ namespace Game2
             catch (System.Exception) { }
         }
 
+        public static void PlayThanKhiCinema(int tkId, bool isOwner)
+        {
+            if (tkId < 2103 || tkId > 2107) return;
+            float vol = isOwner ? 1.0f : 0.70f;
+            PlaySkillClip("tk_cinema_" + tkId, vol, 1.0f);
+        }
+
         public static void PlayVoHonSkill(int vhId, int evoTier, bool isOwner)
         {
             float vol = isOwner ? 1.0f : 0.55f;
