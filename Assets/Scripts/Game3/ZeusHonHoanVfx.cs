@@ -504,10 +504,13 @@ namespace Game3
 
                         if (isThisSkillRing || justLocked)
                         {
-                            Image glowImg = GetTex("sp10" + halfTag + frame);
+                            // Tier-matched flare glow (red for blood ring, purple for purple ring, etc.)
+                            Image glowImg = GetTex(prefix + halfTag + frame);
                             if (glowImg != null)
                             {
-                                g.drawImageScale(glowImg, c.cx - (drawW + 14) / 2, (int)curY - (drawH + 6) / 2, drawW + 14, drawH + 6, 0);
+                                int gw = drawW + (isThisSkillRing ? 20 : 14);
+                                int gh = drawH + (isThisSkillRing ? 8 : 6);
+                                g.drawImageScale(glowImg, c.cx - gw / 2, (int)curY - gh / 2, gw, gh, 0);
                             }
                         }
                     }
@@ -554,23 +557,28 @@ namespace Game3
 
                 if (b.skillSlot == 3)
                 {
-                    g.setColor(0xFDE047, (float)(1.0 - p));
-                    int rad = (int)(20 + p * 230);
-                    for (int k = 0; k < 8; k++)
+                    Image burstImg = GetTex("hk3_burst");
+                    if (burstImg != null)
                     {
-                        double a = k * 0.785 + p * 3.0;
-                        int ex = sx + (int)(System.Math.Cos(a) * rad);
-                        int ey = sy - 14 + (int)(System.Math.Sin(a) * (rad * 0.38));
-                        g.drawLine(sx, sy - 20, ex, ey);
+                        double ease = 1.0 - (1.0 - p) * (1.0 - p);
+                        int bw = (int)(70 + ease * 290);
+                        int bh = (int)(bw * 0.42);
+                        g.drawImageScale(burstImg, sx - bw / 2, sy - 14 - bh / 2, bw, bh, 0);
                     }
                 }
                 else if (b.skillSlot == 9 || b.skillSlot == 10)
                 {
-                    double boomP = System.Math.Max(0.0, (p - 0.30) / 0.70);
+                    double boomP = System.Math.Max(0.0, (p - 0.25) / 0.75);
                     if (boomP > 0.0)
                     {
-                        g.setColor((b.skillSlot == 10) ? 0xFFFBEB : 0xFDE047, (float)(0.82 * (1.0 - boomP)));
-                        g.fillRect(sx - 18, sy - 210, 36, 215);
+                        Image beamImg = GetTex("hk9_beam");
+                        if (beamImg != null)
+                        {
+                            double env = (boomP < 0.20) ? (boomP / 0.20) : System.Math.Max(0.0, 1.0 - (boomP - 0.20) / 0.80);
+                            int bw = (int)(68 + env * 72);
+                            int bh = (int)(260 + env * 90);
+                            g.drawImageScale(beamImg, sx - bw / 2, sy - bh + 28, bw, bh, 0);
+                        }
                     }
                 }
             }
