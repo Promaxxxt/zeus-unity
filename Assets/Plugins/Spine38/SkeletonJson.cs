@@ -97,8 +97,8 @@ namespace Spine {
 			// Skeleton.
 			if (root.ContainsKey("skeleton")) {
 				var skeletonMap = (Dictionary<string, Object>)root["skeleton"];
-				skeletonData.hash = (string)skeletonMap["hash"];
-				skeletonData.version = (string)skeletonMap["spine"];
+				skeletonData.hash = skeletonMap.ContainsKey("hash") ? (string)skeletonMap["hash"] : "";
+				skeletonData.version = skeletonMap.ContainsKey("spine") ? (string)skeletonMap["spine"] : "3.8.99";
 				if ("3.8.75" == skeletonData.version)
 					throw new Exception("Unsupported skeleton data, please export with a newer version of Spine.");
 				skeletonData.x = GetFloat(skeletonMap, "x", 0);
@@ -537,7 +537,7 @@ namespace Spine {
 							int frameIndex = 0;
 							foreach (Dictionary<string, Object> valueMap in values) {
 								float time = GetFloat(valueMap, "time", 0);
-								timeline.SetFrame(frameIndex++, time, (string)valueMap["name"]);
+								timeline.SetFrame(frameIndex++, time, valueMap.ContainsKey("name") ? (string)valueMap["name"] : null);
 							}
 							timelines.Add(timeline);
 							duration = Math.Max(duration, timeline.frames[timeline.FrameCount - 1]);
@@ -549,7 +549,7 @@ namespace Spine {
 							int frameIndex = 0;
 							foreach (Dictionary<string, Object> valueMap in values) {
 								float time = GetFloat(valueMap, "time", 0);
-								string c = (string)valueMap["color"];
+								string c = valueMap.ContainsKey("color") ? (string)valueMap["color"] : "ffffffff";
 								timeline.SetFrame(frameIndex, time, ToColor(c, 0), ToColor(c, 1), ToColor(c, 2), ToColor(c, 3));
 								ReadCurve(valueMap, timeline, frameIndex);
 								frameIndex++;
