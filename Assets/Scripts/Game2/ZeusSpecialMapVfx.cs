@@ -184,7 +184,7 @@ public static class ZeusSpecialMapVfx
             // Scan downward from upper-middle to find the first solid top floor tile (T_TOP = 2)
             for (int y = 48; y < pxh - 12; y += 12)
             {
-                if (TileMap.tileTypeAtPixel(wx, y, 2))
+                if ((TileMap.tileTypeAtPixel(wx, y) & 2) == 2)
                 {
                     return (float)((y / 24) * 24);
                 }
