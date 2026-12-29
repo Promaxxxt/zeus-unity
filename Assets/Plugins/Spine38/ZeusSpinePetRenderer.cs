@@ -196,7 +196,7 @@ public class ZeusSpinePetInstance
         }
         catch (Exception e)
         {
-            string msg = e.Message != null ? e.Message.Replace("\n", " ") : ""; if (msg.Length > 60) msg = msg.Substring(0, 60); LastError = "ERR:" + e.GetType().Name + "|" + msg;
+            Exception root = e.InnerException ?? e; string msg = (root.GetType().Name + ":" + (root.Message ?? "")).Replace("\n", " "); if (msg.Length > 60) msg = msg.Substring(0, 60); LastError = "ERR:" + e.GetType().Name + "|" + msg;
             Debug.LogWarning("[ZeusSpinePet] Load failed for " + petKey + " tier " + tier + ": " + e.Message);
             _ready = false;
         }

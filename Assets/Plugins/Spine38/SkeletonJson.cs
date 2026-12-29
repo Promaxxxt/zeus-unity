@@ -845,7 +845,11 @@ namespace Spine {
 			Object curveObject = valueMap["curve"];
 			if (curveObject is string)
 				timeline.SetStepped(frameIndex);
-			else
+			else if (curveObject is List<Object>) {
+				var curve = (List<Object>)curveObject;
+				if (curve.Count >= 4)
+					timeline.SetCurve(frameIndex, (float)curve[0], (float)curve[1], (float)curve[2], (float)curve[3]);
+			} else
 				timeline.SetCurve(frameIndex, (float)curveObject, GetFloat(valueMap, "c2", 0), GetFloat(valueMap, "c3", 1), GetFloat(valueMap, "c4", 1));
 		}
 
