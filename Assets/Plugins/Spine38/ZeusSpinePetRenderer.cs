@@ -5,11 +5,10 @@ using Spine;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Unity 6 (6000.x) runtime renderer for official spine-csharp 3.8.99.
-// Uses CommandBuffer + dynamic Mesh + GL.GetGPUProjectionMatrix + Canvas.GetDefaultCanvasMaterial()
-// so shaders are NEVER stripped on IL2CPP Android and IMGUI OnGUI() never corrupts RenderTexture state.
 public class ZeusSpinePetInstance
 {
+    private static readonly int[] QUAD_TRIS = new int[] { 0, 1, 2, 2, 3, 0 };
+
     private class ResourcesTextureLoader : TextureLoader
     {
         private readonly string _baseDir;
@@ -34,7 +33,10 @@ public class ZeusSpinePetInstance
                 page.width = tex.width;
                 page.height = tex.height;
             }
-            else LastMissingPath = resPath;
+            else
+            {
+                LastMissingPath = resPath;
+            }
             page.rendererObject = tex;
         }
 
@@ -50,7 +52,7 @@ public class ZeusSpinePetInstance
     private RenderTexture _rt;
     private CommandBuffer _cmd;
     private float[] _worldVerts = new float[4096];
-    private float _fitScale = 0.0044f;
+    private float _fitScale = 0.0030f;
     private float _offsetX = 0f;
     private float _offsetY = -0.58f;
     private string _currentAnim = "";
@@ -79,8 +81,6 @@ public class ZeusSpinePetInstance
     private static Material GetBaseMaterial()
     {
         if (_baseTemplateMat != null) return _baseTemplateMat;
-
-        // 1. Built-in Unity Canvas material (guaranteed NEVER stripped on Android IL2CPP!)
         try
         {
             Material cm = Canvas.GetDefaultCanvasMaterial();
@@ -92,7 +92,6 @@ public class ZeusSpinePetInstance
         }
         catch { }
 
-        // 2. Fallback shader search
         string[] cands = new string[] { "UI/Default", "Sprites/Default", "Unlit/Transparent", "Hidden/Internal-Colored" };
         for (int i = 0; i < cands.Length; i++)
         {
@@ -121,7 +120,7 @@ public class ZeusSpinePetInstance
         return m;
     }
 
-    public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 256)
+    public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 384)
     {
         PetKey = petKey;
         Tier = tier;
@@ -133,11 +132,7 @@ public class ZeusSpinePetInstance
     {
         try
         {
-            if (GetBaseMaterial() == null)
-            {
-                LastError = "NO_MAT";
-                return;
-            }
+            if (GetBaseMaterial() == null) { LastError = "NO_MAT"; return; }
 
             string baseDir = null;
             TextAsset jsonAsset = null;
@@ -156,11 +151,7 @@ public class ZeusSpinePetInstance
                     break;
                 }
             }
-            if (jsonAsset == null || atlasAsset == null)
-            {
-                LastError = "NO_RES";
-                return;
-            }
+            if (jsonAsset == null || atlasAsset == null) { LastError = "NO_RES"; return; }
 
             ResourcesTextureLoader loader = new ResourcesTextureLoader(baseDir);
             using (StringReader sr = new StringReader(atlasAsset.text))
@@ -168,17 +159,14 @@ public class ZeusSpinePetInstance
                 _atlas = new Atlas(sr, baseDir, loader);
             }
             if (loader.LoadedCount == 0) { LastError = "NO_TEX:" + loader.LastMissingPath; return; }
+
             SkeletonJson sj = new SkeletonJson(_atlas);
             sj.Scale = 1f;
             using (StringReader sr = new StringReader(jsonAsset.text))
             {
                 _skelData = sj.ReadSkeletonData(sr);
             }
-            if (_skelData == null)
-            {
-                LastError = "NO_SKEL";
-                return;
-            }
+            if (_skelData == null) { LastError = "NO_SKEL"; return; }
 
             _skeleton = new Skeleton(_skelData);
             _skeleton.SetToSetupPose();
@@ -204,7 +192,10 @@ public class ZeusSpinePetInstance
         }
         catch (Exception e)
         {
-            Exception root = e.InnerException ?? e; string msg = (root.GetType().Name + ":" + (root.Message ?? "")).Replace("\n", " "); if (msg.Length > 60) msg = msg.Substring(0, 60); LastError = "ERR:" + e.GetType().Name + "|" + msg;
+            Exception root = e.InnerException ?? e;
+            string msg = (root.GetType().Name + ":" + (root.Message ?? "")).Replace("\n", " ");
+            if (msg.Length > 60) msg = msg.Substring(0, 60);
+            LastError = "ERR:" + e.GetType().Name + "|" + msg;
             Debug.LogWarning("[ZeusSpinePet] Load failed for " + petKey + " tier " + tier + ": " + e.Message);
             _ready = false;
         }
@@ -213,6 +204,99 @@ public class ZeusSpinePetInstance
     private void ComputeAutoFit()
     {
         float minX = 99999f, maxX = -99999f, minY = 99999f, maxY = -99999f;
+        var drawOrder = _skeleton.DrawOrder;
+        for (int i = 0; i < drawOrder.Count; i++)
+        {
+            Slot slot = drawOrder.Items[i];
+            Attachment att = slot.Attachment;
+            if (att == null) continue;
+            int vc = 0;
+            if (att is RegionAttachment ra)
+            {
+                ra.ComputeWorldVertices(slot.Bone, _worldVerts, 0, 2);
+                vc = 4;
+            }
+            else if (att is MeshAttachment ma)
+            {
+                int wl = ma.WorldVerticesLength;
+                if (wl > _worldVerts.Length) _worldVerts = new float[wl + 256];
+                ma.ComputeWorldVertices(slot, 0, wl, _worldVerts, 0, 2);
+                vc = wl / 2;
+            }
+            for (int v = 0; v < vc; v++)
+            {
+                float x = _worldVerts[v * 2];
+                float y = _worldVerts[v * 2 + 1];
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        float w = maxX - minX;
+        float h = maxY - minY;
+        float maxDim = (float)System.Math.Max(w, h);
+        if (maxDim > 20f && maxDim < 8000f)
+        {
+            _fitScale = 0.96f / maxDim;
+            _offsetX = -(minX + maxX) * 0.5f * _fitScale;
+            _offsetY = -0.58f - minY * _fitScale;
+        }
+        else
+        {
+            _fitScale = 0.0030f;
+            _offsetX = 0f;
+            _offsetY = -0.58f;
+        }
+    }
+
+    public bool HasAnim(string name)
+    {
+        return _skelData != null && _skelData.FindAnimation(name) != null;
+    }
+
+    public void PlayAnim(string name, bool loop)
+    {
+        if (_animState == null || _skelData == null) return;
+        if (loop && _currentAnim == name) return;
+        if (_skelData.FindAnimation(name) == null)
+        {
+            if (_skelData.FindAnimation("daiji") != null) name = "daiji";
+            else if (_skelData.Animations.Count > 0) name = _skelData.Animations.Items[0].Name;
+            else return;
+        }
+        _currentAnim = name;
+        _animState.SetAnimation(0, name, loop);
+        if (!loop && _skelData.FindAnimation("daiji") != null)
+        {
+            _animState.AddAnimation(0, "daiji", true, 0f);
+        }
+    }
+
+    public void StepAndRender(float dt, bool flipX)
+    {
+        if (!_ready || _rt == null || _cmd == null) return;
+        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
+        if (_lastRenderFrame == Time.frameCount) return;
+        _lastRenderFrame = Time.frameCount;
+        if (!_rt.IsCreated()) _rt.Create();
+
+        _animState.Update(dt);
+        _animState.Apply(_skeleton);
+        _skeleton.ScaleX = flipX ? -1f : 1f;
+        _skeleton.ScaleY = 1f;
+        _skeleton.UpdateWorldTransform();
+
+        for (int b = 0; b < _batches.Count; b++)
+        {
+            _batches[b].verts.Clear();
+            _batches[b].uvs.Clear();
+            _batches[b].cols.Clear();
+            _batches[b].tris.Clear();
+        }
+        int usedBatches = 0;
+        DrawBatch cur = null;
+
         var drawOrder = _skeleton.DrawOrder;
         float sr = _skeleton.R, sg = _skeleton.G, sb = _skeleton.B, sa = _skeleton.A;
         float fMinX = 999999f, fMaxX = -999999f, fMinY = 999999f, fMaxY = -999999f;
@@ -304,7 +388,7 @@ public class ZeusSpinePetInstance
             }
         }
 
-        // Dynamic auto-keep-in-frame: steady on idle/run, auto-recenter/fit if attack/skill flies outside [-0.95, 0.95]
+        // Dynamic auto-keep-in-frame
         float useScale = _fitScale;
         float useOffX = flipX ? -_offsetX : _offsetX;
         float useOffY = _offsetY;
@@ -365,18 +449,11 @@ public class ZeusSpinePetInstance
     public void Dispose()
     {
         _ready = false;
-        if (_cmd != null)
+        if (_cmd != null) { _cmd.Release(); _cmd = null; }
+        if (_rt != null) { _rt.Release(); UnityEngine.Object.Destroy(_rt); _rt = null; }
+        for (int i = 0; i < _batches.Count; i++)
         {
-            _cmd.Release();
-            _cmd = null;
-        }
-        for (int b = 0; b < _batches.Count; b++)
-        {
-            if (_batches[b].mesh != null)
-            {
-                UnityEngine.Object.Destroy(_batches[b].mesh);
-                _batches[b].mesh = null;
-            }
+            if (_batches[i].mesh != null) UnityEngine.Object.Destroy(_batches[i].mesh);
         }
         _batches.Clear();
         foreach (var kv in _matCache)
@@ -384,13 +461,5 @@ public class ZeusSpinePetInstance
             if (kv.Value != null) UnityEngine.Object.Destroy(kv.Value);
         }
         _matCache.Clear();
-        if (_rt != null)
-        {
-            _rt.Release();
-            UnityEngine.Object.Destroy(_rt);
-            _rt = null;
-        }
     }
-
-    private static readonly int[] QUAD_TRIS = new int[] { 0, 1, 2, 2, 3, 0 };
 }
