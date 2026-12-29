@@ -201,7 +201,7 @@ public static class ZeusBattlePetVfx
         {
             WorldPet wp = kv.Value;
             Char owner = FindOwnerChar(wp.ownerId);
-            if (owner == null || wp.spine == null || !wp.spine.IsReady) continue;
+            if (owner == null) continue;
 
             // Desired follow position behind/beside owner
             float desiredX = owner.cx + (owner.cdir == 1 ? -42f : 42f);
@@ -261,15 +261,11 @@ public static class ZeusBattlePetVfx
             if (wp.glowTimer > 0f) wp.glowTimer -= dt;
             if (wp.speechTimer > 0f) wp.speechTimer -= dt;
 
-            // Step Spine 3.8 animation & render to RenderTexture
-            wp.spine.StepAndRender(dt, wp.facingLeft);
-
             float sx = (wp.wx - GameScr.cmx) * zoom;
             float sy = (wp.wy - hopY - GameScr.cmy) * zoom;
-            float size = 86f * zoom;
+            float size = 90f * zoom;
             if (sx + size < -40f || sx - size > sw + 40f || sy < -40f || sy - size > sh + 40f) continue;
 
-            // Subtle breakthrough / skill aura ring under feet
             Color prev = GUI.color;
             if (wp.glowTimer > 0f && _whiteTex != null)
             {
@@ -278,15 +274,23 @@ public static class ZeusBattlePetVfx
                 GUI.DrawTexture(new Rect(sx - 28f * zoom, sy - 10f * zoom, 56f * zoom, 14f * zoom), _whiteTex);
             }
 
-            // Draw live Spine Pet RenderTexture
-            GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.88f, size, size), wp.spine.Texture);
+            if (wp.spine != null && wp.spine.IsReady)
+            {
+                wp.spine.StepAndRender(dt, wp.facingLeft);
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.88f, size, size), wp.spine.Texture);
+            }
+            else if (_whiteTex != null)
+            {
+                GUI.color = new Color(1f, 0.78f, 0.2f, 0.75f);
+                GUI.DrawTexture(new Rect(sx - 12f * zoom, sy - 32f * zoom, 24f * zoom, 24f * zoom), _whiteTex);
+            }
             GUI.color = prev;
 
             // Name + Level + Breakthrough Stars tag above Pet
             int lxMap = (int)(wp.wx - GameScr.cmx);
             int lyMap = (int)(wp.wy - hopY - GameScr.cmy) - 64;
-            string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "");
+            string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "") + ((wp.spine != null && !wp.spine.IsReady && !string.IsNullOrEmpty(wp.spine.LastError)) ? (" [" + wp.spine.LastError + "]") : "");
             mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
 
             // Speech bubble when Pet talks!
