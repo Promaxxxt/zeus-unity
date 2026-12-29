@@ -1,0 +1,308 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Game2
+{
+
+// World-space Battle Pet Spine manager: smooth follow, combat lunge, skill anim, speech bubbles & breakthrough glow
+public static class ZeusBattlePetVfx
+{
+    private class WorldPet
+    {
+        public int ownerId;
+        public int itemId;
+        public string petKey;
+        public string name;
+        public int tier;
+        public int level;
+        public sbyte mode;
+
+        public float wx;
+        public float wy;
+        public bool initializedPos;
+        public bool facingLeft;
+
+        // Combat lunge / trick state
+        public float actionTimer;
+        public float targetX;
+        public float targetY;
+        public bool hasLunge;
+        public float hopTimer;
+        public float glowTimer;
+
+        // Speech bubble
+        public string speech;
+        public float speechTimer;
+
+        public ZeusSpinePetInstance spine;
+    }
+
+    private static readonly Dictionary<int, WorldPet> _pets = new Dictionary<int, WorldPet>();
+    private static float _lastTime = -1f;
+    private static Texture2D _whiteTex;
+
+    private static void EnsureTex()
+    {
+        if (_whiteTex != null) return;
+        _whiteTex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        _whiteTex.SetPixel(0, 0, Color.white);
+        _whiteTex.Apply();
+    }
+
+    public static void ClearAll()
+    {
+        foreach (var kv in _pets)
+        {
+            if (kv.Value.spine != null) kv.Value.spine.Dispose();
+        }
+        _pets.Clear();
+    }
+
+    public static void OnZoneSync(int ownerId, int itemId, string petKey, string name, int tier, int level, sbyte mode)
+    {
+        if (itemId <= 0 || string.IsNullOrEmpty(petKey))
+        {
+            if (_pets.TryGetValue(ownerId, out WorldPet old))
+            {
+                if (old.spine != null) old.spine.Dispose();
+                _pets.Remove(ownerId);
+            }
+            return;
+        }
+
+        WorldPet wp;
+        if (!_pets.TryGetValue(ownerId, out wp))
+        {
+            wp = new WorldPet();
+            wp.ownerId = ownerId;
+            _pets[ownerId] = wp;
+        }
+
+        bool needReload = (wp.spine == null || wp.petKey != petKey || wp.tier != tier);
+        wp.itemId = itemId;
+        wp.petKey = petKey;
+        wp.name = name;
+        wp.tier = tier;
+        wp.level = level;
+        wp.mode = mode;
+
+        if (needReload)
+        {
+            if (wp.spine != null) wp.spine.Dispose();
+            wp.spine = new ZeusSpinePetInstance(petKey, tier, 256);
+        }
+    }
+
+    public static void OnPetAction(int ownerId, sbyte actType, int tx, int ty, string dmgText, string speech)
+    {
+        WorldPet wp;
+        if (!_pets.TryGetValue(ownerId, out wp)) return;
+
+        if (!string.IsNullOrEmpty(speech))
+        {
+            wp.speech = speech;
+            wp.speechTimer = 4.2f;
+        }
+
+        if (actType == 1) // Danh_thuong
+        {
+            wp.actionTimer = 0.65f;
+            wp.targetX = tx;
+            wp.targetY = ty;
+            wp.hasLunge = true;
+            if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
+        }
+        else if (actType == 2) // Tuyet_chieu
+        {
+            wp.actionTimer = 1.05f;
+            wp.targetX = tx;
+            wp.targetY = ty;
+            wp.hasLunge = true;
+            wp.glowTimer = 1.1f;
+            if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+        }
+        else if (actType == 3) // HoChu protect shield
+        {
+            wp.actionTimer = 0.9f;
+            wp.hasLunge = false;
+            wp.glowTimer = 1.6f;
+            if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+        }
+        else if (actType == 4) // Trick / lam tro
+        {
+            wp.hopTimer = 0.85f;
+            if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
+        }
+        else if (actType == 5) // Breakthrough
+        {
+            wp.glowTimer = 2.4f;
+            wp.hopTimer = 1.0f;
+            if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+        }
+
+        if (!string.IsNullOrEmpty(dmgText))
+        {
+            try
+            {
+                int fx = (actType == 3 || actType == 5) ? (int)wp.wx : tx;
+                int fy = (actType == 3 || actType == 5) ? (int)(wp.wy - 48f) : (ty - 28);
+                GameScr.startFlyText("Pet " + dmgText, fx, fy, 0, -2, mFont.YELLOW);
+            }
+            catch { }
+        }
+    }
+
+    public static void OnPetSpeech(int ownerId, string speech)
+    {
+        WorldPet wp;
+        if (!_pets.TryGetValue(ownerId, out wp)) return;
+        wp.speech = speech;
+        wp.speechTimer = 4.2f;
+    }
+
+    private static Char FindOwnerChar(int ownerId)
+    {
+        try
+        {
+            Char me = Char.myCharz();
+            if (me != null && me.charID == ownerId) return me;
+            MyVector v = GameScr.vCharInMap;
+            if (v != null)
+            {
+                int cnt = v.size();
+                for (int i = 0; i < cnt; i++)
+                {
+                    Char c = v.elementAt(i) as Char;
+                    if (c != null && c.charID == ownerId) return c;
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    public static void PaintWorldPets(mGraphics g)
+    {
+        if (_pets.Count == 0) return;
+        if (Event.current == null || Event.current.type != EventType.Repaint) return;
+        EnsureTex();
+
+        float now = Time.realtimeSinceStartup;
+        float dt = (_lastTime < 0f) ? 0.016f : (float)System.Math.Min(0.05, System.Math.Max(0.001, (double)(now - _lastTime)));
+        _lastTime = now;
+
+        int zoom = mGraphics.zoomLevel;
+        if (zoom < 1) zoom = 1;
+        float sw = GameCanvas.w * zoom;
+        float sh = GameCanvas.h * zoom;
+
+        foreach (var kv in _pets)
+        {
+            WorldPet wp = kv.Value;
+            Char owner = FindOwnerChar(wp.ownerId);
+            if (owner == null || wp.spine == null || !wp.spine.IsReady) continue;
+
+            // Desired follow position behind/beside owner
+            float desiredX = owner.cx + (owner.cdir == 1 ? -42f : 42f);
+            float desiredY = owner.cy;
+
+            if (!wp.initializedPos)
+            {
+                wp.wx = desiredX;
+                wp.wy = desiredY;
+                wp.initializedPos = true;
+            }
+
+            if (wp.actionTimer > 0f)
+            {
+                wp.actionTimer -= dt;
+                if (wp.hasLunge)
+                {
+                    float lx = wp.targetX + (wp.wx < wp.targetX ? -34f : 34f);
+                    float ly = wp.targetY;
+                    wp.wx += (lx - wp.wx) * (float)System.Math.Min(1.0, dt * 11.0);
+                    wp.wy += (ly - wp.wy) * (float)System.Math.Min(1.0, dt * 11.0);
+                    wp.facingLeft = (wp.targetX < wp.wx);
+                }
+            }
+            else
+            {
+                wp.hasLunge = false;
+                float dx = desiredX - wp.wx;
+                float dy = desiredY - wp.wy;
+                float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                if (dist > 260f)
+                {
+                    wp.wx = desiredX;
+                    wp.wy = desiredY;
+                }
+                else if (dist > 6f)
+                {
+                    float spd = (float)System.Math.Min(1.0, dt * 6.5);
+                    wp.wx += dx * spd;
+                    wp.wy += dy * spd;
+                    wp.facingLeft = (dx < 0f);
+                    if (wp.hopTimer <= 0f) wp.spine.PlayAnim("paobu", true);
+                }
+                else
+                {
+                    wp.facingLeft = (owner.cdir == -1);
+                    if (wp.hopTimer <= 0f) wp.spine.PlayAnim("daiji", true);
+                }
+            }
+
+            float hopY = 0f;
+            if (wp.hopTimer > 0f)
+            {
+                wp.hopTimer -= dt;
+                hopY = (float)System.Math.Abs(System.Math.Sin(wp.hopTimer * 11.0)) * 18f;
+            }
+            if (wp.glowTimer > 0f) wp.glowTimer -= dt;
+            if (wp.speechTimer > 0f) wp.speechTimer -= dt;
+
+            // Step Spine 3.8 animation & render to RenderTexture
+            wp.spine.StepAndRender(dt, wp.facingLeft);
+
+            float sx = (wp.wx - GameScr.cmx) * zoom;
+            float sy = (wp.wy - hopY - GameScr.cmy) * zoom;
+            float size = 86f * zoom;
+            if (sx + size < -40f || sx - size > sw + 40f || sy < -40f || sy - size > sh + 40f) continue;
+
+            // Subtle breakthrough / skill aura ring under feet
+            Color prev = GUI.color;
+            if (wp.glowTimer > 0f && _whiteTex != null)
+            {
+                float a = (float)System.Math.Min(0.65, wp.glowTimer * 0.55);
+                GUI.color = new Color(1f, 0.82f, 0.22f, a);
+                GUI.DrawTexture(new Rect(sx - 28f * zoom, sy - 10f * zoom, 56f * zoom, 14f * zoom), _whiteTex);
+            }
+
+            // Draw live Spine Pet RenderTexture
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.88f, size, size), wp.spine.Texture);
+            GUI.color = prev;
+
+            // Name + Level + Breakthrough Stars tag above Pet
+            int lxMap = (int)(wp.wx - GameScr.cmx);
+            int lyMap = (int)(wp.wy - hopY - GameScr.cmy) - 64;
+            string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "");
+            mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
+
+            // Speech bubble when Pet talks!
+            if (wp.speechTimer > 0f && !string.IsNullOrEmpty(wp.speech))
+            {
+                int bw = System.Math.Min(190, System.Math.Max(84, wp.speech.Length * 5 + 16));
+                int bh = 20;
+                int bx = lxMap - bw / 2;
+                int by = lyMap - 24;
+                g.setColor(0x161B26);
+                g.fillRect(bx, by, bw, bh);
+                g.setColor(0xF5C542);
+                g.drawRect(bx, by, bw, bh);
+                mFont.tahoma_7_white.drawString(g, wp.speech, lxMap, by + 4, mFont.CENTER);
+            }
+        }
+    }
+}
+}

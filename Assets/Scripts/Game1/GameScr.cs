@@ -5864,6 +5864,7 @@ namespace Game1
             if (phimHoTro == 0 && !GameCanvas.panel.isShow)
             {
                 ZeusHudTheme.PaintCustomHudButtons(g);
+            ZeusBattlePetScr.PaintHudButton(g);
             }
             if (GameScr.logoview1 == 1)
             {
@@ -6767,6 +6768,7 @@ namespace Game1
                     }
                 }
                 ZeusHonHoanVfx.PaintWorldVfx(g);
+                ZeusBattlePetVfx.PaintWorldPets(g);
                 ZeusBossSkillVfx.PaintWorldVfx(g);
                 ZeusThanKhiVfx.PaintWorldEffectsTop(g);
                 ZeusHudTheme.PaintExtraSkillButtons(g);
@@ -7922,6 +7924,7 @@ namespace Game1
             if (phimHoTro == 0 && !GameCanvas.panel.isShow)
             {
                 if (ZeusHudTheme.UpdateCustomHudButtons()) isPointerDowning = false;
+            if (ZeusBattlePetScr.UpdateHudButton()) isPointerDowning = false;
             }
             if (isAnalog == 0 || Char.myCharz().statusMe == 14)
             {

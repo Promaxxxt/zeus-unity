@@ -1929,6 +1929,9 @@ namespace Game3
                     case 104: ZeusBangTinScr.onMessage(msg); break; case 120:
                     ZeusBossInfoScr.onMessage(msg);
                     break;
+                    case 122:
+                    ZeusBattlePetScr.onMessage(msg);
+                    break;
                     case 121:
                     ZeusThanKhiScr.onMessage(msg);
                     break;
