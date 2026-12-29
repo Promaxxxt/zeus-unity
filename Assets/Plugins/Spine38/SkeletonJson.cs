@@ -564,8 +564,8 @@ namespace Spine {
 							int frameIndex = 0;
 							foreach (Dictionary<string, Object> valueMap in values) {
 								float time = GetFloat(valueMap, "time", 0);
-								string light = (string)valueMap["light"];
-								string dark = (string)valueMap["dark"];
+								string light = valueMap.ContainsKey("light") ? (string)valueMap["light"] : "ffffffff";
+								string dark = valueMap.ContainsKey("dark") ? (string)valueMap["dark"] : "000000";
 								timeline.SetFrame(frameIndex, time, ToColor(light, 0), ToColor(light, 1), ToColor(light, 2), ToColor(light, 3),
 									ToColor(dark, 0, 6), ToColor(dark, 1, 6), ToColor(dark, 2, 6));
 								ReadCurve(valueMap, timeline, frameIndex);
@@ -796,7 +796,7 @@ namespace Spine {
 							while (originalIndex != slotIndex)
 								unchanged[unchangedIndex++] = originalIndex++;
 							// Set changed items.
-							int index = originalIndex + (int)(float)offsetMap["offset"];
+							int index = originalIndex + (offsetMap.ContainsKey("offset") ? (int)(float)offsetMap["offset"] : 0);
 							drawOrder[index] = originalIndex++;
 						}
 						// Collect remaining unchanged items.
@@ -865,6 +865,7 @@ namespace Spine {
 		}
 
 		static float[] GetFloatArray(Dictionary<string, Object> map, string name, float scale) {
+			if (!map.ContainsKey(name)) return new float[0];
 			var list = (List<Object>)map[name];
 			var values = new float[list.Count];
 			if (scale == 1) {
@@ -878,6 +879,7 @@ namespace Spine {
 		}
 
 		static int[] GetIntArray(Dictionary<string, Object> map, string name) {
+			if (!map.ContainsKey(name)) return new int[0];
 			var list = (List<Object>)map[name];
 			var values = new int[list.Count];
 			for (int i = 0, n = list.Count; i < n; i++)
