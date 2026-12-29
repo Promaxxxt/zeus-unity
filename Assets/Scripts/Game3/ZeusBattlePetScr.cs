@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+namespace Game3
+{
+
 // Giao dien Nuoi Pet Chien Dau 3 cot v2 (cmd = 122):
 // Cot 1 (Trai): Pet Spine 60 FPS (daiji) + O Deo Do Choi + Nut lam tro
 // Cot 2 (Giua): Cap do, thanh EXP, cho an x1/x10, dot pha Skin, che do chien dau
@@ -669,4 +672,5 @@ public class ZeusBattlePetScr : mScreen
             }
         }
     }
+}
 }
