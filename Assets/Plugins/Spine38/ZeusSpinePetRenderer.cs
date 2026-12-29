@@ -13,6 +13,8 @@ public class ZeusSpinePetInstance
     private class ResourcesTextureLoader : TextureLoader
     {
         private readonly string _baseDir;
+        public int LoadedCount = 0;
+        public string LastMissingPath = "";
 
         public ResourcesTextureLoader(string baseDir)
         {
@@ -26,11 +28,13 @@ public class ZeusSpinePetInstance
             Texture2D tex = Resources.Load<Texture2D>(resPath);
             if (tex != null)
             {
+                LoadedCount++;
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = FilterMode.Bilinear;
                 page.width = tex.width;
                 page.height = tex.height;
             }
+            else LastMissingPath = resPath;
             page.rendererObject = tex;
         }
 
@@ -50,6 +54,7 @@ public class ZeusSpinePetInstance
     private float _offsetY = -0.68f;
     private string _currentAnim = "";
     private bool _ready = false;
+    private int _lastRenderFrame = -1;
 
     private class DrawBatch
     {
@@ -110,6 +115,7 @@ public class ZeusSpinePetInstance
         m = new Material(baseMat);
         m.hideFlags = HideFlags.HideAndDontSave;
         m.mainTexture = tex;
+        m.color = Color.white;
         _matCache[tex] = m;
         return m;
     }
@@ -160,6 +166,7 @@ public class ZeusSpinePetInstance
             {
                 _atlas = new Atlas(sr, baseDir, loader);
             }
+            if (loader.LoadedCount == 0) { LastError = "NO_TEX:" + loader.LastMissingPath; return; }
             SkeletonJson sj = new SkeletonJson(_atlas);
             sj.Scale = 1f;
             using (StringReader sr = new StringReader(jsonAsset.text))
@@ -275,6 +282,9 @@ public class ZeusSpinePetInstance
     public void StepAndRender(float dt, bool flipX)
     {
         if (!_ready || _rt == null || _cmd == null) return;
+        if (Event.current != null && Event.current.type != EventType.Repaint) return;
+        if (_lastRenderFrame == Time.frameCount) return;
+        _lastRenderFrame = Time.frameCount;
         if (!_rt.IsCreated()) _rt.Create();
 
         _animState.Update(dt);
@@ -378,7 +388,7 @@ public class ZeusSpinePetInstance
         }
 
         // GPU-safe orthographic projection for RenderTexture (handles Vulkan/Metal/DX/GLES Y-flip automatically!)
-        Matrix4x4 proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1f, 1f, -1f, 1f, -1f, 1f), true);
+        Matrix4x4 proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1f, 1f, -1f, 1f, -10f, 10f), true);
 
         _cmd.Clear();
         _cmd.SetRenderTarget(_rt);
@@ -396,7 +406,9 @@ public class ZeusSpinePetInstance
             db.mesh.SetTriangles(db.tris, 0);
             _cmd.DrawMesh(db.mesh, Matrix4x4.identity, db.mat, 0, 0);
         }
+        RenderTexture prevRT = RenderTexture.active;
         Graphics.ExecuteCommandBuffer(_cmd);
+        RenderTexture.active = prevRT;
     }
 
     public void Dispose()

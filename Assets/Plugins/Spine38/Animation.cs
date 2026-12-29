@@ -241,11 +241,13 @@ namespace Spine {
 
 		/// <summary>Sets the specified key frame to linear interpolation.</summary>
 		public void SetLinear (int frameIndex) {
+			if (frameIndex < 0 || frameIndex >= FrameCount - 1) return;
 			curves[frameIndex * BEZIER_SIZE] = LINEAR;
 		}
 
 		/// <summary>Sets the specified key frame to stepped interpolation.</summary>
 		public void SetStepped (int frameIndex) {
+			if (frameIndex < 0 || frameIndex >= FrameCount - 1) return;
 			curves[frameIndex * BEZIER_SIZE] = STEPPED;
 		}
 
@@ -264,6 +266,7 @@ namespace Spine {
 		/// representing the percent of time between the two key frames. <code>cy1</code> and <code>cy2</code> are the percent of the
 		/// difference between the key frame's values.</summary>
 		public void SetCurve (int frameIndex, float cx1, float cy1, float cx2, float cy2) {
+			if (frameIndex < 0 || frameIndex >= FrameCount - 1) return;
 			float tmpx = (-cx1 * 2 + cx2) * 0.03f, tmpy = (-cy1 * 2 + cy2) * 0.03f;
 			float dddfx = ((cx1 - cx2) * 3 + 1) * 0.006f, dddfy = ((cy1 - cy2) * 3 + 1) * 0.006f;
 			float ddfx = tmpx * 2 + dddfx, ddfy = tmpy * 2 + dddfy;
