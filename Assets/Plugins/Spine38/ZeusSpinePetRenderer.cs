@@ -214,99 +214,9 @@ public class ZeusSpinePetInstance
     {
         float minX = 99999f, maxX = -99999f, minY = 99999f, maxY = -99999f;
         var drawOrder = _skeleton.DrawOrder;
-        for (int i = 0; i < drawOrder.Count; i++)
-        {
-            Slot slot = drawOrder.Items[i];
-            Attachment att = slot.Attachment;
-            if (att == null) continue;
-            int vc = 0;
-            if (att is RegionAttachment ra)
-            {
-                ra.ComputeWorldVertices(slot.Bone, _worldVerts, 0, 2);
-                vc = 4;
-            }
-            else if (att is MeshAttachment ma)
-            {
-                int wl = ma.WorldVerticesLength;
-                if (wl > _worldVerts.Length) _worldVerts = new float[wl + 256];
-                ma.ComputeWorldVertices(slot, 0, wl, _worldVerts, 0, 2);
-                vc = wl / 2;
-            }
-            for (int v = 0; v < vc; v++)
-            {
-                float x = _worldVerts[v * 2];
-                float y = _worldVerts[v * 2 + 1];
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-            }
-        }
-        float w = maxX - minX;
-        float h = maxY - minY;
-        float maxDim = (float)System.Math.Max(w, h);
-        if (maxDim > 20f && maxDim < 8000f)
-        {
-            _fitScale = 0.96f / maxDim;
-            _offsetX = -(minX + maxX) * 0.5f * _fitScale;
-            _offsetY = -0.58f - minY * _fitScale;
-        }
-        else
-        {
-            _fitScale = 0.0044f;
-            _offsetY = -0.70f;
-        }
-    }
-
-    public bool HasAnim(string name)
-    {
-        return _skelData != null && _skelData.FindAnimation(name) != null;
-    }
-
-    public void PlayAnim(string name, bool loop)
-    {
-        if (_animState == null || _skelData == null) return;
-        if (loop && _currentAnim == name) return;
-        if (_skelData.FindAnimation(name) == null)
-        {
-            if (_skelData.FindAnimation("daiji") != null) name = "daiji";
-            else if (_skelData.Animations.Count > 0) name = _skelData.Animations.Items[0].Name;
-            else return;
-        }
-        _currentAnim = name;
-        _animState.SetAnimation(0, name, loop);
-        if (!loop && _skelData.FindAnimation("daiji") != null)
-        {
-            _animState.AddAnimation(0, "daiji", true, 0f);
-        }
-    }
-
-    public void StepAndRender(float dt, bool flipX)
-    {
-        if (!_ready || _rt == null || _cmd == null) return;
-        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
-        if (_lastRenderFrame == Time.frameCount) return;
-        _lastRenderFrame = Time.frameCount;
-        if (!_rt.IsCreated()) _rt.Create();
-
-        _animState.Update(dt);
-        _animState.Apply(_skeleton);
-        _skeleton.ScaleX = flipX ? -1f : 1f;
-        _skeleton.ScaleY = 1f;
-        _skeleton.UpdateWorldTransform();
-
-        for (int b = 0; b < _batches.Count; b++)
-        {
-            _batches[b].verts.Clear();
-            _batches[b].uvs.Clear();
-            _batches[b].cols.Clear();
-            _batches[b].tris.Clear();
-        }
-        int usedBatches = 0;
-        DrawBatch cur = null;
-
-        var drawOrder = _skeleton.DrawOrder;
         float sr = _skeleton.R, sg = _skeleton.G, sb = _skeleton.B, sa = _skeleton.A;
+        float fMinX = 999999f, fMaxX = -999999f, fMinY = 999999f, fMaxY = -999999f;
+        bool hasBounds = false;
 
         for (int i = 0; i < drawOrder.Count; i++)
         {
@@ -375,11 +285,16 @@ public class ZeusSpinePetInstance
             for (int v = 0; v < vertCount; v++)
             {
                 int vi = v * 2;
-                float vx = (flipX ? -_offsetX : _offsetX) + _worldVerts[vi] * _fitScale;
-                float vy = _offsetY + _worldVerts[vi + 1] * _fitScale;
+                float wx = _worldVerts[vi];
+                float wy = _worldVerts[vi + 1];
+                if (wx < fMinX) fMinX = wx;
+                if (wx > fMaxX) fMaxX = wx;
+                if (wy < fMinY) fMinY = wy;
+                if (wy > fMaxY) fMaxY = wy;
+                hasBounds = true;
                 float u = uvs[vi];
                 float vv = 1f - uvs[vi + 1];
-                cur.verts.Add(new Vector3(vx, vy, 0f));
+                cur.verts.Add(new Vector3(wx, wy, 0f));
                 cur.uvs.Add(new Vector2(u, vv));
                 cur.cols.Add(col);
             }
@@ -389,7 +304,41 @@ public class ZeusSpinePetInstance
             }
         }
 
-        // GPU-safe orthographic projection for RenderTexture (handles Vulkan/Metal/DX/GLES Y-flip automatically!)
+        // Dynamic auto-keep-in-frame: steady on idle/run, auto-recenter/fit if attack/skill flies outside [-0.95, 0.95]
+        float useScale = _fitScale;
+        float useOffX = flipX ? -_offsetX : _offsetX;
+        float useOffY = _offsetY;
+        if (hasBounds)
+        {
+            float nxMin = useOffX + fMinX * useScale;
+            float nxMax = useOffX + fMaxX * useScale;
+            float nyMin = useOffY + fMinY * useScale;
+            float nyMax = useOffY + fMaxY * useScale;
+            if (nxMin < -0.95f || nxMax > 0.95f || nyMin < -0.95f || nyMax > 0.95f)
+            {
+                float curW = fMaxX - fMinX;
+                float curH = fMaxY - fMinY;
+                float curMax = (float)System.Math.Max(curW, curH);
+                if (curMax > 10f)
+                {
+                    float fit = 1.82f / curMax;
+                    if (fit < useScale) useScale = fit;
+                }
+                useOffX = -(fMinX + fMaxX) * 0.5f * useScale;
+                useOffY = -(fMinY + fMaxY) * 0.5f * useScale;
+            }
+        }
+
+        for (int b = 0; b < usedBatches; b++)
+        {
+            var vl = _batches[b].verts;
+            for (int k = 0; k < vl.Count; k++)
+            {
+                Vector3 p = vl[k];
+                vl[k] = new Vector3(useOffX + p.x * useScale, useOffY + p.y * useScale, 0f);
+            }
+        }
+
         Matrix4x4 proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1f, 1f, -1f, 1f, -10f, 10f), false);
 
         _cmd.Clear();
@@ -409,8 +358,8 @@ public class ZeusSpinePetInstance
             _cmd.DrawMesh(db.mesh, Matrix4x4.identity, db.mat, 0, 0);
         }
         RenderTexture prevRT = RenderTexture.active;
-        Graphics.ExecuteCommandBuffer(_cmd);
-        RenderTexture.active = prevRT;
+        try { Graphics.ExecuteCommandBuffer(_cmd); }
+        finally { RenderTexture.active = prevRT; }
     }
 
     public void Dispose()

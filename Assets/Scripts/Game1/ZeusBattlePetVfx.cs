@@ -110,7 +110,7 @@ public static class ZeusBattlePetVfx
             wp.actionTimer = 0.65f;
             wp.targetX = tx;
             wp.targetY = ty;
-            wp.hasLunge = true;
+            wp.hasLunge = (tx > 0 && ty > 0);
             if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
         }
         else if (actType == 2) // Tuyet_chieu
@@ -118,7 +118,7 @@ public static class ZeusBattlePetVfx
             wp.actionTimer = 1.05f;
             wp.targetX = tx;
             wp.targetY = ty;
-            wp.hasLunge = true;
+            wp.hasLunge = (tx > 0 && ty > 0);
             wp.glowTimer = 1.1f;
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
         }
