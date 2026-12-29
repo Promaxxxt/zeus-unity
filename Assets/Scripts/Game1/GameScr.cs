@@ -5540,6 +5540,7 @@ namespace Game1
             }
             GameCanvas.debug("PA2", 1);
             GameCanvas.paintBGGameScr(g);
+        ZeusSpecialMapVfx.PaintSkyAndLed(g);
             if ((isRongThanXuatHien || isFireWorks) && TileMap.bgID != 3)
             {
                 paintBlackSky(g);

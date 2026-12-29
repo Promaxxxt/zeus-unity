@@ -5134,13 +5134,13 @@ namespace Game2
                         if (!BgItem.isExistKeyNews(text2))
                         {
                             BgItem.imgNew.remove(text2);
-                            if (BgItem.imgNew.containsKey(text2 + "blend" + 1))
+                            if (BgItem.imgNew.containsKey(text2 + "v7blend" + 1))
                             {
-                                BgItem.imgNew.remove(text2 + "blend" + 1);
+                                BgItem.imgNew.remove(text2 + "v7blend" + 1);
                             }
-                            if (BgItem.imgNew.containsKey(text2 + "blend" + 3))
+                            if (BgItem.imgNew.containsKey(text2 + "v7blend" + 3))
                             {
-                                BgItem.imgNew.remove(text2 + "blend" + 3);
+                                BgItem.imgNew.remove(text2 + "v7blend" + 3);
                             }
                             BgItem.vKeysLast.removeElementAt(num8);
                             num8--;
