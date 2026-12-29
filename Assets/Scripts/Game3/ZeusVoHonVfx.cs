@@ -41,6 +41,15 @@ namespace Game3
             public int lockedStartX, lockedStartY;
             public int lockedAimX, lockedAimY;
             public int lastShockPhase;
+            // Locked Kim Sac Than Long state (zero jitter / zero bouncing)
+            public bool dragonLocked;
+            public int dragonLockX;
+            public int dragonLockY;
+            public bool dragonMirror;
+            public bool[] boomWaveInit = new bool[4];
+            public int[] boomWaveCount = new int[4];
+            public int[,] boomHitX = new int[4, 12];
+            public int[,] boomHitY = new int[4, 12];
             public SwordStorm storm;
             public int[] slashX, slashY;
             public int slashCount;
@@ -120,6 +129,10 @@ namespace Game3
         private static Image vh1S4ArrowImg = null;
         private static Image vh1S4OrbImg = null;
         private static Image vh1S4HitImg = null;
+        private static Image vh1HealWaveImg = null;
+        private static readonly Image[] vh1DragonFrames = new Image[24];
+        private static readonly Image[] vh1BreathFrames = new Image[16];
+        private static readonly Image[] vh1BoomFrames   = new Image[12];
         private static bool vh1S4ArtLoaded = false;
         private static readonly Image[] vh4S4SummonFrames = new Image[4];
         private static readonly Image[] vh4S4RunFrames = new Image[4];
@@ -300,6 +313,7 @@ namespace Game3
             vh1PillarImg   = GameCanvas.loadImage("/VoHon/vh1_pillar.png");
             vh1BurstImg    = GameCanvas.loadImage("/VoHon/vh1_burst.png");
             vh1ShieldImg   = GameCanvas.loadImage("/VoHon/vh1_shield.png");
+            vh1HealWaveImg = GameCanvas.loadImage("/VoHon/vh1_heal_wave.png");
         }
 
         private static void EnsureVh1S4ArtLoaded()
@@ -315,6 +329,12 @@ namespace Game3
             vh1S4ArrowImg    = GameCanvas.loadImage("/VoHon/vh1_s4_arrow.png");
             vh1S4OrbImg      = GameCanvas.loadImage("/VoHon/vh1_s4_orb.png");
             vh1S4HitImg      = GameCanvas.loadImage("/VoHon/vh1_s4_hit.png");
+            for (int i = 0; i < 24; i++)
+                vh1DragonFrames[i] = GameCanvas.loadImage("/VoHon/vh1_s4_dragon_f" + i + ".png");
+            for (int i = 0; i < 16; i++)
+                vh1BreathFrames[i] = GameCanvas.loadImage("/VoHon/vh1_s4_breath_f" + i + ".png");
+            for (int i = 0; i < 12; i++)
+                vh1BoomFrames[i]   = GameCanvas.loadImage("/VoHon/vh1_s4_boom_f" + i + ".png");
         }
 
         private static void EnsureVh4S4ArtLoaded()
@@ -1051,7 +1071,160 @@ namespace Game3
             //    - Bac 2: That Bao Quang Hoa (7 tang pha le cau vong + 7 bao chau)
             //    - Bac 3: Cuu Bao Luu Ly Thap (9 tang toi thuong vang tim + 9 bao chau)
             // =========================================================================
+            // =========================================================================
+            // 1D. CUU BAO LUU LY THAP — SKILL 4 (FLUID V2): KIM SAC THAN LONG PHAN THIEN
+            //     24-frame Rong uon luon/gam khoa vi tri tren troi + 16-frame Lua cuon chay
+            //     + 12-frame Vu no ghim co dinh tai diem cham (tuyet doi khong giat/nhay ca tung)
+            // =========================================================================
             if (vhId == 1 && sk.evoTier == 4)
+            {
+                long totalDur = 5800L;
+                if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
+                EnsureVh1ArtLoaded();
+                EnsureVh1S4ArtLoaded();
+
+                // Gom cac muc tieu trong map (ban kinh 920px)
+                int[] eXs = new int[20];
+                int[] eYs = new int[20];
+                int enemyCount = CollectNearestEnemies(c, 20, 920, eXs, eYs);
+
+                // KHOA VI TRI & HUONG MAT RONG 1 LAN DUY NHAT LUC VUA CAST (khong nhay theo quai)
+                if (!sk.dragonLocked)
+                {
+                    sk.dragonLocked = true;
+                    sk.dragonLockX = cx;
+                    sk.dragonLockY = cy - 156;
+                    sk.dragonMirror = (charDir < 0);
+                    if (enemyCount > 0)
+                    {
+                        double avgEx = 0;
+                        for (int ei = 0; ei < enemyCount; ei++) avgEx += eXs[ei];
+                        avgEx /= enemyCount;
+                        sk.dragonMirror = (avgEx < cx);
+                    }
+                }
+
+                double dragonX = sk.dragonLockX;
+                double dragonY = sk.dragonLockY;
+                bool dragonMirror = sk.dragonMirror;
+
+                // Cot sang mo cong troi (0..1150ms)
+                if (vh1PillarImg != null && elapsed < 1150L)
+                {
+                    double pA = (elapsed < 280L) ? (elapsed / 280.0) : System.Math.Max(0.0, 1.0 - (elapsed - 280.0) / 870.0);
+                    g.drawSkill(vh1PillarImg, dragonX, dragonY + 45, 130 + pA * 55, 340, 1, 0, 0, pA * 0.88);
+                }
+
+                // Alpha xuat hien / tan bien muot (khong co gian/nhay)
+                double dAlpha = 1.0;
+                if (elapsed < 380L) dAlpha = elapsed / 380.0;
+                else if (elapsed > 5100L) dAlpha = System.Math.Max(0.0, 1.0 - (elapsed - 5100.0) / 700.0);
+
+                // Toa do mieng rong do chinh xac tung frame (khong bao gio phun tu nguc!)
+                int dfi = System.Math.Min(23, (int)(elapsed * 24L / totalDur));
+                double[] mouthOffX = { 0.27, 0.27, 0.26, 0.26, 0.26, 0.24, 0.22, 0.19, 0.16, 0.11, 0.07, 0.02, -0.02, -0.03, -0.03, -0.03, -0.03, -0.03, -0.02, 0.06, 0.14, 0.20, 0.24, 0.26 };
+                double[] mouthOffY = { -0.24, -0.24, -0.24, -0.25, -0.25, -0.23, -0.20, -0.19, -0.18, -0.20, -0.22, -0.24, -0.25, -0.24, -0.24, -0.24, -0.24, -0.24, -0.24, -0.22, -0.20, -0.19, -0.18, -0.18 };
+                double mouthX = dragonX + (dragonMirror ? -mouthOffX[dfi] : mouthOffX[dfi]) * 286.0;
+                double mouthY = dragonY + mouthOffY[dfi] * 162.0;
+
+                // Ve Kim Sac Than Long 24 frame TRUOC luong lua de lua phun ra phia truoc ham rong
+                Image drgImg = vh1DragonFrames[dfi];
+                if (drgImg != null && dAlpha > 0.02)
+                {
+                    g.drawSkill(drgImg, dragonX, dragonY, 286, 162, 1, 0, 0, dAlpha, .5, .5, dragonMirror);
+                }
+
+                // 4 dot khe lua khop server (1850 / 2500 / 3150 / 3800ms -> phun tu 1550 / 2200 / 2850 / 3500ms)
+                long[] breathStart = { 1550L, 2200L, 2850L, 3500L };
+                const long BREATH_DUR = 600L;
+                const long BOOM_DUR   = 650L;
+
+                int breathFrameIdx = (int)((elapsed / 45L) % 16L);
+                Image breathImg = vh1BreathFrames[breathFrameIdx];
+
+                for (int w = 0; w < 4; w++)
+                {
+                    long dtW = elapsed - breathStart[w];
+                    if (dtW < 0L || dtW > BREATH_DUR + BOOM_DUR) continue;
+
+                    // Chot toa do diem cham 1 LAN duy nhat khi bat dau dot lua -> lua & vu no khong giat!
+                    if (!sk.boomWaveInit[w])
+                    {
+                        sk.boomWaveInit[w] = true;
+                        int cnt = (enemyCount > 0) ? System.Math.Min(10, enemyCount) : 5;
+                        sk.boomWaveCount[w] = cnt;
+                        for (int k = 0; k < cnt; k++)
+                        {
+                            if (enemyCount > 0)
+                            {
+                                int ei = (k + w * 2) % enemyCount;
+                                sk.boomHitX[w, k] = eXs[ei];
+                                sk.boomHitY[w, k] = eYs[ei];
+                            }
+                            else
+                            {
+                                sk.boomHitX[w, k] = (int)(dragonX + (dragonMirror ? -1 : 1) * (95.0 + k * 58.0));
+                                sk.boomHitY[w, k] = (int)(dragonY + 168.0);
+                            }
+                        }
+                    }
+
+                    int hitCnt = sk.boomWaveCount[w];
+
+                    // Luong Long Tuc 16 frame cuon chay noi tu mieng rong -> diem cham
+                    if (dtW <= BREATH_DUR && breathImg != null)
+                    {
+                        double bp = (double)dtW / (double)BREATH_DUR;
+                        double bAlpha = (bp < 0.16) ? (bp / 0.16) : ((bp > 0.78) ? (1.0 - (bp - 0.78) / 0.22) : 1.0);
+                        double reach = System.Math.Min(1.0, bp / 0.30);
+                        for (int k = 0; k < hitCnt; k++)
+                        {
+                            double txB = sk.boomHitX[w, k];
+                            double tyB = sk.boomHitY[w, k];
+                            double dx = txB - mouthX;
+                            double dy = tyB - mouthY;
+                            double dist = System.Math.Sqrt(dx * dx + dy * dy);
+                            if (dist < 28.0) dist = 28.0;
+                            double curLen = dist * reach;
+                            double midX = mouthX + dx * (reach * 0.5);
+                            double midY = mouthY + dy * (reach * 0.5);
+                            double thick = 52.0 + System.Math.Sin(bp * 3.14159) * 24.0;
+                            g.drawSkill(breathImg, midX, midY, curLen, thick, dx, dy, 0, bAlpha * 0.96);
+                        }
+                    }
+
+                    // Vu no Long Hoa 12 frame GHIM CO DINH tai diem cham (khop moc damage server +250ms)
+                    if (dtW >= 240L)
+                    {
+                        long boomEl = dtW - 240L;
+                        if (boomEl < BOOM_DUR)
+                        {
+                            TriggerShockOnce(c, sk, 60 + w, (w == 3) ? 10 : 6);
+                            int bfi = System.Math.Min(11, (int)(boomEl * 12L / BOOM_DUR));
+                            Image boomImg = vh1BoomFrames[bfi];
+                            if (boomImg != null)
+                            {
+                                double bAlpha = (boomEl > BOOM_DUR - 140L) ? System.Math.Max(0.0, (double)(BOOM_DUR - boomEl) / 140.0) : 1.0;
+                                for (int k = 0; k < hitCnt; k++)
+                                {
+                                    g.drawSkill(boomImg, sk.boomHitX[w, k], sk.boomHitY[w, k] - 12, 152, 152, 1, 0, 0, bAlpha);
+                                }
+                            }
+                        }
+                    }
+                }
+
+
+
+                if (elapsed < 4800L)
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, "CỬU BẢO KIM LONG PHẦN THIÊN!", (int)dragonX, (int)(dragonY - 86), mFont.CENTER);
+                }
+                return;
+            }
+
+            // 1C. KY NANG 3 (KE THUA KY NANG 4 CU): CUU BAO 9 TANG + 9 THIEN THAN BAN 3 LOAT TEN
+            if (vhId == 1 && sk.evoTier == 3)
             {
                 long totalDur = 6400L;
                 if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
@@ -1337,97 +1510,72 @@ namespace Game3
 
             if (vhId == 1)
             {
-                long totalDur = 12000L; // Khien Ho The 12 giay khop server
-                if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
-
                 EnsureVh1ArtLoaded();
-                bool isCuu = (sk.evoTier == 3 || sk.isCuuBao);
-
-                // Pha 1 (0..4.8s - gap doi thoi gian hien thi Thap & Quang Hoa):
-                // Cot thanh quang nhip dap + Thap 7/9 tang lo lung + 2 dot song Quang Hoa + Hao quang xoay!
-                if (elapsed < 4800L)
+                if (sk.evoTier == 1)
                 {
-                    if (vh1PillarImg != null && elapsed < 4200L)
+                    // KN1: THAT BAO CAM LO — Hoi mau HP ban than & nguoi xung quanh (4s)
+                    long totalDur = 4000L;
+                    if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
+
+                    if (vh1PillarImg != null && elapsed < 3200L)
                     {
-                        double pGrow = (elapsed < 550L)
-                            ? ((double)elapsed / 550.0)
-                            : ((elapsed > 3600L) ? System.Math.Max(0.15, 1.0 - (double)(elapsed - 3600L) / 600.0) : 1.0);
-                        int pPulse = (int)(System.Math.Sin(elapsed * 0.008) * 10.0);
-                        int pw = (int)((isCuu ? 192 : 162) * pGrow) + pPulse;
-                        int ph = (int)(330 * pGrow);
-                        DrawCentered(g, vh1PillarImg, cx, cy - 134, pw, ph, 0);
+                        double pA = (elapsed < 450L) ? (elapsed / 450.0) : ((elapsed > 2600L) ? System.Math.Max(0.0, 1.0 - (elapsed - 2600.0) / 600.0) : 1.0);
+                        g.drawSkill(vh1PillarImg, cx, cy - 130, 130 * pA + 30, 310 * pA, 1, 0, 0, pA * 0.85);
                     }
 
-                    // Dot 1: Song xung kich Quang Hoa bung rong tai moc 700..2100ms (khop server AoE 750ms)
-                    if (elapsed >= 700L && elapsed < 2100L)
+                    // 2 dot song hoa sen hoi phuc lan toa ra ban kinh 420px
+                    Image waveTex = vh1HealWaveImg ?? vh1BurstImg;
+                    if (waveTex != null)
                     {
-                        TriggerShockOnce(c, sk, 1, isCuu ? 12 : 9);
-                        if (vh1BurstImg != null)
+                        for (int w = 0; w < 2; w++)
                         {
-                            double t = (double)(elapsed - 700L) / 1400.0;
-                            int bSize = 95 + (int)(t * (isCuu ? 285.0 : 240.0));
-                            DrawCentered(g, vh1BurstImg, cx, cy - 26, bSize, bSize, 0);
+                            long wStart = 250L + w * 1150L;
+                            long dtW = elapsed - wStart;
+                            if (dtW >= 0L && dtW < 1500L)
+                            {
+                                double wp = dtW / 1500.0;
+                                double ease = 1.0 - (1.0 - wp) * (1.0 - wp);
+                                double wSize = 90.0 + ease * 360.0;
+                                g.drawSkill(waveTex, cx, cy - 10, wSize, wSize * 0.42, 1, 0, w * 30, 1.0 - wp * wp);
+                            }
                         }
                     }
 
-                    // Dot 2 (chem them hieu ung trong thoi gian tang gap doi): Quang Hoa Hoi Am (2200..3900ms)!
-                    if (elapsed >= 2200L && elapsed < 3900L)
+                    if (vh1T1PagodaImg != null && elapsed < 3600L)
                     {
-                        TriggerShockOnce(c, sk, 2, isCuu ? 10 : 7);
-                        if (vh1BurstImg != null)
-                        {
-                            double t2 = (double)(elapsed - 2200L) / 1700.0;
-                            int bSize2 = 110 + (int)(t2 * (isCuu ? 320.0 : 270.0));
-                            DrawCentered(g, vh1BurstImg, cx, cy - 30, bSize2, bSize2, 2);
-                        }
+                        double tA = (elapsed < 500L) ? (elapsed / 500.0) : ((elapsed > 3000L) ? System.Math.Max(0.0, 1.0 - (elapsed - 3000.0) / 600.0) : 1.0);
+                        int floatBob = (int)(System.Math.Sin(elapsed * 0.0055) * 6.0);
+                        g.drawSkill(vh1T1PagodaImg, cx, cy - 118 + floatBob, 150, 210, 1, 0, 0, tA);
+                        mFont.tahoma_7_green.drawString(g, "THẤT BẢO CAM LỘ — HỒI MÁU TOÀN ĐỘI!", cx, cy - 235 + floatBob, mFont.CENTER);
                     }
-
-                    // Vong hao quang pha le bay xoay quanh thap (1100..4600ms)
-                    if (vh1ShieldImg != null && elapsed >= 1100L && elapsed < 4600L)
-                    {
-                        double orbA = elapsed * 0.0055;
-                        for (int k = 0; k < 2; k++)
-                        {
-                            double a = orbA + k * 3.1415926;
-                            int ox = cx + (int)(System.Math.Cos(a) * (isCuu ? 84.0 : 72.0));
-                            int oy = cy - 92 + (int)(System.Math.Sin(a) * 28.0);
-                            DrawCentered(g, vh1ShieldImg, ox, oy, 54, 54, 0);
-                        }
-                    }
-
-                    Image pagodaImg = isCuu ? vh1T3CuuBaoImg : ((sk.evoTier == 2) ? vh1T2PagodaImg : vh1T1PagodaImg);
-                    if (pagodaImg == null)
-                    {
-                        int f = System.Math.Min(7, (int)(elapsed * 8L / 4800L));
-                        pagodaImg = GetTierFrame(vh1Frames, vh1Loaded, "vh1", sk.evoTier, f);
-                    }
-
-                    int rise = (elapsed < 700L) ? (int)((1.0 - (double)elapsed / 700.0) * 48.0) : 0;
-                    int floatBob = (int)(System.Math.Sin(elapsed * 0.005) * 6.0);
-                    int pw2 = isCuu ? 176 : ((sk.evoTier == 2) ? 160 : 148);
-                    int ph2 = isCuu ? 264 : ((sk.evoTier == 2) ? 240 : 222);
-                    int pCenterY = cy - ph2 / 2 + 12 + rise + floatBob;
-                    DrawCentered(g, pagodaImg, cx, pCenterY, pw2, ph2, 0);
-
-                    string label = isCuu ? "CỬU BẢO LƯU LY THÁP — CỬU BẢO QUANG HOA!" : ((sk.evoTier == 2) ? "THẤT BẢO QUANG HOA!" : "THẤT BẢO LƯU LY THÁP!");
-                    mFont.tahoma_7b_yellow.drawString(g, label, cx, pCenterY - ph2 / 2 - 10, mFont.CENTER);
+                    return;
                 }
-
-                // Pha 2 (suot 12s): Khien Ho The Luu Ly bang anh sprite pha le boc quanh nhan vat
-                if (vh1ShieldImg != null)
+                else
                 {
-                    int pulse = (int)(System.Math.Sin(elapsed * 0.006) * 4.0);
-                    int shSize = (isCuu ? 98 : 88) + pulse;
-                    DrawCentered(g, vh1ShieldImg, cx, cy - 30, shSize, shSize, 0);
-                }
+                    // KN2: THAT BAO HO THE THAN TOC — Khien 5 giay (-80% ST & +50% toc danh/chay)
+                    long totalDur = 5000L;
+                    if (elapsed > totalDur) { activeSkills.Remove(castKey); return; }
 
-                if (elapsed >= 4800L)
-                {
+                    if (vh1ShieldImg != null)
+                    {
+                        double sAlpha = (elapsed < 280L) ? (elapsed / 280.0) : ((elapsed > 4600L) ? System.Math.Max(0.0, 1.0 - (elapsed - 4600.0) / 400.0) : 0.92);
+                        double pulse = System.Math.Sin(elapsed * 0.009) * 5.0;
+                        double shSize = 104.0 + pulse;
+                        g.drawSkill(vh1ShieldImg, cx, cy - 30, shSize, shSize, 1, 0, elapsed * 0.04, sAlpha);
+                    }
+
+                    // Vong khi luu than toc xoay nhanh duoi chan (+50% toc do)
+                    Image spdTex = vh1HealWaveImg ?? vh1BurstImg;
+                    if (spdTex != null)
+                    {
+                        double sw = 128.0 + System.Math.Sin(elapsed * 0.014) * 10.0;
+                        g.drawSkill(spdTex, cx, cy + 2, sw, sw * 0.34, 1, 0, elapsed * 0.28, 0.72);
+                    }
+
                     int rem = System.Math.Max(1, (int)((totalDur - elapsed + 999L) / 1000L));
-                    string sTxt = isCuu ? ("CỬU BẢO HỘ THỂ " + rem + "s") : ("HỘ THỂ " + rem + "s");
-                    mFont.tahoma_7_green.drawString(g, sTxt, cx, cy - 84, mFont.CENTER);
+                    mFont.tahoma_7b_yellow.drawString(g, "HỘ THỂ -80% ST | +50% TỐC " + rem + "s", cx, cy - 92, mFont.CENTER);
+                    return;
                 }
-                return;
             }
 
             // =========================================================================

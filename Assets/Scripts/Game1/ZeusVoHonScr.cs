@@ -45,7 +45,7 @@ namespace Game1
 
         private static readonly string[,] SKILL_NAMES = {
             { "Chưa có", "Chưa có", "Chưa có" },
-            { "Thất Bảo Quang Hoa I", "Thất Bảo Quang Hoa II", "Cửu Bảo Quang Hoa" },
+            { "Thất Bảo Cam Lộ", "Hộ Thể Thần Tốc", "Cửu Thiên Thần Tiễn" },
             { "Vô Tình Nhất Trảm", "Vạn Kiếm Quy Tông (50)", "Hồn Kiếm Trảm" },
             { "Đại Tu Di Chùy", "Hạo Thiên Cửu Tuyệt", "Loạn Phi Phong Chùy" },
             { "Vô Địch Kim Thân", "Nhu Cốt Tỏa", "Phong Ma Nhu Hoàn" },
@@ -54,7 +54,7 @@ namespace Game1
 
         private static readonly string[,] SKILL_DESCS = {
             { "Thức tỉnh Võ Hồn tại Map 104", "Đạt Hồn Sư Lv 50 mở Bậc 2", "Đạt Cực Hạn Lv 99 mở Bậc 3" },
-            { "Hồi HP/KI + Khiên 12s & nổ AoE", "Tăng hồi phục & giảm ST theo mỗi 10 cấp", "Cửu Bảo hộ thể, hồi máu & nổ diện rộng" },
+            { "Hồi HP bản thân & người xung quanh", "Khiên 5s (-80% ST) & +50% tốc đánh/chạy", "9 Thiên Thần Lưu Ly bắn 3 loạt tên" },
             { "Chém ngang vệt kiếm xuyên 5 địch (+120% dame)", "50 kiếm tứ phương đa sắc đuổi địch (50%/kiếm)", "Hội tụ hồn kiếm ghép Cự Kiếm bổ trời (+200% ST)" },
             { "Chùy khổng lồ giáng trời, gây choáng", "Lướt xoay 5 vòng càn quét xung quanh", "81 đường chùy +5%/cú, cú 81 bạo phát" },
             { "Miễn nhiễm 100% sát thương trong 5s", "Trói cứng mục tiêu không di chuyển 5s", "Hóa thỏ cuồng nộ lao cào lấy 30% HP địch" },

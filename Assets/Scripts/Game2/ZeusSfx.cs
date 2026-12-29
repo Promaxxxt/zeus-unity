@@ -176,8 +176,9 @@ namespace Game2
             float pitch = 1.0f;
             if (vhId == 1)
             {
-                clipName = (evoTier == 4) ? "vh_sfx_6_cuubao_angel" : "vh_sfx_5_shadow_sword";
-                pitch = (evoTier == 4) ? 1.0f : 1.06f;
+                if (evoTier == 4) { clipName = "vh1_s4_dragon"; pitch = 1.0f; }
+                else if (evoTier == 3) { clipName = "vh_sfx_6_cuubao_angel"; pitch = 1.0f; }
+                else { clipName = "vh_sfx_5_shadow_sword"; pitch = (evoTier == 1) ? 1.12f : 1.04f; }
             }
             else if (vhId == 2)
             {
