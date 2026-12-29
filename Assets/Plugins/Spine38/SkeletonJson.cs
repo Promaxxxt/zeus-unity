@@ -840,7 +840,7 @@ namespace Spine {
 		}
 
 		static void ReadCurve (Dictionary<string, Object> valueMap, CurveTimeline timeline, int frameIndex) {
-			if (!valueMap.ContainsKey("curve"))
+			if (!valueMap.ContainsKey("curve") || frameIndex >= timeline.FrameCount - 1)
 				return;
 			Object curveObject = valueMap["curve"];
 			if (curveObject is string)
