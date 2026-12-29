@@ -282,7 +282,7 @@ public class ZeusSpinePetInstance
     public void StepAndRender(float dt, bool flipX)
     {
         if (!_ready || _rt == null || _cmd == null) return;
-        if (Event.current != null && Event.current.type != EventType.Repaint) return;
+        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
         if (_lastRenderFrame == Time.frameCount) return;
         _lastRenderFrame = Time.frameCount;
         if (!_rt.IsCreated()) _rt.Create();
