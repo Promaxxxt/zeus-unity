@@ -91,12 +91,12 @@ public static class ZeusSpecialMapVfx
         if (val is long lv)
         {
             if (lv <= 0) return 0;
-            return (int)Math.Floor(Math.Log10((double)lv));
+            return (int)System.Math.Floor(System.Math.Log10((double)lv));
         }
         if (val is double dv)
         {
             if (double.IsNaN(dv) || double.IsInfinity(dv) || dv <= 0) return 0;
-            return (int)Math.Floor(Math.Log10(dv));
+            return (int)System.Math.Floor(System.Math.Log10(dv));
         }
         if (val is string sv)
         {
@@ -215,7 +215,7 @@ public static class ZeusSpecialMapVfx
     private static void StepAnimation()
     {
         float now = Time.realtimeSinceStartup;
-        float dt = (_lastTime < 0f) ? 0.016f : Math.Min(0.05f, Math.Max(0.001f, now - _lastTime));
+        float dt = (_lastTime < 0f) ? 0.016f : System.Math.Min(0.05f, System.Math.Max(0.001f, now - _lastTime));
         _lastTime = now;
 
         _scanAccum += dt;
@@ -233,28 +233,28 @@ public static class ZeusSpecialMapVfx
         if (_activeTier > 0)
         {
             _tierTimer += dt;
-            _bossAlpha = Math.Min(1f, _bossAlpha + dt * 1.8f);
-            float p = Math.Min(1f, _tierTimer / 0.7f);
+            _bossAlpha = System.Math.Min(1f, _bossAlpha + dt * 1.8f);
+            float p = System.Math.Min(1f, _tierTimer / 0.7f);
             float baseOpen = 1f - (1f - p) * (1f - p) * (1f - p);
             float bt = (_tierTimer > 0.7f) ? ((_tierTimer - 0.7f) % 5.5f) : 0f;
             float blink = (bt > 4.6f && bt < 4.92f)
-                ? (1f - 0.88f * (float)Math.Sin(((bt - 4.6f) / 0.32f) * Math.PI))
+                ? (1f - 0.88f * (float)System.Math.Sin(((bt - 4.6f) / 0.32f) * System.Math.PI))
                 : 1f;
             _openMain = baseOpen * blink;
 
             if (_activeTier >= 3)
             {
-                float t2 = Math.Max(0f, _tierTimer - 0.35f);
-                float p2 = Math.Min(1f, t2 / 0.6f);
+                float t2 = System.Math.Max(0f, _tierTimer - 0.35f);
+                float p2 = System.Math.Min(1f, t2 / 0.6f);
                 _openSide = 1f - (1f - p2) * (1f - p2) * (1f - p2);
             }
             else _openSide = 0f;
         }
         else
         {
-            _bossAlpha = Math.Max(0f, _bossAlpha - dt * 1.5f);
-            _openMain = Math.Max(0f, _openMain - dt * 2.2f);
-            _openSide = Math.Max(0f, _openSide - dt * 2.2f);
+            _bossAlpha = System.Math.Max(0f, _bossAlpha - dt * 1.5f);
+            _openMain = System.Math.Max(0f, _openMain - dt * 2.2f);
+            _openSide = System.Math.Max(0f, _openSide - dt * 2.2f);
         }
     }
 
@@ -340,7 +340,7 @@ public static class ZeusSpecialMapVfx
             GUI.DrawTexture(new Rect(0, 0, sw, sh), _solidBlack);
         }
 
-        float scaleBase = Math.Min(sw / 960f, sh / 540f);
+        float scaleBase = System.Math.Min(sw / 960f, sh / 540f);
         float dt = 0.016f;
 
         if (_activeTier == 1)
@@ -369,15 +369,15 @@ public static class ZeusSpecialMapVfx
         // Compute smooth eye-tracking offset toward player (px, py)
         float dx = px - cx;
         float dy = py - cy;
-        float dist = (float)Math.Sqrt(dx * dx + dy * dy);
+        float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
         if (dist < 1f) dist = 1f;
-        float strength = Math.Min(1f, dist / (rx * 1.4f));
+        float strength = System.Math.Min(1f, dist / (rx * 1.4f));
         float maxOX = rx * (mode == 1 ? 0.32f : 0.22f);
         float maxOY = ry * 0.32f;
         float targetLx = (dx / dist) * maxOX * strength;
         float targetLy = (dy / dist) * maxOY * strength;
 
-        float lerp = Math.Min(1f, dt * 7.5f);
+        float lerp = System.Math.Min(1f, dt * 7.5f);
         _lookX[slot] += (targetLx - _lookX[slot]) * lerp;
         _lookY[slot] += (targetLy - _lookY[slot]) * lerp;
         float lx = _lookX[slot];
@@ -390,7 +390,7 @@ public static class ZeusSpecialMapVfx
         {
             float sw2 = rx * 3.0f;
             float sh2 = ry * 3.3f;
-            GUI.color = new Color(1f, 1f, 1f, alpha * Math.Min(1f, openAmt * 1.2f) * 0.65f);
+            GUI.color = new Color(1f, 1f, 1f, alpha * System.Math.Min(1f, openAmt * 1.2f) * 0.65f);
             GUIUtility.RotateAroundPivot(tiltDeg + t * 14f, new Vector2(cx, cy));
             GUI.DrawTexture(new Rect(cx - sw2 * 0.5f, cy - sh2 * 0.5f, sw2, sh2), _eyeSmoke);
             GUI.matrix = oldMat;
@@ -407,7 +407,7 @@ public static class ZeusSpecialMapVfx
         GUI.matrix = oldMat;
 
         // 3. Black-hole golden-vein pupil(s) (100% tracking lock on player!)
-        float pulse = 1f + 0.05f * (float)Math.Sin(t * 3.8f);
+        float pulse = 1f + 0.05f * (float)System.Math.Sin(t * 3.8f);
         GUI.color = new Color(1f, 1f, 1f, alpha);
         if (mode == 1)
         {
@@ -422,12 +422,12 @@ public static class ZeusSpecialMapVfx
         else
         {
             float orb = t * 0.45f;
-            float p1x = cx - rx * 0.19f + lx + (float)Math.Cos(orb) * 3f;
-            float p1y = cy + ly + (float)Math.Sin(orb) * 2.5f;
-            float p2x = cx + rx * 0.24f + lx - (float)Math.Cos(orb) * 3f;
-            float p2y = cy + ly - (float)Math.Sin(orb) * 2.5f;
+            float p1x = cx - rx * 0.19f + lx + (float)System.Math.Cos(orb) * 3f;
+            float p1y = cy + ly + (float)System.Math.Sin(orb) * 2.5f;
+            float p2x = cx + rx * 0.24f + lx - (float)System.Math.Cos(orb) * 3f;
+            float p2y = cy + ly - (float)System.Math.Sin(orb) * 2.5f;
             float ps1 = ry * 1.52f * pulse;
-            float ps2 = ry * 1.05f * (1f + 0.05f * (float)Math.Cos(t * 4.2f));
+            float ps2 = ry * 1.05f * (1f + 0.05f * (float)System.Math.Cos(t * 4.2f));
 
             GUIUtility.RotateAroundPivot(tiltDeg + t * 14f, new Vector2(p1x, p1y));
             GUI.DrawTexture(new Rect(p1x - ps1 * 0.5f, p1y - ps1 * 0.5f * openAmt, ps1, ps1 * openAmt), _eyePupil);
