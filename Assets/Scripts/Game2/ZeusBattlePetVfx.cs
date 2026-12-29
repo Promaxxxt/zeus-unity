@@ -90,7 +90,7 @@ public static class ZeusBattlePetVfx
         if (needReload)
         {
             if (wp.spine != null) wp.spine.Dispose();
-            wp.spine = new ZeusSpinePetInstance(petKey, tier, 256);
+            wp.spine = new ZeusSpinePetInstance(petKey, tier, 384);
         }
     }
 
@@ -263,7 +263,7 @@ public static class ZeusBattlePetVfx
 
             float sx = (wp.wx - GameScr.cmx) * zoom;
             float sy = (wp.wy - hopY - GameScr.cmy) * zoom;
-            float size = 90f * zoom;
+            float size = 136f * zoom;
             if (sx + size < -40f || sx - size > sw + 40f || sy < -40f || sy - size > sh + 40f) continue;
 
             Color prev = GUI.color;
@@ -278,7 +278,7 @@ public static class ZeusBattlePetVfx
             {
                 wp.spine.StepAndRender(dt, wp.facingLeft);
                 GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.88f, size, size), wp.spine.Texture);
+                GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.79f, size, size), wp.spine.Texture);
             }
             else if (_whiteTex != null)
             {

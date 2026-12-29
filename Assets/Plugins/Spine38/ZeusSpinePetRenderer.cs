@@ -51,7 +51,8 @@ public class ZeusSpinePetInstance
     private CommandBuffer _cmd;
     private float[] _worldVerts = new float[4096];
     private float _fitScale = 0.0044f;
-    private float _offsetY = -0.68f;
+    private float _offsetX = 0f;
+    private float _offsetY = -0.58f;
     private string _currentAnim = "";
     private bool _ready = false;
     private int _lastRenderFrame = -1;
@@ -246,8 +247,9 @@ public class ZeusSpinePetInstance
         float maxDim = (float)System.Math.Max(w, h);
         if (maxDim > 20f && maxDim < 8000f)
         {
-            _fitScale = 1.42f / maxDim;
-            _offsetY = -0.70f - minY * _fitScale;
+            _fitScale = 0.96f / maxDim;
+            _offsetX = -(minX + maxX) * 0.5f * _fitScale;
+            _offsetY = -0.58f - minY * _fitScale;
         }
         else
         {
@@ -373,7 +375,7 @@ public class ZeusSpinePetInstance
             for (int v = 0; v < vertCount; v++)
             {
                 int vi = v * 2;
-                float vx = _worldVerts[vi] * _fitScale;
+                float vx = (flipX ? -_offsetX : _offsetX) + _worldVerts[vi] * _fitScale;
                 float vy = _offsetY + _worldVerts[vi + 1] * _fitScale;
                 float u = uvs[vi];
                 float vv = 1f - uvs[vi + 1];
@@ -388,7 +390,7 @@ public class ZeusSpinePetInstance
         }
 
         // GPU-safe orthographic projection for RenderTexture (handles Vulkan/Metal/DX/GLES Y-flip automatically!)
-        Matrix4x4 proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1f, 1f, -1f, 1f, -10f, 10f), true);
+        Matrix4x4 proj = GL.GetGPUProjectionMatrix(Matrix4x4.Ortho(-1f, 1f, -1f, 1f, -10f, 10f), false);
 
         _cmd.Clear();
         _cmd.SetRenderTarget(_rt);
