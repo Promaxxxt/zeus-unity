@@ -194,12 +194,12 @@ public class ZeusBattlePetScr : mScreen
         {
             int bx = px + 34;
             int by = py + 76;
-            int bw = pw - 68;
+            int emptyW = pw - 68;
             int bh = 138;
             g.setColor(0x111726);
-            g.fillRect(bx, by, bw, bh);
+            g.fillRect(bx, by, emptyW, bh);
             g.setColor(0xD4AF37);
-            g.drawRect(bx, by, bw, bh);
+            g.drawRect(bx, by, emptyW, bh);
             mFont.tahoma_7b_yellow.drawString(g, "CHƯA ĐEO PET CHIẾN ĐẤU", px + pw / 2, by + 22, mFont.CENTER);
             mFont.tahoma_7_white.drawString(g, "Hãy trang bị 1 trong 9 Pet Chiến Đấu đặc biệt vào ô Pet", px + pw / 2, by + 48, mFont.CENTER);
             mFont.tahoma_7_white.drawString(g, "(Ngộ Không, Lữ Bố, Quan Vũ, Gia Cát, Cleopatra...)", px + pw / 2, by + 64, mFont.CENTER);
