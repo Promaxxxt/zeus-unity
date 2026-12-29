@@ -125,6 +125,7 @@ namespace Game2
                 MyVector myVector = new MyVector();
                 int num = 0;
                 GameCanvas.timeLoading = 15;
+                if (msg.command == 122) { ZeusBattlePetScr.onMessage(msg); return; }
                 Controller2.readMessage(msg);
                 switch (msg.command)
                 {
