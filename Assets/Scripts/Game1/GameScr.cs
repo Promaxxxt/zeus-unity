@@ -5540,7 +5540,7 @@ namespace Game1
             }
             GameCanvas.debug("PA2", 1);
             GameCanvas.paintBGGameScr(g);
-        ZeusSpecialMapVfx.PaintSkyAndLed(g);
+        ZeusSpecialMapVfx.PaintSkyBossEyes(g);
             if ((isRongThanXuatHien || isFireWorks) && TileMap.bgID != 3)
             {
                 paintBlackSky(g);
@@ -5563,6 +5563,7 @@ namespace Game1
             BackgroudEffect.paintBehindTileAll(g);
             EffecMn.paintLayer1(g);
             TileMap.paintTilemap(g);
+            ZeusSpecialMapVfx.PaintWorldLedPoles(g);
             ZeusParallaxBg.PaintForegroundOverlay(g);
             TileMap.paintOutTilemap(g);
             for (int i = 0; i < vCharInMap.size(); i++)

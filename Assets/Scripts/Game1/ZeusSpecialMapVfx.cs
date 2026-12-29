@@ -1,12 +1,13 @@
 using System;
-using System.Reflection;
 using UnityEngine;
 
 namespace Game1
 {
 
-// NroNats Special Map VFX: 16-Frame LED Firework Poles + 3D Dark-Fantasy Eye-Tracking Boss Eyes (100/200/300 mu)
-// Pure Texture2D sprite animation (zero raw vector VFX), safe for Game1/Game2/Game3, APK, PC, iOS, WebGL.
+// NroNats Special Map VFX v2:
+// 1) 16-Frame Animated LED Firework Poles on dark-background maps (world layer, after TileMap.paintTilemap)
+// 2) 3D Dark-Fantasy Eye-Tracking Boss Eyes for Bosses with BigDouble HP >= 10^100 / 10^200 / 10^300 (sky layer)
+// Zero reflection, direct BigDouble.e check, GameCanvas.w/h * zoomLevel coordinate space (Game1/Game2/Game3 safe).
 public static class ZeusSpecialMapVfx
 {
     private static bool _loaded;
@@ -16,10 +17,15 @@ public static class ZeusSpecialMapVfx
     private static Texture2D _eyeIris;
     private static Texture2D _eyePupil;
     private static Texture2D _eyeSmoke;
-    private static Texture2D _solidBlack;
+    private static Texture2D _solidWhite;
 
-    // Editable list of festive map IDs with 16-frame LED Firework Poles
-    private static readonly int[] LedMapIds = new int[] { 24, 25, 26, 84, 92, 93, 94, 96, 97, 98, 99, 100, 102, 103, 129, 145, 154, 155 };
+    // Dark-background maps for 16-frame LED Firework Poles
+    private static readonly int[] LedMapIds = new int[]
+    {
+        24, 25, 26, 84,
+        92, 93, 94, 96, 97, 98, 99, 100, 102, 103,
+        129, 145, 154, 155
+    };
 
     private static int _activeTier = 0; // 0=off, 1=100mu, 2=200mu, 3=300mu
     private static int _manualTier = 0;
@@ -30,14 +36,16 @@ public static class ZeusSpecialMapVfx
     private static float _openSide = 0f;
     private static float _lastTime = -1f;
     private static float _scanAccum = 0f;
+    private static int _lastSteppedFrame = -1;
+
+    // Cached LED pole ground positions per mapID
+    private static int _cachedLedMapId = -999;
+    private static float[] _poleWorldX = null;
+    private static float[] _poleGroundY = null;
 
     // Independent smooth eye-tracking offsets for 3 eyes (0=center, 1=left, 2=right)
     private static readonly float[] _lookX = new float[3];
     private static readonly float[] _lookY = new float[3];
-
-    // Cached reflection for BigDouble / huge HP exponent detection on Char
-    private static bool _reflInit = false;
-    private static FieldInfo[] _charHpFields = null;
 
     public static void TriggerBossEye(int tier, float durationSec = 12f)
     {
@@ -47,116 +55,30 @@ public static class ZeusSpecialMapVfx
         _manualUntil = Time.realtimeSinceStartup + durationSec;
     }
 
+    private static Texture2D LoadTex(string path)
+    {
+        Texture2D tex = Resources.Load<Texture2D>(path);
+        if (tex != null)
+        {
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+        }
+        return tex;
+    }
+
     private static void EnsureLoaded()
     {
         if (_loaded) return;
         _loaded = true;
-        _ledSheet1 = Resources.Load<Texture2D>("ZeusSpecialMapEff/led_phao_hoa_1_16f");
-        _ledSheet2 = Resources.Load<Texture2D>("ZeusSpecialMapEff/led_phao_hoa_2_16f");
-        _eyeRift   = Resources.Load<Texture2D>("ZeusSpecialMapEff/dark_eye_rift");
-        _eyeIris   = Resources.Load<Texture2D>("ZeusSpecialMapEff/dark_iris_abyss");
-        _eyePupil  = Resources.Load<Texture2D>("ZeusSpecialMapEff/dark_pupil_eclipse");
-        _eyeSmoke  = Resources.Load<Texture2D>("ZeusSpecialMapEff/dark_aura_smoke");
-        _solidBlack = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        _solidBlack.SetPixel(0, 0, Color.white);
-        _solidBlack.Apply();
-    }
-
-    private static void InitReflection()
-    {
-        if (_reflInit) return;
-        _reflInit = true;
-        try
-        {
-            Type ct = typeof(Char);
-            FieldInfo[] all = ct.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            System.Collections.Generic.List<FieldInfo> matched = new System.Collections.Generic.List<FieldInfo>();
-            for (int i = 0; i < all.Length; i++)
-            {
-                string n = all[i].Name.ToLowerInvariant();
-                if (n.Contains("hp") && (n.Contains("big") || n.Contains("exp") || n.Contains("str") || n.Contains("full")))
-                {
-                    matched.Add(all[i]);
-                }
-            }
-            _charHpFields = matched.ToArray();
-        }
-        catch { _charHpFields = new FieldInfo[0]; }
-    }
-
-    private static int ExtractExponent(object val)
-    {
-        if (val == null) return 0;
-        if (val is int iv) return iv;
-        if (val is long lv)
-        {
-            if (lv <= 0) return 0;
-            return (int)System.Math.Floor(System.Math.Log10((double)lv));
-        }
-        if (val is double dv)
-        {
-            if (double.IsNaN(dv) || double.IsInfinity(dv) || dv <= 0) return 0;
-            return (int)System.Math.Floor(System.Math.Log10(dv));
-        }
-        if (val is string sv)
-        {
-            return ParseExpFromString(sv);
-        }
-        // Check BigDouble-like struct/class with exp / exponent / e field
-        try
-        {
-            Type t = val.GetType();
-            FieldInfo fExp = t.GetField("exp") ?? t.GetField("exponent") ?? t.GetField("e") ?? t.GetField("Exp");
-            if (fExp != null)
-            {
-                object ev = fExp.GetValue(val);
-                if (ev is int ei) return ei;
-                if (ev is long el) return (int)el;
-                if (ev is double ed) return (int)ed;
-            }
-            string s = val.ToString();
-            if (!string.IsNullOrEmpty(s)) return ParseExpFromString(s);
-        }
-        catch { }
-        return 0;
-    }
-
-    private static int ParseExpFromString(string s)
-    {
-        if (string.IsNullOrEmpty(s)) return 0;
-        // Match scientific e+NNN or 10^NNN
-        int idx = s.IndexOf("e+", StringComparison.OrdinalIgnoreCase);
-        if (idx >= 0)
-        {
-            int parsed = ReadLeadingInt(s, idx + 2);
-            if (parsed > 0) return parsed;
-        }
-        idx = s.IndexOf("10^", StringComparison.OrdinalIgnoreCase);
-        if (idx >= 0)
-        {
-            int parsed = ReadLeadingInt(s, idx + 3);
-            if (parsed > 0) return parsed;
-        }
-        idx = s.IndexOf("e", StringComparison.OrdinalIgnoreCase);
-        if (idx > 0 && idx + 1 < s.Length && char.IsDigit(s[idx + 1]))
-        {
-            int parsed = ReadLeadingInt(s, idx + 1);
-            if (parsed >= 30) return parsed;
-        }
-        return 0;
-    }
-
-    private static int ReadLeadingInt(string s, int start)
-    {
-        int val = 0;
-        bool any = false;
-        for (int i = start; i < s.Length; i++)
-        {
-            char c = s[i];
-            if (c >= '0' && c <= '9') { val = val * 10 + (c - '0'); any = true; }
-            else break;
-        }
-        return any ? val : 0;
+        _ledSheet1 = LoadTex("ZeusSpecialMapEff/led_phao_hoa_1_16f");
+        _ledSheet2 = LoadTex("ZeusSpecialMapEff/led_phao_hoa_2_16f");
+        _eyeRift   = LoadTex("ZeusSpecialMapEff/dark_eye_rift");
+        _eyeIris   = LoadTex("ZeusSpecialMapEff/dark_iris_abyss");
+        _eyePupil  = LoadTex("ZeusSpecialMapEff/dark_pupil_eclipse");
+        _eyeSmoke  = LoadTex("ZeusSpecialMapEff/dark_aura_smoke");
+        _solidWhite = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        _solidWhite.SetPixel(0, 0, Color.white);
+        _solidWhite.Apply();
     }
 
     private static int DetectBossTierInMap()
@@ -165,8 +87,7 @@ public static class ZeusSpecialMapVfx
         if (_manualTier > 0 && now < _manualUntil) return _manualTier;
         _manualTier = 0;
 
-        InitReflection();
-        int maxExp = 0;
+        long maxExp = 0L;
         try
         {
             MyVector v = GameScr.vCharInMap;
@@ -176,32 +97,24 @@ public static class ZeusSpecialMapVfx
             {
                 Char c = v.elementAt(i) as Char;
                 if (c == null || c.me) continue;
-                // Only bosses (negative charID or cTypePk == 5) and alive
-                bool isBoss = (c.charID < 0 || c.cTypePk == 5);
-                if (!isBoss || c.cHP <= 0) continue;
 
-                // Check custom BigDouble / string HP fields first
-                if (_charHpFields != null)
-                {
-                    for (int k = 0; k < _charHpFields.Length; k++)
-                    {
-                        int e = ExtractExponent(_charHpFields[k].GetValue(c));
-                        if (e > maxExp) maxExp = e;
-                    }
-                }
-                // Fallback: check cName for "(100m)" or "10^100" tags if any
-                if (maxExp < 100 && !string.IsNullOrEmpty(c.cName))
-                {
-                    int ne = ParseExpFromString(c.cName);
-                    if (ne > maxExp) maxExp = ne;
-                }
+                // Living boss check (negative charID or cTypePk == 5)
+                bool isBoss = (c.charID < 0 || c.cTypePk == 5);
+                if (!isBoss) continue;
+                if (c.cHP.m <= 0.0) continue;
+
+                // Direct BigDouble exponent read (zero reflection, IL2CPP-safe)
+                long eFull = (c.cHPFull.m > 0.0) ? c.cHPFull.e : 0L;
+                long eCur  = (c.cHP.m > 0.0) ? c.cHP.e : 0L;
+                long eBest = (eFull > eCur) ? eFull : eCur;
+                if (eBest > maxExp) maxExp = eBest;
             }
         }
         catch { }
 
-        if (maxExp >= 300) return 3;
-        if (maxExp >= 200) return 2;
-        if (maxExp >= 100) return 1;
+        if (maxExp >= 300L) return 3;
+        if (maxExp >= 200L) return 2;
+        if (maxExp >= 100L) return 1;
         return 0;
     }
 
@@ -212,14 +125,18 @@ public static class ZeusSpecialMapVfx
         return false;
     }
 
-    private static void StepAnimation()
+    private static void StepAnimationOncePerFrame()
     {
+        int fc = Time.frameCount;
+        if (_lastSteppedFrame == fc) return;
+        _lastSteppedFrame = fc;
+
         float now = Time.realtimeSinceStartup;
-        float dt = (_lastTime < 0f) ? 0.016f : System.Math.Min(0.05f, System.Math.Max(0.001f, now - _lastTime));
+        float dt = (_lastTime < 0f) ? 0.016f : (float)System.Math.Min(0.05, System.Math.Max(0.001, (double)(now - _lastTime)));
         _lastTime = now;
 
         _scanAccum += dt;
-        if (_scanAccum >= 0.35f)
+        if (_scanAccum >= 0.30f)
         {
             _scanAccum = 0f;
             int detected = DetectBossTierInMap();
@@ -233,8 +150,8 @@ public static class ZeusSpecialMapVfx
         if (_activeTier > 0)
         {
             _tierTimer += dt;
-            _bossAlpha = System.Math.Min(1f, _bossAlpha + dt * 1.8f);
-            float p = System.Math.Min(1f, _tierTimer / 0.7f);
+            _bossAlpha = (float)System.Math.Min(1.0, _bossAlpha + dt * 1.8);
+            float p = (float)System.Math.Min(1.0, _tierTimer / 0.7);
             float baseOpen = 1f - (1f - p) * (1f - p) * (1f - p);
             float bt = (_tierTimer > 0.7f) ? ((_tierTimer - 0.7f) % 5.5f) : 0f;
             float blink = (bt > 4.6f && bt < 4.92f)
@@ -244,71 +161,128 @@ public static class ZeusSpecialMapVfx
 
             if (_activeTier >= 3)
             {
-                float t2 = System.Math.Max(0f, _tierTimer - 0.35f);
-                float p2 = System.Math.Min(1f, t2 / 0.6f);
+                float t2 = (float)System.Math.Max(0.0, _tierTimer - 0.35);
+                float p2 = (float)System.Math.Min(1.0, t2 / 0.6);
                 _openSide = 1f - (1f - p2) * (1f - p2) * (1f - p2);
             }
             else _openSide = 0f;
         }
         else
         {
-            _bossAlpha = System.Math.Max(0f, _bossAlpha - dt * 1.5f);
-            _openMain = System.Math.Max(0f, _openMain - dt * 2.2f);
-            _openSide = System.Math.Max(0f, _openSide - dt * 2.2f);
+            _bossAlpha = (float)System.Math.Max(0.0, _bossAlpha - dt * 1.5);
+            _openMain  = (float)System.Math.Max(0.0, _openMain - dt * 2.2);
+            _openSide  = (float)System.Math.Max(0.0, _openSide - dt * 2.2);
         }
     }
 
-    // Call in GameScr.paint() right AFTER painting sky/parallax background and BEFORE foreground characters
+    private static float FindGroundY(int wx, int fallbackY)
+    {
+        try
+        {
+            int pxh = TileMap.pxh;
+            if (pxh < 120) return fallbackY;
+            // Scan downward from upper-middle to find the first solid top floor tile (T_TOP = 2)
+            for (int y = 48; y < pxh - 12; y += 12)
+            {
+                if (TileMap.tileTypeAtPixel(wx, y, 2))
+                {
+                    return (float)((y / 24) * 24);
+                }
+            }
+        }
+        catch { }
+        return (float)fallbackY;
+    }
+
+    private static void BuildLedPositionsForCurrentMap()
+    {
+        int mapId = TileMap.mapID;
+        if (_cachedLedMapId == mapId && _poleWorldX != null) return;
+        _cachedLedMapId = mapId;
+
+        int mapW = TileMap.pxw;
+        int mapH = TileMap.pxh;
+        if (mapW < 360) mapW = 960;
+        if (mapH < 180) mapH = 360;
+        int fallbackY = mapH - 24;
+
+        // Place 1 pole every ~320px (minimum 3, maximum 6) so dark maps always show poles in view
+        int count = mapW / 320;
+        if (count < 3) count = 3;
+        if (count > 6) count = 6;
+
+        _poleWorldX = new float[count];
+        _poleGroundY = new float[count];
+        float margin = 120f;
+        float span = (float)System.Math.Max(120.0, mapW - margin * 2f);
+        for (int i = 0; i < count; i++)
+        {
+            float frac = (count == 1) ? 0.5f : ((float)i / (float)(count - 1));
+            int wx = (int)(margin + span * frac);
+            _poleWorldX[i] = wx;
+            _poleGroundY[i] = FindGroundY(wx, fallbackY);
+        }
+    }
+
+    // Backwards-compatible wrapper if older hook exists
     public static void PaintSkyAndLed(mGraphics g)
+    {
+        PaintSkyBossEyes(g);
+    }
+
+    // HOOK 1: Call in GameScr.paint(mGraphics g) right AFTER GameCanvas.paintBGGameScr(g);
+    public static void PaintSkyBossEyes(mGraphics g)
     {
         if (Event.current == null || Event.current.type != EventType.Repaint) return;
         EnsureLoaded();
-        StepAnimation();
+        StepAnimationOncePerFrame();
+
+        if (_bossAlpha <= 0.01f || _eyeIris == null || _eyePupil == null || _eyeRift == null) return;
 
         int zoom = mGraphics.zoomLevel;
         if (zoom < 1) zoom = 1;
-        float sw = Screen.width;
-        float sh = Screen.height;
+        float sw = GameCanvas.w * zoom;
+        float sh = GameCanvas.h * zoom;
         float t = Time.realtimeSinceStartup;
 
-        // 1. Paint 16-Frame LED Firework Poles on festive maps (world space)
-        if (IsLedMap(TileMap.mapID) && _ledSheet1 != null && _ledSheet2 != null)
-        {
-            PaintLedPoles(t, zoom, sw, sh);
-        }
-
-        // 2. Paint 3D Dark-Fantasy Eye-Tracking Boss Eyes (100/200/300 mu)
-        if (_bossAlpha > 0.01f && _eyeIris != null && _eyePupil != null && _eyeRift != null)
-        {
-            PaintBossEyes(t, zoom, sw, sh);
-        }
+        PaintBossEyesInternal(t, zoom, sw, sh);
     }
 
-    private static void PaintLedPoles(float t, int zoom, float sw, float sh)
+    // HOOK 2: Call in GameScr.paint(mGraphics g) right AFTER TileMap.paintTilemap(g); (before vCharInMap)
+    public static void PaintWorldLedPoles(mGraphics g)
     {
-        float dim = 1f - _bossAlpha * 0.55f;
-        int baseFrame = ((int)(t * 11f)) % 16;
-        int mapW = TileMap.pxw;
-        int groundY = TileMap.pxh - 48;
-        if (mapW < 300) mapW = 960;
-        if (groundY < 160) groundY = 260;
+        if (Event.current == null || Event.current.type != EventType.Repaint) return;
+        if (!IsLedMap(TileMap.mapID)) return;
+        EnsureLoaded();
+        StepAnimationOncePerFrame();
 
-        // Place 3 festive poles evenly spaced across the map
-        float[] worldX = new float[] { mapW * 0.22f, mapW * 0.50f, mapW * 0.78f };
-        int[] offsets = new int[] { 0, 5, 10 };
-        float poleW = 90f * zoom;
-        float poleH = 160f * zoom;
+        if (_ledSheet1 == null || _ledSheet2 == null) return;
+
+        int zoom = mGraphics.zoomLevel;
+        if (zoom < 1) zoom = 1;
+        float sw = GameCanvas.w * zoom;
+        float sh = GameCanvas.h * zoom;
+        float t = Time.realtimeSinceStartup;
+
+        BuildLedPositionsForCurrentMap();
+        if (_poleWorldX == null) return;
+
+        float dim = 1f - _bossAlpha * 0.45f;
+        int baseFrame = ((int)(t * 11f)) % 16;
+        float poleW = 104f * zoom;
+        float poleH = 186f * zoom;
 
         Color prev = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, dim);
-        for (int i = 0; i < worldX.Length; i++)
+        for (int i = 0; i < _poleWorldX.Length; i++)
         {
-            Texture2D sheet = (i == 1) ? _ledSheet2 : _ledSheet1;
-            float sx = (worldX[i] - GameScr.cmx) * zoom;
-            float sy = (groundY - GameScr.cmy) * zoom;
+            Texture2D sheet = ((i % 2) == 1) ? _ledSheet2 : _ledSheet1;
+            float sx = (_poleWorldX[i] - GameScr.cmx) * zoom;
+            float sy = (_poleGroundY[i] - GameScr.cmy) * zoom;
             if (sx + poleW < -40f || sx - poleW > sw + 40f) continue;
+            if (sy < -40f || sy - poleH > sh + 40f) continue;
 
-            int f = (baseFrame + offsets[i]) % 16;
+            int f = (baseFrame + i * 5) % 16;
             Rect dst = new Rect(sx - poleW * 0.5f, sy - poleH, poleW, poleH);
             Rect uv = new Rect(f / 16f, 0f, 1f / 16f, 1f);
             GUI.DrawTextureWithTexCoords(dst, sheet, uv, true);
@@ -316,9 +290,9 @@ public static class ZeusSpecialMapVfx
         GUI.color = prev;
     }
 
-    private static void PaintBossEyes(float t, int zoom, float sw, float sh)
+    private static void PaintBossEyesInternal(float t, int zoom, float sw, float sh)
     {
-        // Get player screen position for real-time eye-tracking
+        // Player screen position in GameCanvas * zoom space for real-time eye-tracking
         float px = sw * 0.5f;
         float py = sh * 0.72f;
         try
@@ -332,30 +306,30 @@ public static class ZeusSpecialMapVfx
         }
         catch { }
 
-        // Subtle crimson abyssal tint over sky
+        // Subtle crimson abyssal veil over sky
         Color prev = GUI.color;
-        if (_solidBlack != null)
+        if (_solidWhite != null)
         {
-            GUI.color = new Color(0.28f, 0.02f, 0.08f, 0.42f * _bossAlpha);
-            GUI.DrawTexture(new Rect(0, 0, sw, sh), _solidBlack);
+            GUI.color = new Color(0.28f, 0.02f, 0.08f, 0.38f * _bossAlpha);
+            GUI.DrawTexture(new Rect(0f, 0f, sw, sh), _solidWhite);
         }
 
-        float scaleBase = System.Math.Min(sw / 960f, sh / 540f);
+        float scaleBase = (float)System.Math.Min(sw / 960.0, sh / 540.0);
         float dt = 0.016f;
 
         if (_activeTier == 1)
         {
-            DrawSingleDarkEye(sw * 0.5f, sh * 0.34f, 180f * scaleBase, 90f * scaleBase, _openMain, t, 1, 0f, _bossAlpha, 0, px, py, dt);
+            DrawSingleDarkEye(sw * 0.50f, sh * 0.30f, 185f * scaleBase, 92f * scaleBase, _openMain, t, 1, 0f, _bossAlpha, 0, px, py, dt);
         }
         else if (_activeTier == 2)
         {
-            DrawSingleDarkEye(sw * 0.5f, sh * 0.34f, 220f * scaleBase, 105f * scaleBase, _openMain, t, 2, 0f, _bossAlpha, 0, px, py, dt);
+            DrawSingleDarkEye(sw * 0.50f, sh * 0.30f, 225f * scaleBase, 108f * scaleBase, _openMain, t, 2, 0f, _bossAlpha, 0, px, py, dt);
         }
         else if (_activeTier >= 3)
         {
-            DrawSingleDarkEye(sw * 0.20f, sh * 0.41f, 120f * scaleBase, 60f * scaleBase, _openSide, t + 1.3f, 2, -8f, _bossAlpha * 0.92f, 1, px, py, dt);
-            DrawSingleDarkEye(sw * 0.80f, sh * 0.41f, 120f * scaleBase, 60f * scaleBase, _openSide, t + 2.7f, 2,  8f, _bossAlpha * 0.92f, 2, px, py, dt);
-            DrawSingleDarkEye(sw * 0.50f, sh * 0.29f, 180f * scaleBase, 86f * scaleBase, _openMain, t,        2,  0f, _bossAlpha,         0, px, py, dt);
+            DrawSingleDarkEye(sw * 0.21f, sh * 0.37f, 125f * scaleBase, 62f * scaleBase, _openSide, t + 1.3f, 2, -8f, _bossAlpha * 0.92f, 1, px, py, dt);
+            DrawSingleDarkEye(sw * 0.79f, sh * 0.37f, 125f * scaleBase, 62f * scaleBase, _openSide, t + 2.7f, 2,  8f, _bossAlpha * 0.92f, 2, px, py, dt);
+            DrawSingleDarkEye(sw * 0.50f, sh * 0.26f, 185f * scaleBase, 88f * scaleBase, _openMain, t,        2,  0f, _bossAlpha,         0, px, py, dt);
         }
         GUI.color = prev;
     }
@@ -366,18 +340,18 @@ public static class ZeusSpecialMapVfx
     {
         if (openAmt <= 0.02f || alpha <= 0.01f) return;
 
-        // Compute smooth eye-tracking offset toward player (px, py)
+        // Smooth eye-tracking toward player (px, py)
         float dx = px - cx;
         float dy = py - cy;
         float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
         if (dist < 1f) dist = 1f;
-        float strength = System.Math.Min(1f, dist / (rx * 1.4f));
+        float strength = (float)System.Math.Min(1.0, dist / (rx * 1.4));
         float maxOX = rx * (mode == 1 ? 0.32f : 0.22f);
         float maxOY = ry * 0.32f;
         float targetLx = (dx / dist) * maxOX * strength;
         float targetLy = (dy / dist) * maxOY * strength;
 
-        float lerp = System.Math.Min(1f, dt * 7.5f);
+        float lerp = (float)System.Math.Min(1.0, dt * 7.5);
         _lookX[slot] += (targetLx - _lookX[slot]) * lerp;
         _lookY[slot] += (targetLy - _lookY[slot]) * lerp;
         float lx = _lookX[slot];
@@ -390,13 +364,13 @@ public static class ZeusSpecialMapVfx
         {
             float sw2 = rx * 3.0f;
             float sh2 = ry * 3.3f;
-            GUI.color = new Color(1f, 1f, 1f, alpha * System.Math.Min(1f, openAmt * 1.2f) * 0.65f);
+            GUI.color = new Color(1f, 1f, 1f, alpha * (float)System.Math.Min(1.0, openAmt * 1.2) * 0.65f);
             GUIUtility.RotateAroundPivot(tiltDeg + t * 14f, new Vector2(cx, cy));
             GUI.DrawTexture(new Rect(cx - sw2 * 0.5f, cy - sh2 * 0.5f, sw2, sh2), _eyeSmoke);
             GUI.matrix = oldMat;
         }
 
-        // 2. Spinning fibrous violet nebula iris (scaled vertically by openAmt + 55% tracking parallax)
+        // 2. Spinning fibrous violet nebula iris (55% parallax tracking)
         float irisW = rx * 1.95f;
         float irisH = ry * 2.05f * openAmt;
         float ix = cx + lx * 0.55f;
@@ -406,8 +380,8 @@ public static class ZeusSpecialMapVfx
         GUI.DrawTexture(new Rect(ix - irisW * 0.5f, iy - irisH * 0.5f, irisW, irisH), _eyeIris);
         GUI.matrix = oldMat;
 
-        // 3. Black-hole golden-vein pupil(s) (100% tracking lock on player!)
-        float pulse = 1f + 0.05f * (float)System.Math.Sin(t * 3.8f);
+        // 3. Black-hole golden-vein pupil(s) (100% tracking lock on player)
+        float pulse = 1f + 0.05f * (float)System.Math.Sin(t * 3.8);
         GUI.color = new Color(1f, 1f, 1f, alpha);
         if (mode == 1)
         {
@@ -427,7 +401,7 @@ public static class ZeusSpecialMapVfx
             float p2x = cx + rx * 0.24f + lx - (float)System.Math.Cos(orb) * 3f;
             float p2y = cy + ly - (float)System.Math.Sin(orb) * 2.5f;
             float ps1 = ry * 1.52f * pulse;
-            float ps2 = ry * 1.05f * (1f + 0.05f * (float)System.Math.Cos(t * 4.2f));
+            float ps2 = ry * 1.05f * (1f + 0.05f * (float)System.Math.Cos(t * 4.2));
 
             GUIUtility.RotateAroundPivot(tiltDeg + t * 14f, new Vector2(p1x, p1y));
             GUI.DrawTexture(new Rect(p1x - ps1 * 0.5f, p1y - ps1 * 0.5f * openAmt, ps1, ps1 * openAmt), _eyePupil);
