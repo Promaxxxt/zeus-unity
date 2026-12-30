@@ -197,8 +197,8 @@ public class ZeusPetArenaScr : mScreen
     {
         try
         {
-            Message m = new Message(122);
-            m.writer().writeByte(10);
+            Message m = new Message((sbyte)122);
+            m.writer().writeByte((sbyte)10);
             Session_ME.gI().sendMessage(m);
             m.cleanup();
         }
@@ -211,10 +211,10 @@ public class ZeusPetArenaScr : mScreen
         _matchReported = true;
         try
         {
-            Message m = new Message(122);
-            m.writer().writeByte(11);
-            m.writer().writeBoolean(won);
-            m.writer().writeBoolean(isAi);
+            Message m = new Message((sbyte)122);
+            m.writer().writeByte((sbyte)11);
+            m.writer().writeByte((sbyte)(won ? 1 : 0));
+            m.writer().writeByte((sbyte)(isAi ? 1 : 0));
             Session_ME.gI().sendMessage(m);
             m.cleanup();
         }
@@ -497,7 +497,7 @@ public class ZeusPetArenaScr : mScreen
     {
         if (!ZeusBattlePetScr.hasActivePet || string.IsNullOrEmpty(ZeusBattlePetScr.petKey))
         {
-            GameScr.info1.addInfo("Hãy đeo Pet Chiến Đấu vào ô Pet trước khi vào Đấu Trường!", 0);
+            _logLine = "Hãy đeo Pet Chiến Đấu vào ô Pet trước khi vào Đấu Trường!";
             return;
         }
 
@@ -566,10 +566,8 @@ public class ZeusPetArenaScr : mScreen
         ApplyStartPassives(_me, _foe);
         ApplyStartPassives(_foe, _me);
 
-        _mySpine = new ZeusSpinePetInstance();
-        _mySpine.Load(_me.petKey, _me.tier);
-        _foeSpine = new ZeusSpinePetInstance();
-        _foeSpine.Load(_foe.petKey, _foe.tier);
+        _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 384);
+        _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 384);
 
         AddLog(_me.label + " đối đầu " + _foe.label + "!");
     }
@@ -664,7 +662,7 @@ public class ZeusPetArenaScr : mScreen
         {
             atkF.rage = 0;
             atkF.statUlts++;
-            if (atkSpine != null) atkSpine.PlaySkill();
+            if (atkSpine != null) atkSpine.PlayAnim("Tuyet_chieu", false);
             TriggerCutin(atkF);
             TriggerShake(5.5f, 0.32f);
             _ringWaveTimer = 0.42f;
@@ -674,7 +672,7 @@ public class ZeusPetArenaScr : mScreen
         }
         else
         {
-            if (atkSpine != null) atkSpine.PlayAttack();
+            if (atkSpine != null) atkSpine.PlayAnim("Danh_thuong", false);
             atkF.rage = System.Math.Min(100, atkF.rage + 50);
             SpawnParticles(defX, 7, 0xFFD32A, false);
         }
