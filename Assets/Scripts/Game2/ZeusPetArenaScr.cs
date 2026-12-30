@@ -1261,20 +1261,35 @@ public class ZeusPetArenaScr : mScreen
         g.setColor(0, 0.72f);
         g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
 
-        int pw = 428;
-        int ph = 268;
+        int pw = 460;
+        int ph = 248;
         int px = (GameCanvas.w - pw) / 2;
         int py = (GameCanvas.h - ph) / 2;
 
-        string sub = _inBattle
-            ? ("Lượt " + _turnNum + "/20  •  x" + _speedMult + "  •  " + (_autoUlt ? "TỰ ĐỘNG" : "THỦ CÔNG"))
-            : ("Pet của bạn: " + (ZeusBattlePetScr.hasActivePet ? (ZeusBattlePetScr.petName + " • LC " + FmtNum(ZeusBattlePetScr.petPower)) : "Chưa đeo Pet"));
-        ZeusUI.DrawDragonFrame(g, false, px, py, "ĐẤU TRƯỜNG PET 1v1", sub);
+        // Sleek Thin-Border Dark Glass Frame (maximizes Colosseum viewport!)
+        g.setColor(0x0C1220);
+        g.fillRect(px, py, pw, ph);
+        g.setColor(0xC9A24D);
+        g.drawRect(px, py, pw, ph);
+        g.setColor(0x141E33);
+        g.fillRect(px + 1, py + 1, pw - 2, 26);
+        g.setColor(0x2B3A59);
+        g.fillRect(px + 1, py + 27, pw - 2, 1);
 
-        int bx = px + 18;
-        int by = py + 48;
-        int bw = pw - 36;
-        int bh = 190;
+        string sub = _inBattle
+            ? ("ĐẤU TRƯỜNG PET 1v1  •  Lượt " + _turnNum + "/20  •  x" + _speedMult)
+            : ("ĐẤU TRƯỜNG PET 1v1  •  LC: " + FmtNum(ZeusBattlePetScr.petPower));
+        mFont.tahoma_7b_yellow.drawString(g, sub, px + 10, py + 8, mFont.LEFT);
+        g.setColor(0x3A1818);
+        g.fillRect(px + pw - 24, py + 4, 20, 19);
+        g.setColor(0xC94A4A);
+        g.drawRect(px + pw - 24, py + 4, 20, 19);
+        mFont.tahoma_7_white.drawString(g, "X", px + pw - 14, py + 8, mFont.CENTER);
+
+        int bx = px + 8;
+        int by = py + 32;
+        int bw = pw - 16;
+        int bh = ph - 40;
 
         if (_inBattle)
         {
@@ -1532,7 +1547,7 @@ public class ZeusPetArenaScr : mScreen
 
         // Soft radial oval ground shadows on the Colosseum stone floor
         int centerX = ax + bw / 2;
-        int groundY = ay + 145;
+        int groundY = ay + 160;
         if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
         {
             Texture2D shTex = GetShadowTex();
@@ -1787,14 +1802,14 @@ public class ZeusPetArenaScr : mScreen
 
     public override void updateKey()
     {
-        int pw = 428;
-        int ph = 268;
+        int pw = 460;
+        int ph = 248;
         int px = (GameCanvas.w - pw) / 2;
         int py = (GameCanvas.h - ph) / 2;
-        int bx = px + 18;
-        int by = py + 48;
-        int bw = pw - 36;
-        int bh = 190;
+        int bx = px + 8;
+        int by = py + 32;
+        int bw = pw - 16;
+        int bh = ph - 40;
 
         if (GameCanvas.keyPressed[15])
         {
