@@ -566,8 +566,8 @@ public class ZeusPetArenaScr : mScreen
         ApplyStartPassives(_me, _foe);
         ApplyStartPassives(_foe, _me);
 
-        _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 384);
-        _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 384);
+        _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 512);
+        _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
 
         AddLog(_me.label + " đối đầu " + _foe.label + "!");
     }
@@ -994,7 +994,10 @@ public class ZeusPetArenaScr : mScreen
 
             _phase = 1;
             ExecuteFighterTurn(_meTurnNow);
-            _stepTimer = (_cutinTimer > 0f) ? 1.05f : 0.78f;
+            ZeusSpinePetInstance curSp = _meTurnNow ? _mySpine : _foeSpine;
+            float animDur = (curSp != null && curSp.ActiveAnimDuration > 0.3f) ? curSp.ActiveAnimDuration : 1.0f;
+            float minDur = (_cutinTimer > 0f) ? 1.55f : 0.92f;
+            _stepTimer = (float)System.Math.Min(2.45, System.Math.Max((double)minDur, (double)animDur + 0.12));
         }
         else if (_phase == 1)
         {
@@ -1378,29 +1381,24 @@ public class ZeusPetArenaScr : mScreen
             if (zoom < 1) zoom = 1;
             Color prev = GUI.color;
 
-            if (_mySpine != null && _mySpine.IsReady && _me != null)
+            // Step both Spines first, then draw defender behind attacker so Ultimate VFX renders fully in front!
+            if (_mySpine != null && _mySpine.IsReady && _me != null) _mySpine.StepAndRender(dt * _speedMult, false);
+            if (_foeSpine != null && _foeSpine.IsReady && _foe != null) _foeSpine.StepAndRender(dt * _speedMult, true);
+
+            for (int pass = 0; pass < 2; pass++)
             {
-                _mySpine.StepAndRender(dt * _speedMult, false);
-                float mult = _mySpine.RenderScaleMult;
-                float drawSz = 92f * mult;
-                float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
-                float fx = centerX + (_me.posX + _me.knockbackX) * 90f;
-                if (_me.hitFlashTimer > 0f) GUI.color = new Color(1f, 0.45f, 0.45f, 1f);
-                else if (_me.stealth) GUI.color = new Color(0.8f, 0.75f, 1f, 0.55f);
+                bool drawMe = (_meTurnNow && _phase == 1) ? (pass == 1) : (pass == 0);
+                ZeusSpinePetInstance sp = drawMe ? _mySpine : _foeSpine;
+                Fighter f = drawMe ? _me : _foe;
+                if (sp == null || !sp.IsReady || f == null) continue;
+                float mult = sp.RenderScaleMult;
+                float drawSz = 116f * mult;
+                float footFrac = sp.FootFrac;
+                float fx = centerX + (f.posX + f.knockbackX) * 86f;
+                if (f.hitFlashTimer > 0f) GUI.color = new Color(1f, 0.45f, 0.45f, 1f);
+                else if (f.stealth) GUI.color = new Color(0.8f, 0.75f, 1f, 0.55f);
                 else GUI.color = Color.white;
-                GUI.DrawTexture(new Rect((fx - drawSz * 0.5f) * zoom, (groundY - drawSz * footFrac) * zoom, drawSz * zoom, drawSz * zoom), _mySpine.Texture);
-            }
-            if (_foeSpine != null && _foeSpine.IsReady && _foe != null)
-            {
-                _foeSpine.StepAndRender(dt * _speedMult, true);
-                float mult = _foeSpine.RenderScaleMult;
-                float drawSz = 92f * mult;
-                float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
-                float fx = centerX + (_foe.posX + _foe.knockbackX) * 90f;
-                if (_foe.hitFlashTimer > 0f) GUI.color = new Color(1f, 0.45f, 0.45f, 1f);
-                else if (_foe.stealth) GUI.color = new Color(0.8f, 0.75f, 1f, 0.55f);
-                else GUI.color = Color.white;
-                GUI.DrawTexture(new Rect((fx - drawSz * 0.5f) * zoom, (groundY - drawSz * footFrac) * zoom, drawSz * zoom, drawSz * zoom), _foeSpine.Texture);
+                GUI.DrawTexture(new Rect((fx - drawSz * 0.5f) * zoom, (groundY - drawSz * footFrac) * zoom, drawSz * zoom, drawSz * zoom), sp.Texture);
             }
             GUI.color = prev;
         }
@@ -1434,18 +1432,18 @@ public class ZeusPetArenaScr : mScreen
             fnt.drawString(g, ft.text, fx, fy, mFont.CENTER);
         }
 
-        // Ultimate Cut-in Banner (Anime/XDogs style!)
+        // Compact top-strip Ultimate Cut-in Banner (never covers Spine Ultimate VFX!)
         if (_cutinTimer > 0f && !_battleFinished)
         {
-            int cy = ay + 66;
-            g.setColor(0, 0.55f);
-            g.fillRect(ax + 2, cy - 4, bw - 4, 42);
+            int cy = ay + 40;
+            g.setColor(0, 0.62f);
+            g.fillRect(ax + 38, cy, bw - 76, 28);
             g.setColor(_cutinColorHex);
-            g.fillRect(ax + 2, cy - 4, bw - 4, 2);
-            g.fillRect(ax + 2, cy + 36, bw - 4, 2);
-            DrawAvatarBox(g, _cutinPetItemId, ax + 24, cy + 1, 32, _cutinColorHex);
-            mFont.tahoma_7b_yellow.drawString(g, "★ " + _cutinName + " ★", ax + bw / 2 + 12, cy + 3, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "\"" + _cutinQuote + "\"", ax + bw / 2 + 12, cy + 18, mFont.CENTER);
+            g.fillRect(ax + 38, cy, bw - 76, 2);
+            g.fillRect(ax + 38, cy + 26, bw - 76, 2);
+            DrawAvatarBox(g, _cutinPetItemId, ax + 44, cy + 3, 22, _cutinColorHex);
+            mFont.tahoma_7b_yellow.drawString(g, "★ " + _cutinName + " ★", ax + bw / 2 + 8, cy + 3, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, _cutinQuote, ax + bw / 2 + 8, cy + 15, mFont.CENTER);
         }
 
         // Bottom Controls Bar

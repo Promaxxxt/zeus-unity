@@ -346,7 +346,7 @@ public static class ZeusBattlePetVfx
 
             float sx = (wp.wx - GameScr.cmx) * zoom;
             float sy = (wp.wy + 11f - hopY - GameScr.cmy) * zoom;
-            float baseSize = 86f * zoom;
+            float baseSize = 102f * zoom;
             if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
 
             Color prev = GUI.color;
@@ -371,7 +371,7 @@ public static class ZeusBattlePetVfx
                 wp.spine.StepAndRender(dt, wp.facingLeft);
                 float mult = wp.spine.RenderScaleMult;
                 float drawSize = baseSize * mult;
-                float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
+                float footFrac = wp.spine.FootFrac;
                 GUI.color = Color.white;
                 GUI.DrawTexture(new Rect(sx - drawSize * 0.5f, sy - drawSize * footFrac, drawSize, drawSize), wp.spine.Texture);
             }

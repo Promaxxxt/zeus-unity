@@ -74,6 +74,8 @@ public class ZeusSpinePetInstance : IDisposable
     public string LastError { get; private set; }
     public Texture Texture { get { return _rt; } }
     public float RenderScaleMult { get; private set; }
+    public float FootFrac { get { return 0.5f + 0.41f / (RenderScaleMult > 0.1f ? RenderScaleMult : 1.0f); } }
+    public float ActiveAnimDuration { get; private set; }
 
     public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 448)
     {
@@ -200,7 +202,7 @@ public class ZeusSpinePetInstance : IDisposable
             if (maxDim < 20f) maxDim = 220f;
             // Cap _fitScale at 0.0046f so compact pets never blow up oversized
             float rawScale = 1.36f / maxDim;
-            _fitScale = (rawScale > 0.0046f) ? 0.0046f : rawScale;
+            _fitScale = (rawScale > 0.0062f) ? 0.0062f : rawScale;
             float cx = hasBody ? (bodyMinX + bodyMaxX) * 0.5f : (minX + maxX) * 0.5f;
             _offsetX = -cx * _fitScale;
             float fy = hasBody ? bodyMinY : minY;
@@ -226,6 +228,7 @@ public class ZeusSpinePetInstance : IDisposable
         if (anim == null) return;
 
         _currentAnim = anim.Name;
+        ActiveAnimDuration = anim.Duration;
         TrackEntry entry = _animState.SetAnimation(0, anim, loop);
         if (!loop && anim.Name != "daiji")
         {
@@ -261,8 +264,10 @@ public class ZeusSpinePetInstance : IDisposable
 
         TrackEntry curTrack = _animState.GetCurrent(0);
         string activeName = (curTrack != null && curTrack.Animation != null) ? curTrack.Animation.Name : _currentAnim;
-        bool isCombat = (activeName == "Danh_thuong" || activeName == "Tuyet_chieu");
-        RenderScaleMult = isCombat ? 2.0f : 1.0f;
+        bool isUlt = (activeName == "Tuyet_chieu");
+        bool isAtk = (activeName == "Danh_thuong");
+        bool isCombat = (isUlt || isAtk);
+        RenderScaleMult = isUlt ? 2.8f : (isAtk ? 2.2f : 1.0f);
 
         for (int i = 0; i < _batches.Count; i++)
         {
@@ -381,7 +386,7 @@ public class ZeusSpinePetInstance : IDisposable
         float invMult = 1.0f / RenderScaleMult;
         float useScale = _fitScale * invMult;
         float useOffX = (flipX ? -_offsetX : _offsetX) * invMult;
-        float groundNy = isCombat ? -0.41f : -0.82f;
+        float groundNy = -0.82f / RenderScaleMult;
         float useOffY = groundNy - _footY * useScale;
 
         // Track actual Pet BODY center (both X and Y) and clamp inside [-0.52, +0.52] WITHOUT EVER SHRINKING!
@@ -392,10 +397,11 @@ public class ZeusSpinePetInstance : IDisposable
             float cy = hasBody ? (bMinY + bMaxY) * 0.5f : (fMinY + fMaxY) * 0.5f;
             float nbx = useOffX + cx * useScale;
             float nby = useOffY + cy * useScale;
-            if (nbx < -0.52f) useOffX += (-0.52f - nbx);
-            else if (nbx > 0.52f) useOffX += (0.52f - nbx);
-            if (nby < -0.52f) useOffY += (-0.52f - nby);
-            else if (nby > 0.52f) useOffY += (0.52f - nby);
+            float cLim = isUlt ? 0.62f : 0.54f;
+            if (nbx < -cLim) useOffX += (-cLim - nbx);
+            else if (nbx > cLim) useOffX += (cLim - nbx);
+            if (nby < -cLim) useOffY += (-cLim - nby);
+            else if (nby > cLim) useOffY += (cLim - nby);
         }
 
         for (int b = 0; b < usedBatches; b++)
