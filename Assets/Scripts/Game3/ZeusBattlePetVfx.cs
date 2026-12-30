@@ -47,8 +47,21 @@ public static class ZeusBattlePetVfx
     private static void EnsureTex()
     {
         if (_whiteTex != null) return;
-        _whiteTex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-        _whiteTex.SetPixel(0, 0, Color.white);
+        int sz = 48;
+        _whiteTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        float c = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - c) / c;
+                float dy = (y - c) / c;
+                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                float a = (d >= 1f) ? 0f : (1f - d) * (1f - d);
+                _whiteTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        _whiteTex.wrapMode = TextureWrapMode.Clamp;
         _whiteTex.Apply();
     }
 
@@ -291,12 +304,7 @@ public static class ZeusBattlePetVfx
             if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
 
             Color prev = GUI.color;
-            if (wp.glowTimer > 0f && _whiteTex != null)
-            {
-                float a = (float)System.Math.Min(0.60, wp.glowTimer * 0.50);
-                GUI.color = new Color(1f, 0.82f, 0.22f, a);
-                GUI.DrawTexture(new Rect(sx - 26f * zoom, sy - 6f * zoom, 52f * zoom, 9f * zoom), _whiteTex);
-            }
+
 
             // Target impact burst right on enemy when Pet strikes!
             if (wp.hasLunge && wp.actionTimer > 0.18f && wp.actionTimer < 0.95f && _whiteTex != null)
