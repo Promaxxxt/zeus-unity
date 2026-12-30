@@ -31,6 +31,9 @@ public static class ZeusBattlePetVfx
         public float targetY;
         public bool hasLunge;
         public float hopTimer;
+        public float idleFidgetTimer = 4.5f;
+        public int fidgetSide = 1;
+        public float fidgetFaceTimer = 0f;
         public float glowTimer;
 
         // Speech bubble
@@ -241,7 +244,7 @@ public static class ZeusBattlePetVfx
             if (owner == null) continue;
 
             // Desired follow position behind/beside owner
-            float desiredX = owner.cx + (owner.cdir == 1 ? -42f : 42f);
+            float desiredX = owner.cx + (owner.cdir == 1 ? -38f : 38f) * wp.fidgetSide;
             float desiredY = owner.cy;
 
             if (!wp.initializedPos)
@@ -284,8 +287,51 @@ public static class ZeusBattlePetVfx
                 }
                 else
                 {
-                    wp.facingLeft = (owner.cdir == -1);
-                    if (wp.hopTimer <= 0f) wp.spine.PlayAnim("daiji", true);
+                    if (wp.fidgetFaceTimer > 0f) wp.fidgetFaceTimer -= dt;
+                    else wp.facingLeft = (owner.cdir == -1);
+
+                    wp.idleFidgetTimer -= dt;
+                    if (wp.idleFidgetTimer <= 0f && wp.hopTimer <= 0f)
+                    {
+                        int seed = (int)(now * 1000f) + wp.ownerId * 31;
+                        int pick = System.Math.Abs(seed) % 4;
+                        wp.idleFidgetTimer = 5.5f + (System.Math.Abs(seed / 7) % 50) * 0.1f;
+                        if (pick == 0)
+                        {
+                            // Nhay nhot vui ve
+                            wp.hopTimer = 0.72f;
+                            if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
+                            if (wp.speechTimer <= 0f)
+                            {
+                                string[] lines = new string[] { "Hehe~", "Chu nhan oi!", "San sang chien!", "Hay da!" };
+                                wp.speech = lines[System.Math.Abs(seed / 13) % lines.Length];
+                                wp.speechTimer = 2.6f;
+                            }
+                        }
+                        else if (pick == 1)
+                        {
+                            // Chay lon ton doi ben quanh chu
+                            wp.fidgetSide = -wp.fidgetSide;
+                        }
+                        else if (pick == 2)
+                        {
+                            // Mua vo khoi dong tai cho
+                            wp.actionTimer = 0.58f;
+                            wp.hasLunge = false;
+                            if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
+                        }
+                        else
+                        {
+                            // Ngo nghieng hai ben
+                            wp.facingLeft = !wp.facingLeft;
+                            wp.fidgetFaceTimer = 1.8f;
+                            wp.hopTimer = 0.38f;
+                        }
+                    }
+                    else if (wp.hopTimer <= 0f && wp.spine != null)
+                    {
+                        wp.spine.PlayAnim("daiji", true);
+                    }
                 }
             }
 
@@ -299,8 +345,8 @@ public static class ZeusBattlePetVfx
             if (wp.speechTimer > 0f) wp.speechTimer -= dt;
 
             float sx = (wp.wx - GameScr.cmx) * zoom;
-            float sy = (wp.wy - hopY - GameScr.cmy) * zoom;
-            float baseSize = 114f * zoom;
+            float sy = (wp.wy + 11f - hopY - GameScr.cmy) * zoom;
+            float baseSize = 86f * zoom;
             if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
 
             Color prev = GUI.color;
@@ -329,16 +375,12 @@ public static class ZeusBattlePetVfx
                 GUI.color = Color.white;
                 GUI.DrawTexture(new Rect(sx - drawSize * 0.5f, sy - drawSize * footFrac, drawSize, drawSize), wp.spine.Texture);
             }
-            else if (_whiteTex != null)
-            {
-                GUI.color = new Color(1f, 0.78f, 0.2f, 0.75f);
-                GUI.DrawTexture(new Rect(sx - 12f * zoom, sy - 32f * zoom, 24f * zoom, 24f * zoom), _whiteTex);
-            }
+
             GUI.color = prev;
 
             // Name + Level + Breakthrough Stars tag above Pet
             int lxMap = (int)(wp.wx - GameScr.cmx);
-            int lyMap = (int)(wp.wy - hopY - GameScr.cmy) - 64;
+            int lyMap = (int)(wp.wy + 11f - hopY - GameScr.cmy) - 54;
             string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "") + ((wp.spine != null && !wp.spine.IsReady && !string.IsNullOrEmpty(wp.spine.LastError)) ? (" [" + wp.spine.LastError + "]") : "");
             mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
 

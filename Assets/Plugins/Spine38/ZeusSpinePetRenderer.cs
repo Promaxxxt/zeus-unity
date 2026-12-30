@@ -64,7 +64,7 @@ public class ZeusSpinePetInstance : IDisposable
     private readonly List<DrawBatch> _batches = new List<DrawBatch>();
     private float[] _worldVerts = new float[2048];
 
-    private float _fitScale = 0.0044f;
+    private float _fitScale = 0.0040f;
     private float _offsetX = 0f;
     private float _footY = 0f;
     private string _currentAnim = "";
@@ -73,7 +73,6 @@ public class ZeusSpinePetInstance : IDisposable
     public bool IsReady { get; private set; }
     public string LastError { get; private set; }
     public Texture Texture { get { return _rt; } }
-    // 1.0f for idle/run (normal canvas), 2.0f for Danh_thuong/Tuyet_chieu (2x wider canvas, ZERO body shrink!)
     public float RenderScaleMult { get; private set; }
 
     public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 448)
@@ -154,7 +153,7 @@ public class ZeusSpinePetInstance : IDisposable
     private void ComputeAutoFit()
     {
         float minX = 999999f, maxX = -999999f, minY = 999999f, maxY = -999999f;
-        float bodyMinY = 999999f;
+        float bodyMinX = 999999f, bodyMaxX = -999999f, bodyMinY = 999999f, bodyMaxY = -999999f;
         var drawOrder = _skeleton.DrawOrder;
         for (int i = 0; i < drawOrder.Count; i++)
         {
@@ -183,24 +182,34 @@ public class ZeusSpinePetInstance : IDisposable
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
                 if (y > maxY) maxY = y;
-                if (!isFx && y < bodyMinY) bodyMinY = y;
+                if (!isFx)
+                {
+                    if (x < bodyMinX) bodyMinX = x;
+                    if (x > bodyMaxX) bodyMaxX = x;
+                    if (y < bodyMinY) bodyMinY = y;
+                    if (y > bodyMaxY) bodyMaxY = y;
+                }
             }
         }
         if (maxX > minX && maxY > minY)
         {
-            float w = maxX - minX;
-            float h = maxY - minY;
-            float maxDim = (float)System.Math.Max(w, h);
-            if (maxDim < 20f) maxDim = 200f;
-            _fitScale = 1.46f / maxDim;
-            _offsetX = -(minX + maxX) * 0.5f * _fitScale;
-            float fy = (bodyMinY < 999990f) ? bodyMinY : minY;
-            if (fy < -28f && maxY > 100f) fy = -10f;
+            bool hasBody = (bodyMaxX > bodyMinX && bodyMaxY > bodyMinY);
+            float bw = hasBody ? (bodyMaxX - bodyMinX) : (maxX - minX);
+            float bh = hasBody ? (bodyMaxY - bodyMinY) : (maxY - minY);
+            float maxDim = (float)System.Math.Max(bw, bh);
+            if (maxDim < 20f) maxDim = 220f;
+            // Cap _fitScale at 0.0046f so compact pets never blow up oversized
+            float rawScale = 1.36f / maxDim;
+            _fitScale = (rawScale > 0.0046f) ? 0.0046f : rawScale;
+            float cx = hasBody ? (bodyMinX + bodyMaxX) * 0.5f : (minX + maxX) * 0.5f;
+            _offsetX = -cx * _fitScale;
+            float fy = hasBody ? bodyMinY : minY;
+            if (fy < -24f && maxY > 100f) fy = -8f;
             _footY = fy;
         }
         else
         {
-            _fitScale = 0.0044f;
+            _fitScale = 0.0040f;
             _offsetX = 0f;
             _footY = 0f;
         }
@@ -269,7 +278,9 @@ public class ZeusSpinePetInstance : IDisposable
         var drawOrder = _skeleton.DrawOrder;
         float sr = _skeleton.R, sg = _skeleton.G, sb = _skeleton.B, sa = _skeleton.A;
         float fMinX = 999999f, fMaxX = -999999f, fMinY = 999999f, fMaxY = -999999f;
+        float bMinX = 999999f, bMaxX = -999999f, bMinY = 999999f, bMaxY = -999999f;
         bool hasBounds = false;
+        bool hasBody = false;
 
         for (int i = 0; i < drawOrder.Count; i++)
         {
@@ -317,6 +328,8 @@ public class ZeusSpinePetInstance : IDisposable
             float ca = sa * slot.A * aa;
             if (ca <= 0.005f) continue;
 
+            bool isFx = IsEffectSlot(slot.Data != null ? slot.Data.Name : "");
+
             if (cur == null || cur.tex != tex)
             {
                 if (usedBatches >= _batches.Count)
@@ -345,6 +358,14 @@ public class ZeusSpinePetInstance : IDisposable
                 if (wy < fMinY) fMinY = wy;
                 if (wy > fMaxY) fMaxY = wy;
                 hasBounds = true;
+                if (!isFx)
+                {
+                    if (wx < bMinX) bMinX = wx;
+                    if (wx > bMaxX) bMaxX = wx;
+                    if (wy < bMinY) bMinY = wy;
+                    if (wy > bMaxY) bMaxY = wy;
+                    hasBody = true;
+                }
                 float u = uvs[vi];
                 float vv = 1f - uvs[vi + 1];
                 cur.verts.Add(new Vector3(wx, wy, 0f));
@@ -363,14 +384,18 @@ public class ZeusSpinePetInstance : IDisposable
         float groundNy = isCombat ? -0.41f : -0.82f;
         float useOffY = groundNy - _footY * useScale;
 
-        if (hasBounds && isCombat)
+        // Track actual Pet BODY center (both X and Y) and clamp inside [-0.52, +0.52] WITHOUT EVER SHRINKING!
+        // Guarantees Pet NEVER disappears off-canvas even when Quan_Vu/Sieu_Nhan/Cho_Doi leaps 1300..2700px!
+        if (hasBounds)
         {
-            float nxMin = useOffX + fMinX * useScale;
-            float nxMax = useOffX + fMaxX * useScale;
-            if (nxMax < -0.65f || nxMin > 0.65f)
-            {
-                useOffX = -(fMinX + fMaxX) * 0.5f * useScale;
-            }
+            float cx = hasBody ? (bMinX + bMaxX) * 0.5f : (fMinX + fMaxX) * 0.5f;
+            float cy = hasBody ? (bMinY + bMaxY) * 0.5f : (fMinY + fMaxY) * 0.5f;
+            float nbx = useOffX + cx * useScale;
+            float nby = useOffY + cy * useScale;
+            if (nbx < -0.52f) useOffX += (-0.52f - nbx);
+            else if (nbx > 0.52f) useOffX += (0.52f - nbx);
+            if (nby < -0.52f) useOffY += (-0.52f - nby);
+            else if (nby > 0.52f) useOffY += (0.52f - nby);
         }
 
         for (int b = 0; b < usedBatches; b++)
