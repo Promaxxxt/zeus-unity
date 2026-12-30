@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Game1
 {
 
-// Dau Truong Pet 1v1 (Spine 60 FPS theo luot chuan XDogs) + BXH Top Luc Chien Pet
+// Dau Truong Pet 1v1 v2 (Spine 60 FPS, Cut-in Tuyet Chieu, VFX Particles, Buff/Debuff HUD,
+// Soi so sanh 8 chi so, Che do Auto/Thu Cong, Nhat ky tran dau, Bang Tong Ket & BXH Top Pet)
 public class ZeusPetArenaScr : mScreen
 {
     private static ZeusPetArenaScr _instance;
@@ -36,15 +37,18 @@ public class ZeusPetArenaScr : mScreen
         public int arenaScore;
         public int arenaWins;
         public bool isAi;
+        public string difficultyTag;
     }
 
     private class Fighter
     {
         public string label;
+        public int petItemId;
         public int heroCode;
         public string petKey;
+        public int level;
         public int tier;
-        public long maxHp, hp, shield;
+        public long maxHp, hp, displayHp, shield;
         public long baseAtk, atk, def;
         public int crit, dodge, acc, aspd;
         public int rage;
@@ -59,32 +63,72 @@ public class ZeusPetArenaScr : mScreen
         public bool blockNext;
         public bool usedLowHpTrigger;
         public bool usedRevive;
-        public float posX; // -1 = home left, +1 = home right
+
+        // Visual & motion state
+        public float posX;          // -1 = home left, +1 = home right
+        public float knockbackX;    // recoil offset
+        public float hitFlashTimer; // white/red hit flash
+
+        // Match stats for Summary Modal
+        public long statDmgDealt;
+        public long statHealDone;
+        public int statCrits;
+        public int statDodges;
+        public int statUlts;
     }
 
     private class FloatTxt
     {
         public string text;
-        public float x, y, timer;
-        public int colorType; // 0=white, 1=yellow(crit), 2=green(heal), 3=red(skill/status)
+        public float x, y, timer, maxTimer;
+        public int colorType; // 0=white, 1=yellow(crit), 2=green(heal), 3=red(skill/status), 4=cyan(shield)
     }
 
-    // State
+    private class VfxParticle
+    {
+        public float x, y, vx, vy, size, life, maxLife;
+        public int colorHex;
+    }
+
+    // UI & Navigation State
     private static int _tab = 0; // 0 = Dau 1v1, 1 = BXH Pet
     private static bool _inBattle = false;
     private static bool _battleFinished = false;
     private static bool _playerWon = false;
-    private static int _speedMult = 1; // 1 or 2
+    private static int _speedMult = 1; // 1, 2, 3
+    private static bool _autoUlt = true; // true = AUTO, false = THU CONG
+    private static bool _manualUltQueued = false;
     private static int _turnNum = 0;
     private static int _listPage = 0;
+    private static int _bxhPage = 0;
     private static bool _matchReported = false;
+
+    // Popups
+    private static ArenaEntry _inspectTarget = null;
+    private static bool _showLogPopup = false;
+    private static int _logScroll = 0;
+
+    // Cut-in & Banner & Shake
     private static string _bannerText = "";
     private static float _bannerTimer = 0f;
+    private static string _cutinName = "";
+    private static string _cutinQuote = "";
+    private static int _cutinPetItemId = 0;
+    private static int _cutinColorHex = 0xF5C542;
+    private static float _cutinTimer = 0f;
+    private static float _shakeTimer = 0f;
+    private static float _shakeAmp = 0f;
+    private static float _ringWaveTimer = 0f;
+    private static float _ringWaveX = 0f;
+    private static int _ringWaveColor = 0xF5C542;
     private static string _logLine = "Chon doi thu de bat dau Dau Pet 1v1!";
 
     private static readonly List<ArenaEntry> _serverEntries = new List<ArenaEntry>();
     private static readonly List<ArenaEntry> _opponents = new List<ArenaEntry>();
     private static readonly List<FloatTxt> _floats = new List<FloatTxt>();
+    private static readonly List<VfxParticle> _particles = new List<VfxParticle>();
+    private static readonly List<string> _battleLogs = new List<string>();
+    private static readonly Dictionary<int, Texture2D> _avatarCache = new Dictionary<int, Texture2D>();
 
     private static Fighter _me;
     private static Fighter _foe;
@@ -104,7 +148,10 @@ public class ZeusPetArenaScr : mScreen
         _tab = 0;
         _inBattle = false;
         _battleFinished = false;
+        _inspectTarget = null;
+        _showLogPopup = false;
         _listPage = 0;
+        _bxhPage = 0;
         _logLine = "Chon doi thu de bat dau Dau Pet 1v1!";
         BuildOpponentsList();
         RequestArenaData();
@@ -143,8 +190,8 @@ public class ZeusPetArenaScr : mScreen
     {
         try
         {
-            int cnt = msg.reader().readByte();
             _serverEntries.Clear();
+            int cnt = msg.reader().readByte();
             for (int i = 0; i < cnt; i++)
             {
                 ArenaEntry e = new ArenaEntry();
@@ -167,6 +214,7 @@ public class ZeusPetArenaScr : mScreen
                 e.arenaScore = msg.reader().readInt();
                 e.arenaWins = msg.reader().readInt();
                 e.isAi = false;
+                e.difficultyTag = "PVP";
                 _serverEntries.Add(e);
             }
             BuildOpponentsList();
@@ -191,20 +239,92 @@ public class ZeusPetArenaScr : mScreen
         }
     }
 
-    private static string GetSkillNameByHero(int h)
+    private static int GetIconIdFromPetItem(int petItemId)
     {
-        switch (h)
+        if (petItemId >= 2350 && petItemId <= 2358) return 26000 + (petItemId - 2350);
+        return 26000;
+    }
+
+    private static Texture2D GetPetAvatar(int petItemId)
+    {
+        int iconId = GetIconIdFromPetItem(petItemId);
+        Texture2D tex;
+        if (_avatarCache.TryGetValue(iconId, out tex) && tex != null) return tex;
+        int z = mGraphics.zoomLevel;
+        if (z < 1) z = 1;
+        if (z > 4) z = 4;
+        tex = Resources.Load<Texture2D>("x" + z + "/SmallImage/Small" + iconId);
+        if (tex == null) tex = Resources.Load<Texture2D>("x2/SmallImage/Small" + iconId);
+        if (tex == null) tex = Resources.Load<Texture2D>("x1/SmallImage/Small" + iconId);
+        if (tex != null) _avatarCache[iconId] = tex;
+        return tex;
+    }
+
+    private static int GetHeroThemeColor(int heroCode)
+    {
+        switch (heroCode)
         {
-            case 301: return "ĐẠI NÁO THIÊN CUNG!";
-            case 102: return "THIÊN HẠ VÔ SONG!";
-            case 101: return "THANH LONG YỂN NGUYỆT!";
-            case 401: return "ĐÔNG PHONG PHÁ!";
-            case 505: return "LỜI NGUYỀN PHARAOH!";
-            case 201: return "LOẠN VŨ CÔN NHỊ KHÚC!";
-            case 202: return "CHÍNH NGHĨA GIÁNG THẾ!";
-            case 303: return "BÃO GOTHAM!";
-            case 402: return "BOM NHỆN!";
-            default: return "TUYỆT CHIÊU!";
+            case 301: return 0xF5C542; // Ngo Khong - Vang Kim
+            case 102: return 0xFF4757; // Lu Bo - Do Lua
+            case 101: return 0x2ED573; // Quan Vu - Thanh Long
+            case 401: return 0x1E90FF; // Gia Cat Luong - Bat Quai Lam
+            case 505: return 0xC56CF0; // Cleopatra - Tim Hoang Gia
+            case 201: return 0xFFA502; // Ly Tieu Long - Cam Long Quyen
+            case 202: return 0x3742FA; // Sieu Nhan - Xanh Cong Ly
+            case 303: return 0x9B59B6; // Nguoi Doi - Tim Dem
+            case 402: return 0xFF6B81; // Cau Be Nhen - Do To Nhen
+            default: return 0xF5C542;
+        }
+    }
+
+    private static string GetUltName(int heroCode)
+    {
+        switch (heroCode)
+        {
+            case 301: return "Đại Náo Thiên Cung";
+            case 102: return "Thiên Hạ Vô Song";
+            case 101: return "Thanh Long Yển Nguyệt";
+            case 401: return "Đông Phong Phá";
+            case 505: return "Lời Nguyền Pharaoh";
+            case 201: return "Loạn Vũ Côn Nhị Khúc";
+            case 202: return "Chính Nghĩa Giáng Thế";
+            case 303: return "Bão Gotham";
+            case 402: return "Bom Nhện";
+            default: return "Tuyệt Chiêu";
+        }
+    }
+
+    private static string GetUltDesc(int heroCode)
+    {
+        switch (heroCode)
+        {
+            case 301: return "180% Công + Đánh dấu (+30% ST) + Khiên 200% Công & chặn 1 đòn";
+            case 102: return "270% Công sát thương chuẩn xuyên giáp (có thể Chí Mạng) + Khiên";
+            case 101: return "300% Công + Chảy máu 40% x3 lượt (HP<30% đầy Nộ +100% Công)";
+            case 401: return "5 đòn x50% Công + 20% miễn ST + khởi đầu +50 Nộ";
+            case 505: return "180% Công + 25% Choáng + Hồi sinh 1 lần 30% HP";
+            case 201: return "350% Công + càng mất HP đánh càng mạnh (HP<30% hồi 15% x3 lượt)";
+            case 202: return "220% Công + 25% Choáng + đánh thường tự hồi máu (HP<30% hồi 40%)";
+            case 303: return "500% Công (+30% Crit) + trừ 50 Nộ địch + Tàng hình (+50% Công)";
+            case 402: return "250% Công + 30% Choáng + 25% phản Choáng khi bị đánh";
+            default: return "Tung tuyệt chiêu gây sát thương lớn";
+        }
+    }
+
+    private static string GetUltQuote(int heroCode)
+    {
+        switch (heroCode)
+        {
+            case 301: return "Lão Tôn đến đây, ăn một gậy này!";
+            case 102: return "Phương Thiên Họa Kích, ai dám cản đường!";
+            case 101: return "Thanh Long xuất trận, trảm tận tà ma!";
+            case 401: return "Gió Đông đã nổi, Bát Quái khai trận!";
+            case 505: return "Quỳ xuống trước lời nguyền sa mạc!";
+            case 201: return "Ataa! Loạn vũ côn nhị khúc!";
+            case 202: return "Ánh sáng công lý sẽ chiến thắng!";
+            case 303: return "Bóng đêm Gotham nuốt chửng ngươi!";
+            case 402: return "Dính tơ nhện rồi thì đừng hòng chạy!";
+            default: return "Xuất chiêu!";
         }
     }
 
@@ -212,423 +332,611 @@ public class ZeusPetArenaScr : mScreen
     {
         _opponents.Clear();
         string myName = (Char.myCharz() != null && Char.myCharz().cName != null) ? Char.myCharz().cName : "";
+
+        // 1. Real server players (skip self)
         for (int i = 0; i < _serverEntries.Count; i++)
         {
-            if (_serverEntries[i].ownerName != myName)
-                _opponents.Add(_serverEntries[i]);
+            ArenaEntry e = _serverEntries[i];
+            if (!string.IsNullOrEmpty(myName) && e.ownerName == myName) continue;
+            _opponents.Add(e);
         }
 
-        // Luon co san cac Chien Than AI (scaled theo luc chien Pet cua minh) de test & luyen tap ngay!
-        long refHp = System.Math.Max(200L, ZeusBattlePetScr.petHp);
-        long refAtk = System.Math.Max(20L, ZeusBattlePetScr.petAtk);
-        long refDef = System.Math.Max(10L, ZeusBattlePetScr.petDef);
-        int refLv = System.Math.Max(1, ZeusBattlePetScr.petLevel);
-        int refTier = System.Math.Max(0, ZeusBattlePetScr.petTier);
+        // 2. Smart scaling AI sparring partners (De / Ngang / Kho / Boss)
+        long baseHp = System.Math.Max(600L, ZeusBattlePetScr.petHp);
+        long baseAtk = System.Math.Max(70L, ZeusBattlePetScr.petAtk);
+        long baseDef = System.Math.Max(30L, ZeusBattlePetScr.petDef);
+        int baseLv = System.Math.Max(10, ZeusBattlePetScr.petLevel);
+        int baseTier = System.Math.Max(0, ZeusBattlePetScr.petTier);
 
-        string[,] aiDefs = new string[,] {
-            { "AI Tập Sự", "201_Kungfu_Dai_Hiep", "Lý Tiểu Long", "201", "85" },
-            { "AI Siêu Anh Hùng", "202_Sieu_Nhan", "Cún Siêu Nhân", "202", "95" },
-            { "AI Bóng Đêm", "303_Cho_Doi", "Cún Người Dơi", "303", "100" },
-            { "AI Tơ Nhện", "402_Nguoi_Nhen", "Cậu Bé Nhện", "402", "102" },
-            { "AI Võ Thánh", "101_Quan_Vu", "Võ Thánh Quan Vũ", "101", "108" },
-            { "AI Quân Sư", "401_Gia_Cat_Luong", "Quân Sư Gia Cát", "401", "110" },
-            { "AI Nữ Hoàng", "505_Cleopatra", "Nữ Hoàng Cleopatra", "505", "112" },
-            { "AI Chiến Thần", "102_Lu_Bo", "Chiến Thần Lữ Bố", "102", "118" },
-            { "AI Đại Thánh", "301_Ngo_Khong", "Tôn Ngộ Không", "301", "122" }
+        object[][] aiSpecs = new object[][]
+        {
+            new object[] { "AI Tập Sự", 2358, 402, "402_Cau_Be_Nhen", "Cậu Bé Nhện", 0.80, "DỄ", 0 },
+            new object[] { "AI Võ Thánh", 2352, 101, "101_Quan_Vu", "Quan Vũ", 0.96, "NGANG", 0 },
+            new object[] { "AI Ngọa Long", 2353, 401, "401_Gia_Cat_Luong", "Gia Cát Lượng", 1.04, "NGANG", 50 },
+            new object[] { "AI Chiến Thần", 2351, 102, "102_Lu_Bo", "Lữ Bố", 1.18, "KHÓ", 20 },
+            new object[] { "AI Đại Thánh", 2350, 301, "301_Ngo_Khong", "Tôn Ngộ Không", 1.32, "BOSS", 30 },
+            new object[] { "AI Kỵ Sĩ Đêm", 2357, 303, "303_Cun_Nguoi_Doi", "Cún Người Dơi", 1.24, "KHÓ", 25 }
         };
 
-        for (int i = 0; i < aiDefs.GetLength(0); i++)
+        for (int i = 0; i < aiSpecs.Length; i++)
         {
-            int pct = int.Parse(aiDefs[i, 4]);
+            double mult = (double)aiSpecs[i][5];
             ArenaEntry ai = new ArenaEntry();
-            ai.ownerName = aiDefs[i, 0];
-            ai.petKey = aiDefs[i, 1];
-            ai.petName = aiDefs[i, 2];
-            ai.heroCode = int.Parse(aiDefs[i, 3]);
-            ai.level = refLv;
-            ai.tier = System.Math.Min(3, refTier);
-            ai.hp = System.Math.Max(180L, (refHp * pct) / 100L);
-            ai.atk = System.Math.Max(18L, (refAtk * pct) / 100L);
-            ai.def = System.Math.Max(8L, (refDef * pct) / 100L);
-            ai.crit = System.Math.Max(5, ZeusBattlePetScr.petCrit);
-            ai.dodge = System.Math.Max(3, ZeusBattlePetScr.petDodge);
-            ai.acc = System.Math.Max(95, ZeusBattlePetScr.petAcc);
-            ai.aspd = System.Math.Max(95, ZeusBattlePetScr.petAspd + (pct - 100) / 3);
-            ai.rageStart = 0;
-            ai.power = System.Math.Max(1000L, (ZeusBattlePetScr.petPower * pct) / 100L);
-            ai.arenaScore = 1000 + i * 50;
-            ai.arenaWins = i * 2;
+            ai.ownerName = (string)aiSpecs[i][0];
+            ai.petItemId = (int)aiSpecs[i][1];
+            ai.heroCode = (int)aiSpecs[i][2];
+            ai.petKey = (string)aiSpecs[i][3];
+            ai.petName = (string)aiSpecs[i][4];
+            ai.level = System.Math.Max(5, (int)(baseLv * mult));
+            ai.tier = System.Math.Min(4, baseTier + (mult > 1.15 ? 1 : 0));
+            ai.hp = (long)(baseHp * mult);
+            ai.atk = (long)(baseAtk * mult);
+            ai.def = (long)(baseDef * mult);
+            ai.crit = System.Math.Min(75, 12 + (int)(mult * 15));
+            ai.dodge = System.Math.Min(45, 6 + (int)(mult * 6));
+            ai.acc = 100;
+            ai.aspd = 98 + i * 5;
+            ai.rageStart = (int)aiSpecs[i][7];
+            ai.power = (long)(ai.hp * 0.25 + ai.atk * 4.0 + ai.def * 2.5 + ai.crit * 35 + ai.dodge * 25 + ai.aspd * 10);
+            ai.arenaScore = 100 + i * 45;
+            ai.arenaWins = 3 + i * 4;
             ai.isAi = true;
+            ai.difficultyTag = (string)aiSpecs[i][6];
             _opponents.Add(ai);
         }
     }
 
     private static void DisposeSpines()
     {
-        if (_mySpine != null) { _mySpine.Dispose(); _mySpine = null; }
-        if (_foeSpine != null) { _foeSpine.Dispose(); _foeSpine = null; }
+        if (_mySpine != null) { try { _mySpine.Dispose(); } catch { } _mySpine = null; }
+        if (_foeSpine != null) { try { _foeSpine.Dispose(); } catch { } _foeSpine = null; }
+    }
+
+    private static void AddLog(string line)
+    {
+        _logLine = line;
+        _battleLogs.Add("L" + _turnNum + ": " + line);
+        if (_battleLogs.Count > 60) _battleLogs.RemoveAt(0);
+    }
+
+    private static void SpawnFloat(string txt, float xNorm, int colorType)
+    {
+        FloatTxt ft = new FloatTxt();
+        ft.text = txt;
+        ft.x = xNorm + (float)((_rng.NextDouble() - 0.5) * 0.14);
+        ft.y = (float)(-_rng.Next(0, 14));
+        ft.maxTimer = 1.15f;
+        ft.timer = ft.maxTimer;
+        ft.colorType = colorType;
+        _floats.Add(ft);
+        if (_floats.Count > 20) _floats.RemoveAt(0);
+    }
+
+    private static void SpawnParticles(float xNorm, int count, int colorHex, bool riseOnly)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (_particles.Count >= 48) _particles.RemoveAt(0);
+            VfxParticle p = new VfxParticle();
+            p.x = xNorm + (float)((_rng.NextDouble() - 0.5) * 0.16);
+            p.y = (float)(-_rng.Next(6, 36));
+            if (riseOnly)
+            {
+                p.vx = (float)((_rng.NextDouble() - 0.5) * 0.25);
+                p.vy = -(float)(26.0 + _rng.NextDouble() * 34.0);
+            }
+            else
+            {
+                double ang = _rng.NextDouble() * 6.28318;
+                double spd = 35.0 + _rng.NextDouble() * 75.0;
+                p.vx = (float)(System.Math.Cos(ang) * spd * 0.0085);
+                p.vy = (float)(System.Math.Sin(ang) * spd);
+            }
+            p.size = (float)(2.5 + _rng.NextDouble() * 3.5);
+            p.maxLife = (float)(0.35 + _rng.NextDouble() * 0.35);
+            p.life = p.maxLife;
+            p.colorHex = colorHex;
+            _particles.Add(p);
+        }
+    }
+
+    private static void TriggerShake(float amp, float duration)
+    {
+        if (amp >= _shakeAmp || _shakeTimer <= 0f)
+        {
+            _shakeAmp = amp;
+            _shakeTimer = duration;
+        }
+    }
+
+    private static void TriggerCutin(Fighter f)
+    {
+        _cutinName = GetUltName(f.heroCode).ToUpper();
+        _cutinQuote = GetUltQuote(f.heroCode);
+        _cutinPetItemId = f.petItemId;
+        _cutinColorHex = GetHeroThemeColor(f.heroCode);
+        _cutinTimer = 0.62f;
     }
 
     private static void StartBattle(ArenaEntry opp)
     {
+        if (!ZeusBattlePetScr.hasActivePet || string.IsNullOrEmpty(ZeusBattlePetScr.petKey))
+        {
+            GameScr.info1.addInfo("Hãy đeo Pet Chiến Đấu vào ô Pet trước khi vào Đấu Trường!", 0);
+            return;
+        }
+
         DisposeSpines();
+        _inspectTarget = null;
+        _showLogPopup = false;
         _curOpponent = opp;
         _inBattle = true;
         _battleFinished = false;
         _playerWon = false;
         _matchReported = false;
+        _manualUltQueued = false;
         _turnNum = 0;
         _phase = 0;
-        _stepTimer = 0.65f;
-        _roundSecondPending = false;
-        _bannerText = "BẮT ĐẦU ĐẤU PET!";
-        _bannerTimer = 1.2f;
+        _stepTimer = 0.45f;
+        _lastTime = -1f;
         _floats.Clear();
+        _particles.Clear();
+        _battleLogs.Clear();
+        _bannerText = "TRẬN ĐẤU BẮT ĐẦU!";
+        _bannerTimer = 1.1f;
+        _cutinTimer = 0f;
+        _shakeTimer = 0f;
+        _ringWaveTimer = 0f;
 
         _me = new Fighter();
-        _me.label = ZeusBattlePetScr.petName;
+        _me.label = ZeusBattlePetScr.petName + " Lv." + ZeusBattlePetScr.petLevel;
+        _me.petItemId = ZeusBattlePetScr.petItemId;
         _me.heroCode = GetHeroCodeFromItemId(ZeusBattlePetScr.petItemId);
         _me.petKey = ZeusBattlePetScr.petKey;
+        _me.level = ZeusBattlePetScr.petLevel;
         _me.tier = ZeusBattlePetScr.petTier;
         _me.maxHp = System.Math.Max(200L, ZeusBattlePetScr.petHp);
         _me.hp = _me.maxHp;
+        _me.displayHp = _me.maxHp;
         _me.baseAtk = System.Math.Max(20L, ZeusBattlePetScr.petAtk);
         _me.atk = _me.baseAtk;
-        _me.def = System.Math.Max(10L, ZeusBattlePetScr.petDef);
+        _me.def = System.Math.Max(5L, ZeusBattlePetScr.petDef);
         _me.crit = ZeusBattlePetScr.petCrit;
         _me.dodge = ZeusBattlePetScr.petDodge;
         _me.acc = ZeusBattlePetScr.petAcc;
-        _me.aspd = ZeusBattlePetScr.petAspd;
+        _me.aspd = System.Math.Max(50, ZeusBattlePetScr.petAspd);
         _me.rage = System.Math.Min(100, System.Math.Max(0, ZeusBattlePetScr.petRageStart));
         _me.posX = -1f;
 
         _foe = new Fighter();
-        _foe.label = opp.petName;
+        _foe.label = opp.petName + " Lv." + opp.level;
+        _foe.petItemId = opp.petItemId;
         _foe.heroCode = opp.heroCode;
         _foe.petKey = opp.petKey;
+        _foe.level = opp.level;
         _foe.tier = opp.tier;
         _foe.maxHp = System.Math.Max(200L, opp.hp);
         _foe.hp = _foe.maxHp;
+        _foe.displayHp = _foe.maxHp;
         _foe.baseAtk = System.Math.Max(20L, opp.atk);
         _foe.atk = _foe.baseAtk;
-        _foe.def = System.Math.Max(10L, opp.def);
+        _foe.def = System.Math.Max(5L, opp.def);
         _foe.crit = opp.crit;
         _foe.dodge = opp.dodge;
         _foe.acc = opp.acc;
-        _foe.aspd = opp.aspd;
+        _foe.aspd = System.Math.Max(50, opp.aspd);
         _foe.rage = System.Math.Min(100, System.Math.Max(0, opp.rageStart));
         _foe.posX = 1f;
 
-        // Cun Sieu Nhan passive: -25% enemy Atk while alive
-        if (_me.heroCode == 202) _foe.atk = System.Math.Max(10L, (_foe.atk * 75L) / 100L);
-        if (_foe.heroCode == 202) _me.atk = System.Math.Max(10L, (_me.atk * 75L) / 100L);
+        ApplyStartPassives(_me, _foe);
+        ApplyStartPassives(_foe, _me);
 
-        _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 320);
-        _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 320);
-        _logLine = _me.label + " VS " + _foe.label + " (" + opp.ownerName + ")";
+        _mySpine = new ZeusSpinePetInstance();
+        _mySpine.Load(_me.petKey, _me.tier);
+        _foeSpine = new ZeusSpinePetInstance();
+        _foeSpine.Load(_foe.petKey, _foe.tier);
+
+        AddLog(_me.label + " đối đầu " + _foe.label + "!");
     }
 
-    private static void AddFloat(bool onMe, string txt, int colType)
+    private static void ApplyStartPassives(Fighter self, Fighter enemy)
     {
-        FloatTxt ft = new FloatTxt();
-        ft.text = txt;
-        ft.x = onMe ? -0.55f : 0.55f;
-        ft.y = 0f;
-        ft.timer = 1.15f;
-        ft.colorType = colType;
-        _floats.Add(ft);
-    }
-
-    private static void ApplyStartOfTurnPassives(Fighter f, Fighter enemy, bool isMe)
-    {
-        // Gia Cat Luong: +50 No dau luot
-        if (f.heroCode == 401)
+        if (self.heroCode == 301) // Ton Ngo Khong
         {
-            f.rage = System.Math.Min(100, f.rage + 50);
-            AddFloat(isMe, "+50 Nộ", 1);
+            self.blockNext = true;
+            self.shield += self.atk * 2;
         }
-        // Cun Nguoi Doi: Tang hinh + hoi 20% HP dau luot (moi 2 luot)
-        if (f.heroCode == 303 && _turnNum % 2 == 1)
+        else if (self.heroCode == 401) // Gia Cat Luong
         {
-            f.stealth = true;
-            long h = System.Math.Max(10L, (f.maxHp * 20L) / 100L);
-            f.hp = System.Math.Min(f.maxHp, f.hp + h);
-            AddFloat(isMe, "Tàng hình +" + FmtNum(h), 2);
+            self.rage = System.Math.Min(100, self.rage + 50);
         }
-        // Ngo Khong: danh dau dich (+30% ST nhan)
-        if (f.heroCode == 301) enemy.marked = true;
-
-        // HoT (Ly Tieu Long Manh Long Qua Giang)
-        if (f.hotTurns > 0)
+        else if (self.heroCode == 202) // Cun Sieu Nhan: giam 25% Cong dich
         {
-            f.hotTurns--;
-            long h = System.Math.Max(10L, (f.maxHp * 15L) / 100L);
-            f.hp = System.Math.Min(f.maxHp, f.hp + h);
-            AddFloat(isMe, "+" + FmtNum(h) + " HP", 2);
+            enemy.atk = System.Math.Max(10L, (long)(enemy.atk * 0.75));
         }
-
-        // Bleed (Quan Vu Chay Mau)
-        if (f.bleedTurns > 0 && f.bleedDmg > 0)
+        else if (self.heroCode == 102) // Lu Bo: khien khoi dau
         {
-            f.bleedTurns--;
-            DealDamage(enemy, f, !isMe, f.bleedDmg, true, false, "Chảy máu");
-        }
-        if (f.dmgRedTurns > 0) f.dmgRedTurns--;
-    }
-
-    private static void CheckLowHpTriggers(Fighter f, bool isMe)
-    {
-        if (f.hp <= 0 || f.usedLowHpTrigger) return;
-        if (f.hp * 100L >= f.maxHp * 30L) return;
-
-        if (f.heroCode == 101) // Quan Vu: Ham Ruou
-        {
-            f.usedLowHpTrigger = true;
-            f.stunTurns = 0;
-            f.rage = 100;
-            f.atk = f.atk * 2L;
-            f.aspd += 100;
-            AddFloat(isMe, "HÂM RƯỢU! +100% CÔNG", 1);
-            _logLine = f.label + " kích Hâm Rượu: Đầy Nộ +100% Công!";
-        }
-        else if (f.heroCode == 201) // Ly Tieu Long: Manh Long Qua Giang
-        {
-            f.usedLowHpTrigger = true;
-            f.hotTurns = 3;
-            AddFloat(isMe, "MÃNH LONG QUÁ GIANG!", 2);
-        }
-        else if (f.heroCode == 202) // Cun Sieu Nhan: Than The Thep
-        {
-            f.usedLowHpTrigger = true;
-            long h = (f.maxHp * 40L) / 100L;
-            f.hp = System.Math.Min(f.maxHp, f.hp + h);
-            f.dmgRedTurns = 3;
-            f.dmgRedPct = 50;
-            AddFloat(isMe, "THÂN THỂ THÉP +" + FmtNum(h), 2);
+            self.shield += (long)(self.maxHp * 0.12);
         }
     }
 
-    private static void DealDamage(Fighter att, Fighter def, bool attIsMe, long rawDmg, bool trueDmg, bool canCrit, string tag)
+    private static void ExecuteFighterTurn(bool isMe)
     {
-        bool defIsMe = !attIsMe;
-        if (def.hp <= 0) return;
+        Fighter atkF = isMe ? _me : _foe;
+        Fighter defF = isMe ? _foe : _me;
+        ZeusSpinePetInstance atkSpine = isMe ? _mySpine : _foeSpine;
+        float atkX = isMe ? -0.65f : 0.65f;
+        float defX = isMe ? 0.65f : -0.65f;
 
-        // Ngo Khong Bua Ho Than: chan 1 don
-        if (def.blockNext && !trueDmg)
-        {
-            def.blockNext = false;
-            AddFloat(defIsMe, "CHẶN ĐÒN!", 2);
-            return;
-        }
-        // Gia Cat Luong Ky Mon Bat Tran: 20% mien nhiem ST
-        if (def.heroCode == 401 && _rng.Next(100) < 20)
-        {
-            AddFloat(defIsMe, "BÁT TRẬN MIỄN ST!", 2);
-            return;
-        }
+        if (atkF == null || defF == null || atkF.hp <= 0 || defF.hp <= 0) return;
 
-        // Dodge check
-        int hitChance = System.Math.Min(100, System.Math.Max(35, att.acc - def.dodge));
-        if (!trueDmg && _rng.Next(100) >= hitChance)
+        // 1. Start-of-turn HoT (Ly Tieu Long)
+        if (atkF.hotTurns > 0)
         {
-            AddFloat(defIsMe, "NÉ TRÁNH!", 0);
-            return;
+            atkF.hotTurns--;
+            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.15));
+            atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + h);
+            atkF.statHealDone += h;
+            SpawnFloat("+" + FmtNum(h), atkX, 2);
+            SpawnParticles(atkX, 7, 0x28C76F, true);
         }
 
-        long dmg = rawDmg;
-        if (!trueDmg)
+        // 2. Start-of-turn Bleed (Quan Vu)
+        if (atkF.bleedTurns > 0)
         {
-            double defFactor = 100.0 / (100.0 + def.def * 0.85);
-            dmg = (long)(dmg * defFactor);
-        }
-        if (def.marked) dmg = (dmg * 130L) / 100L;
-        if (def.dmgRedTurns > 0 && def.dmgRedPct > 0) dmg = (dmg * (100 - def.dmgRedPct)) / 100L;
-        if (def.heroCode == 401) dmg = (dmg * 80L) / 100L; // Ngoa Long -20% ST
-
-        bool isCrit = false;
-        if (canCrit)
-        {
-            int cRate = att.crit + ((att.heroCode == 303 && tag == "SKILL") ? 30 : 0);
-            if (_rng.Next(100) < System.Math.Min(95, cRate))
+            atkF.bleedTurns--;
+            long bd = System.Math.Max(1L, atkF.bleedDmg);
+            atkF.hp = System.Math.Max(0L, atkF.hp - bd);
+            defF.statDmgDealt += bd;
+            SpawnFloat("CHẢY MÁU -" + FmtNum(bd), atkX, 3);
+            SpawnParticles(atkX, 6, 0xE53935, false);
+            if (atkF.hp <= 0)
             {
-                isCrit = true;
-                double cMult = 1.65 + (att.heroCode == 303 ? att.crit * 0.005 : 0.0);
-                dmg = (long)(dmg * cMult);
+                CheckReviveOrLowHp(atkF, atkX);
+                if (atkF.hp <= 0) { FinishBattle(!isMe); return; }
             }
         }
-        if (dmg < 1L) dmg = 1L;
 
-        // Absorb by shield first
-        if (def.shield > 0)
+        // 3. Stun check
+        if (atkF.stunTurns > 0)
         {
-            if (def.shield >= dmg)
+            atkF.stunTurns--;
+            SpawnFloat("BỊ CHOÁNG!", atkX, 3);
+            AddLog(atkF.label + " bị choáng, mất lượt!");
+            return;
+        }
+
+        // 4. Decide Normal vs Ultimate (respecting Auto/Manual for Player)
+        bool canUlt = (atkF.rage >= 100);
+        bool useUlt = false;
+        if (canUlt)
+        {
+            if (isMe)
             {
-                def.shield -= dmg;
-                AddFloat(defIsMe, "Khiên -" + FmtNum(dmg), 0);
-                return;
+                if (_autoUlt || _manualUltQueued)
+                {
+                    useUlt = true;
+                    _manualUltQueued = false;
+                }
             }
             else
             {
-                dmg -= def.shield;
-                def.shield = 0;
+                useUlt = true;
             }
         }
 
-        def.hp -= dmg;
-        if (def.hp < 0) def.hp = 0;
-
-        // PvP Rage gain when losing HP (+20 No)
-        def.rage = System.Math.Min(100, def.rage + 20);
-        AddFloat(defIsMe, (isCrit ? "CRIT -" : "-") + FmtNum(dmg), isCrit ? 1 : (trueDmg ? 3 : 0));
-
-        // Cau Be Nhen Phuc Kich: bi danh 25% phan Choang
-        if (def.heroCode == 402 && def.hp > 0 && _rng.Next(100) < 25)
+        if (useUlt)
         {
-            att.stunTurns = 1;
-            AddFloat(attIsMe, "PHẢN CHOÁNG!", 3);
-        }
-
-        CheckLowHpTriggers(def, defIsMe);
-
-        // Cleopatra Hoi Sinh 1 lan voi 30% HP!
-        if (def.hp <= 0 && def.heroCode == 505 && !def.usedRevive)
-        {
-            def.usedRevive = true;
-            def.hp = System.Math.Max(50L, (def.maxHp * 30L) / 100L);
-            AddFloat(defIsMe, "HỒI SINH +30% HP!", 2);
-            _logLine = def.label + " kích Hồi Sinh Từ Cõi Chết!";
-        }
-    }
-
-    private static void ExecuteFighterTurn(bool attIsMe)
-    {
-        Fighter att = attIsMe ? _me : _foe;
-        Fighter def = attIsMe ? _foe : _me;
-        ZeusSpinePetInstance sp = attIsMe ? _mySpine : _foeSpine;
-
-        if (att.hp <= 0 || def.hp <= 0) return;
-
-        ApplyStartOfTurnPassives(att, def, attIsMe);
-        if (att.hp <= 0 || def.hp <= 0) return;
-
-        if (att.stunTurns > 0)
-        {
-            att.stunTurns--;
-            AddFloat(attIsMe, "BỊ CHOÁNG!", 3);
-            _logLine = att.label + " bị Choáng, mất lượt!";
-            return;
-        }
-
-        // Ly Tieu Long Tiet Quyen Dao: mat 1% HP tang 2% Cong
-        long effAtk = att.atk;
-        if (att.heroCode == 201)
-        {
-            long lostPct = ((att.maxHp - att.hp) * 100L) / System.Math.Max(1L, att.maxHp);
-            effAtk = (att.atk * (100L + lostPct * 2L)) / 100L;
-        }
-        if (att.stealth)
-        {
-            effAtk = (effAtk * 150L) / 100L;
-            att.stealth = false;
-        }
-
-        bool useSkill = (att.rage >= 100);
-        if (useSkill)
-        {
-            att.rage = 0;
-            if (sp != null) sp.PlayAnim("Tuyet_chieu", false);
-            _bannerText = att.label + ": " + GetSkillNameByHero(att.heroCode);
-            _bannerTimer = 1.1f;
-
-            long mult = 220;
-            bool isTrue = false;
-            switch (att.heroCode)
-            {
-                case 301: mult = 180; att.blockNext = true; att.shield += effAtk * 2L; break;
-                case 102: mult = 270; isTrue = true; att.shield += effAtk; break;
-                case 101: mult = 300; def.bleedTurns = 3; def.bleedDmg = (effAtk * 40L) / 100L; break;
-                case 401: mult = 250; break;
-                case 505: mult = 180; if (_rng.Next(100) < 20) { def.stunTurns = 1; AddFloat(!attIsMe, "CHOÁNG!", 3); } break;
-                case 201: mult = 350; break;
-                case 202: mult = 220; if (_rng.Next(100) < 25) { def.stunTurns = 1; AddFloat(!attIsMe, "CHOÁNG!", 3); } break;
-                case 303: mult = 500; def.rage = System.Math.Max(0, def.rage - 50); AddFloat(!attIsMe, "-50 Nộ", 3); break;
-                case 402: mult = 250; if (_rng.Next(100) < 30) { def.stunTurns = 1; AddFloat(!attIsMe, "CHOÁNG!", 3); } break;
-            }
-            long raw = (effAtk * mult) / 100L;
-            DealDamage(att, def, attIsMe, raw, isTrue, true, "SKILL");
-            _logLine = att.label + " tung " + GetSkillNameByHero(att.heroCode);
+            atkF.rage = 0;
+            atkF.statUlts++;
+            if (atkSpine != null) atkSpine.PlaySkill();
+            TriggerCutin(atkF);
+            TriggerShake(5.5f, 0.32f);
+            _ringWaveTimer = 0.42f;
+            _ringWaveX = defX;
+            _ringWaveColor = GetHeroThemeColor(atkF.heroCode);
+            SpawnParticles(defX, 18, GetHeroThemeColor(atkF.heroCode), false);
         }
         else
         {
-            if (sp != null) sp.PlayAnim("Danh_thuong", false);
-            att.rage = System.Math.Min(100, att.rage + 35); // Tich No khi danh thuong PvP
-            long mult = (att.heroCode == 303) ? 180 : 100;
-            if (att.heroCode == 301) { att.blockNext = true; att.shield += effAtk * 2L; }
-            else if (att.heroCode == 102) { att.shield += effAtk; }
-            else if (att.heroCode == 101) { def.bleedTurns = 3; def.bleedDmg = (effAtk * 40L) / 100L; }
-            else if (att.heroCode == 202)
-            {
-                long h = effAtk * 2L;
-                att.hp = System.Math.Min(att.maxHp, att.hp + h);
-                AddFloat(attIsMe, "+" + FmtNum(h) + " HP", 2);
-            }
-            DealDamage(att, def, attIsMe, (effAtk * mult) / 100L, false, true, "ATK");
-            _logLine = att.label + " đánh thường (+35 Nộ)";
+            if (atkSpine != null) atkSpine.PlayAttack();
+            atkF.rage = System.Math.Min(100, atkF.rage + 50);
+            SpawnParticles(defX, 7, 0xFFD32A, false);
         }
 
-        // Ly Tieu Long Thon Quyen: hoi 15% HP da mat sau moi don
-        if (att.heroCode == 201 && att.hp > 0)
+        // Dynamic ATK scaling (Ly Tieu Long passive: lost 1% HP => +2% ATK; Stealth +50% ATK)
+        long effAtk = atkF.atk;
+        if (atkF.heroCode == 201)
         {
-            long h = ((att.maxHp - att.hp) * 15L) / 100L;
-            if (h > 0) { att.hp = System.Math.Min(att.maxHp, att.hp + h); AddFloat(attIsMe, "+" + FmtNum(h), 2); }
+            double lostPct = 100.0 * (1.0 - ((double)atkF.hp / (double)System.Math.Max(1L, atkF.maxHp)));
+            effAtk = (long)(effAtk * (1.0 + lostPct * 0.02));
         }
-        // Cau Be Nhen The Chat Nhen: cuoi luot 30% hoi 50 No
-        if (att.heroCode == 402 && _rng.Next(100) < 30)
+        if (atkF.stealth)
         {
-            att.rage = System.Math.Min(100, att.rage + 50);
-            AddFloat(attIsMe, "+50 Nộ", 1);
+            effAtk = (long)(effAtk * 1.50);
+            atkF.stealth = false;
+        }
+
+        // Dodge check
+        int dodgeChance = System.Math.Max(0, System.Math.Min(55, defF.dodge - (atkF.acc - 100)));
+        if (!useUlt && _rng.Next(100) < dodgeChance)
+        {
+            defF.statDodges++;
+            SpawnFloat("NÉ ĐÒN!", defX, 0);
+            AddLog(defF.label + " né gọn đòn của " + atkF.label + "!");
+            return;
+        }
+
+        // Block check (Ngo Khong Phap Tuong Thien Dia)
+        if (defF.blockNext)
+        {
+            defF.blockNext = false;
+            SpawnFloat("CHẶN ĐÒN!", defX, 4);
+            SpawnParticles(defX, 10, 0x48DBFB, true);
+            AddLog(defF.label + " kích Pháp Tướng chặn hoàn toàn đòn đánh!");
+            return;
+        }
+
+        // Gia Cat Luong 20% immune
+        if (defF.heroCode == 401 && _rng.Next(100) < 20)
+        {
+            SpawnFloat("MIỄN ST!", defX, 4);
+            AddLog(defF.label + " kích Kỳ Môn Bát Trận miễn sát thương!");
+            return;
+        }
+
+        // Skill multiplier & true damage
+        double mult = 1.0;
+        bool trueDmg = false;
+        int extraCrit = 0;
+
+        if (useUlt)
+        {
+            switch (atkF.heroCode)
+            {
+                case 301: mult = 1.80; defF.marked = true; atkF.shield += effAtk * 2; SpawnParticles(atkX, 8, 0x48DBFB, true); break;
+                case 102: mult = 2.70; trueDmg = true; atkF.shield += (long)(atkF.maxHp * 0.10); break;
+                case 101: mult = 3.00; defF.bleedTurns = 3; defF.bleedDmg = (long)(effAtk * 0.40); break;
+                case 401: mult = 2.50; break;
+                case 505: mult = 1.80; if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
+                case 201: mult = 3.50; break;
+                case 202: mult = 2.20; if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
+                case 303: mult = 5.00; extraCrit = 30; defF.rage = System.Math.Max(0, defF.rage - 50); break;
+                case 402: mult = 2.50; if (_rng.Next(100) < 30) defF.stunTurns = 1; break;
+                default: mult = 2.20; break;
+            }
+        }
+        else
+        {
+            // Normal attack special passives
+            if (atkF.heroCode == 303) mult = 1.80; // Bac Thay Truy Dau
+            if (atkF.heroCode == 201) // Thon Quyen: hoi 15% HP da mat
+            {
+                long heal = System.Math.Max(1L, (long)((atkF.maxHp - atkF.hp) * 0.15));
+                atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + heal);
+                atkF.statHealDone += heal;
+                SpawnFloat("+" + FmtNum(heal), atkX, 2);
+                SpawnParticles(atkX, 6, 0x28C76F, true);
+            }
+            if (atkF.heroCode == 202) // Suc Manh Sieu Cun: hoi 200% Cong
+            {
+                long heal = System.Math.Max(1L, effAtk * 2);
+                atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + heal);
+                atkF.statHealDone += heal;
+                SpawnFloat("+" + FmtNum(heal), atkX, 2);
+                SpawnParticles(atkX, 6, 0x28C76F, true);
+            }
+            if (atkF.heroCode == 101) // Quan Vu chay mau
+            {
+                defF.bleedTurns = System.Math.Max(defF.bleedTurns, 2);
+                defF.bleedDmg = System.Math.Max(defF.bleedDmg, (long)(effAtk * 0.30));
+            }
+        }
+
+        // Compute raw damage
+        double raw = effAtk * mult;
+        if (!trueDmg)
+        {
+            double defRed = defF.def / (double)(defF.def + 180.0 + atkF.level * 12.0);
+            raw *= (1.0 - System.Math.Min(0.65, defRed));
+        }
+        if (defF.marked) raw *= 1.30;
+        if (defF.heroCode == 401) raw *= 0.80; // Ngoa Long -20% ST nhan
+        if (defF.dmgRedTurns > 0) raw *= (1.0 - defF.dmgRedPct / 100.0);
+
+        bool isCrit = (_rng.Next(100) < System.Math.Min(95, atkF.crit + extraCrit));
+        if (isCrit)
+        {
+            raw *= 1.65;
+            atkF.statCrits++;
+            if (!useUlt) TriggerShake(3.0f, 0.18f);
+            SpawnParticles(defX, 10, 0xF5C542, false);
+        }
+
+        long finalDmg = System.Math.Max(1L, (long)raw);
+        atkF.statDmgDealt += finalDmg;
+
+        // Absorb shield first
+        long remain = finalDmg;
+        if (defF.shield > 0)
+        {
+            long abs = System.Math.Min(defF.shield, remain);
+            defF.shield -= abs;
+            remain -= abs;
+            if (abs > 0) SpawnFloat("KHIÊN -" + FmtNum(abs), defX, 4);
+        }
+        if (remain > 0)
+        {
+            defF.hp = System.Math.Max(0L, defF.hp - remain);
+            defF.rage = System.Math.Min(100, defF.rage + 20);
+        }
+
+        // Hit reaction on defender
+        defF.hitFlashTimer = 0.22f;
+        defF.knockbackX = isMe ? 0.16f : -0.16f;
+
+        string dmgTag = (isCrit ? "CHÍ MẠNG! -" : "-") + FmtNum(finalDmg);
+        SpawnFloat(dmgTag, defX, isCrit ? 1 : (useUlt ? 3 : 0));
+        AddLog(atkF.label + (useUlt ? (" tung [" + GetUltName(atkF.heroCode) + "] ") : " đánh ") + "gây " + FmtNum(finalDmg) + (isCrit ? " (CHÍ MẠNG!)" : ""));
+
+        // Counter-stun passive (Cau Be Nhen: 25% phan choang)
+        if (defF.hp > 0 && defF.heroCode == 402 && _rng.Next(100) < 25)
+        {
+            atkF.stunTurns = 1;
+            SpawnFloat("PHẢN CHOÁNG!", atkX, 3);
+        }
+
+        // End of turn passives
+        if (atkF.heroCode == 402 && _rng.Next(100) < 30)
+        {
+            atkF.rage = System.Math.Min(100, atkF.rage + 50);
+            SpawnFloat("+50 NỘ", atkX, 1);
+        }
+        if (atkF.dmgRedTurns > 0) atkF.dmgRedTurns--;
+
+        // Low-HP / Revive checks
+        CheckReviveOrLowHp(defF, defX);
+        if (defF.hp <= 0)
+        {
+            FinishBattle(isMe);
         }
     }
 
-    private static void FinishBattle(bool playerWon)
+    private static void CheckReviveOrLowHp(Fighter f, float xPos)
+    {
+        if (f.hp <= 0)
+        {
+            if (f.heroCode == 505 && !f.usedRevive) // Cleopatra Hoi Sinh
+            {
+                f.usedRevive = true;
+                f.hp = System.Math.Max(1L, (long)(f.maxHp * 0.30));
+                f.statHealDone += f.hp;
+                SpawnFloat("HỒI SINH!", xPos, 2);
+                SpawnParticles(xPos, 16, 0xC56CF0, true);
+                AddLog(f.label + " Hồi Sinh Từ Cõi Chết với 30% HP!");
+            }
+            return;
+        }
+
+        if (!f.usedLowHpTrigger && f.hp * 100L <= f.maxHp * 30L)
+        {
+            f.usedLowHpTrigger = true;
+            if (f.heroCode == 101) // Quan Vu Ham Ruou
+            {
+                f.stunTurns = 0;
+                f.rage = 100;
+                f.atk = f.baseAtk * 2;
+                f.aspd += 100;
+                SpawnFloat("HÂM RƯỢU +100% CÔNG!", xPos, 1);
+                SpawnParticles(xPos, 12, 0x2ED573, true);
+                AddLog(f.label + " kích Hâm Rượu: đầy Nộ, +100% Công!");
+            }
+            else if (f.heroCode == 201) // Ly Tieu Long
+            {
+                f.hotTurns = 3;
+                SpawnFloat("MÃNH LONG QUÁ GIANG!", xPos, 2);
+                SpawnParticles(xPos, 10, 0x28C76F, true);
+            }
+            else if (f.heroCode == 202) // Cun Sieu Nhan Than The Thep
+            {
+                long heal = (long)(f.maxHp * 0.40);
+                f.hp = System.Math.Min(f.maxHp, f.hp + heal);
+                f.statHealDone += heal;
+                f.dmgRedTurns = 3;
+                f.dmgRedPct = 50;
+                SpawnFloat("THÂN THỂ THÉP +" + FmtNum(heal), xPos, 2);
+                SpawnParticles(xPos, 12, 0x3742FA, true);
+            }
+            else if (f.heroCode == 303) // Cun Nguoi Doi Nguy Trang
+            {
+                f.stealth = true;
+                long heal = (long)(f.maxHp * 0.20);
+                f.hp = System.Math.Min(f.maxHp, f.hp + heal);
+                f.statHealDone += heal;
+                SpawnFloat("NGỤY TRANG +50% CÔNG!", xPos, 1);
+                SpawnParticles(xPos, 12, 0x9B59B6, true);
+            }
+        }
+    }
+
+    private static void FinishBattle(bool won)
     {
         _battleFinished = true;
-        _playerWon = playerWon;
-        _me.posX = -1f;
-        _foe.posX = 1f;
-        _bannerText = playerWon ? "CHIẾN THẮNG! (+25 ĐIỂM)" : "THẤT BẠI! CỐ GẮNG LẦN SAU";
-        _bannerTimer = 99f;
-        _logLine = playerWon ? ("Chúc mừng! " + _me.label + " đã hạ gục " + _foe.label + "!") : (_foe.label + " mạnh quá, hãy nâng cấp Pet / Đồ Chơi!");
-        ReportBattleResult(playerWon, _curOpponent != null && _curOpponent.isAi);
+        _playerWon = won;
+        _bannerText = won ? "★ CHIẾN THẮNG ★" : "✖ THẤT BẠI ✖";
+        _bannerTimer = 5f;
+        AddLog(won ? "CHIẾN THẮNG! Đang gửi kết quả & nhận thưởng..." : "THẤT BẠI! Hãy nâng cấp Pet hoặc đeo đồ chơi trấn phái!");
+        if (_curOpponent != null) ReportBattleResult(won, _curOpponent.isAi);
     }
 
     private static void StepBattleLogic(float dt)
     {
-        if (!_inBattle || _battleFinished || _me == null || _foe == null) return;
+        float effDt = dt * _speedMult;
 
-        float sdt = dt * _speedMult;
+        // Smooth HP trail bars
+        if (_me != null && _me.displayHp > _me.hp)
+        {
+            long diff = _me.displayHp - _me.hp;
+            long step = System.Math.Max(1L, (long)(diff * effDt * 5.0));
+            _me.displayHp = System.Math.Max(_me.hp, _me.displayHp - step);
+        }
+        else if (_me != null) _me.displayHp = _me.hp;
+
+        if (_foe != null && _foe.displayHp > _foe.hp)
+        {
+            long diff = _foe.displayHp - _foe.hp;
+            long step = System.Math.Max(1L, (long)(diff * effDt * 5.0));
+            _foe.displayHp = System.Math.Max(_foe.hp, _foe.displayHp - step);
+        }
+        else if (_foe != null) _foe.displayHp = _foe.hp;
+
+        // Knockback & hit flash decay
+        if (_me != null)
+        {
+            _me.knockbackX *= (float)System.Math.Max(0.0, 1.0 - effDt * 10.0);
+            if (_me.hitFlashTimer > 0f) _me.hitFlashTimer -= dt;
+        }
+        if (_foe != null)
+        {
+            _foe.knockbackX *= (float)System.Math.Max(0.0, 1.0 - effDt * 10.0);
+            if (_foe.hitFlashTimer > 0f) _foe.hitFlashTimer -= dt;
+        }
+
+        // Shake, cut-in, ring wave, banner
+        if (_shakeTimer > 0f) _shakeTimer -= dt;
+        if (_cutinTimer > 0f) _cutinTimer -= dt;
+        if (_ringWaveTimer > 0f) _ringWaveTimer -= dt;
         if (_bannerTimer > 0f) _bannerTimer -= dt;
+
+        // Floating combat numbers
         for (int i = _floats.Count - 1; i >= 0; i--)
         {
             _floats[i].timer -= dt;
-            _floats[i].y -= dt * 28f;
+            _floats[i].y -= dt * 24f;
             if (_floats[i].timer <= 0f) _floats.RemoveAt(i);
         }
 
-        // Smooth dash animation
-        float targetMe = (_phase == 1 && _meTurnNow) ? 0.35f : -1f;
-        float targetFoe = (_phase == 1 && !_meTurnNow) ? -0.35f : 1f;
-        _me.posX += (targetMe - _me.posX) * (float)System.Math.Min(1.0, sdt * 10.0);
-        _foe.posX += (targetFoe - _foe.posX) * (float)System.Math.Min(1.0, sdt * 10.0);
-
-        _stepTimer -= sdt;
-        if (_stepTimer > 0f) return;
-
-        if (_me.hp <= 0 || _foe.hp <= 0)
+        // Particles
+        for (int i = _particles.Count - 1; i >= 0; i--)
         {
-            FinishBattle(_me.hp > 0);
-            return;
+            VfxParticle p = _particles[i];
+            p.life -= dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.life <= 0f) _particles.RemoveAt(i);
         }
+
+        if (!_inBattle || _battleFinished) return;
+
+        // Smooth dash positions
+        float targetMe = (_phase == 1 && _meTurnNow) ? 0.16f : -1f;
+        float targetFoe = (_phase == 1 && !_meTurnNow) ? -0.16f : 1f;
+        float lerp = (float)System.Math.Min(1.0, effDt * 9.5);
+        _me.posX += (targetMe - _me.posX) * lerp;
+        _foe.posX += (targetFoe - _foe.posX) * lerp;
+
+        _stepTimer -= effDt;
+        if (_stepTimer > 0f) return;
 
         if (_phase == 0)
         {
@@ -640,8 +948,9 @@ public class ZeusPetArenaScr : mScreen
                     FinishBattle(_me.hp * _foe.maxHp >= _foe.hp * _me.maxHp);
                     return;
                 }
-                _meTurnNow = (_me.aspd >= _foe.aspd);
-                _secondIsMe = !_meTurnNow;
+                bool meFirst = (_me.aspd >= _foe.aspd);
+                _meTurnNow = meFirst;
+                _secondIsMe = !meFirst;
                 _roundSecondPending = true;
             }
             else
@@ -649,25 +958,28 @@ public class ZeusPetArenaScr : mScreen
                 _meTurnNow = _secondIsMe;
                 _roundSecondPending = false;
             }
+
             _phase = 1;
             ExecuteFighterTurn(_meTurnNow);
-            _stepTimer = 0.85f;
+            _stepTimer = (_cutinTimer > 0f) ? 1.05f : 0.78f;
         }
         else if (_phase == 1)
         {
             _phase = 2;
-            _stepTimer = 0.35f;
+            _stepTimer = 0.30f;
         }
         else
         {
             _phase = 0;
-            _stepTimer = 0.15f;
+            _stepTimer = 0.14f;
         }
     }
 
     private static void SkipBattleToEnd()
     {
         if (!_inBattle || _battleFinished) return;
+        bool savedAuto = _autoUlt;
+        _autoUlt = true;
         int guard = 0;
         while (!_battleFinished && guard < 120)
         {
@@ -680,6 +992,9 @@ public class ZeusPetArenaScr : mScreen
             ExecuteFighterTurn(!meFirst);
             if (_me.hp <= 0 || _foe.hp <= 0) { FinishBattle(_me.hp > 0); break; }
         }
+        _autoUlt = savedAuto;
+        _cutinTimer = 0f;
+        _shakeTimer = 0f;
     }
 
     private static string FmtNum(long v)
@@ -687,6 +1002,27 @@ public class ZeusPetArenaScr : mScreen
         if (v >= 1000000L) return (v / 1000000.0).ToString("0.0") + "M";
         if (v >= 10000L) return (v / 1000.0).ToString("0.0") + "K";
         return v.ToString();
+    }
+
+    private static void DrawAvatarBox(mGraphics g, int petItemId, int x, int y, int sz, int borderHex)
+    {
+        g.setColor(0x11192B);
+        g.fillRect(x, y, sz, sz);
+        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
+        {
+            Texture2D tex = GetPetAvatar(petItemId);
+            if (tex != null)
+            {
+                int z = mGraphics.zoomLevel;
+                if (z < 1) z = 1;
+                Color prev = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect((x + 1) * z, (y + 1) * z, (sz - 2) * z, (sz - 2) * z), tex);
+                GUI.color = prev;
+            }
+        }
+        g.setColor(borderHex);
+        g.drawRect(x, y, sz, sz);
     }
 
     public override void update()
@@ -697,7 +1033,7 @@ public class ZeusPetArenaScr : mScreen
     public override void paint(mGraphics g)
     {
         GameScr.gI().paint(g);
-        g.setColor(0, 0.70f);
+        g.setColor(0, 0.72f);
         g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
 
         int pw = 428;
@@ -706,8 +1042,8 @@ public class ZeusPetArenaScr : mScreen
         int py = (GameCanvas.h - ph) / 2;
 
         string sub = _inBattle
-            ? ("Lượt " + _turnNum + "/20  •  Tốc độ x" + _speedMult)
-            : ("Lực chiến Pet của bạn: " + FmtNum(ZeusBattlePetScr.petPower));
+            ? ("Lượt " + _turnNum + "/20  •  x" + _speedMult + "  •  " + (_autoUlt ? "TỰ ĐỘNG" : "THỦ CÔNG"))
+            : ("Pet của bạn: " + (ZeusBattlePetScr.hasActivePet ? (ZeusBattlePetScr.petName + " • LC " + FmtNum(ZeusBattlePetScr.petPower)) : "Chưa đeo Pet"));
         ZeusUI.DrawDragonFrame(g, false, px, py, "ĐẤU TRƯỜNG PET 1v1", sub);
 
         int bx = px + 18;
@@ -718,17 +1054,18 @@ public class ZeusPetArenaScr : mScreen
         if (_inBattle)
         {
             PaintBattleArena(g, bx, by, bw, bh);
+            if (_showLogPopup) PaintLogPopup(g, px + 34, py + 38, pw - 68, ph - 58);
             return;
         }
 
-        // 2 Tabs: DAU 1v1 | BXH PET
+        // 2 Tabs + Back
         ZeusUI.DrawDragonBtn(g, bx, by, 120, 20, _tab == 0 ? 1 : 0, "ĐẤU PET 1v1");
         ZeusUI.DrawDragonBtn(g, bx + 126, by, 120, 20, _tab == 1 ? 1 : 0, "BXH TOP PET");
         ZeusUI.DrawDragonBtn(g, bx + bw - 82, by, 82, 20, 0, "QUAY LẠI");
 
         int listY = by + 24;
         int listH = bh - 24;
-        g.setColor(0x0E1424);
+        g.setColor(0x0D1424);
         g.fillRect(bx, listY, bw, listH);
         g.setColor(0xD4AF37);
         g.drawRect(bx, listY, bw, listH);
@@ -742,62 +1079,166 @@ public class ZeusPetArenaScr : mScreen
 
             int start = _listPage * perPage;
             int end = System.Math.Min(_opponents.Count, start + perPage);
-            int ry = listY + 6;
+            int ry = listY + 5;
             for (int i = start; i < end; i++)
             {
                 ArenaEntry e = _opponents[i];
-                g.setColor(e.isAi ? 0x162036 : 0x241D14);
-                g.fillRect(bx + 6, ry, bw - 12, 32);
-                g.setColor(e.isAi ? 0x4A608A : 0xF5C542);
-                g.drawRect(bx + 6, ry, bw - 12, 32);
+                g.setColor(e.isAi ? 0x152038 : 0x261E14);
+                g.fillRect(bx + 6, ry, bw - 12, 33);
+                g.setColor(e.isAi ? 0x4A6491 : 0xF5C542);
+                g.drawRect(bx + 6, ry, bw - 12, 33);
 
-                string tag = e.isAi ? "[AI] " : "[PVP] ";
-                mFont.tahoma_7b_yellow.drawString(g, tag + e.petName + " Lv." + e.level + " (+" + e.tier + ")", bx + 12, ry + 3, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, "Chủ: " + e.ownerName + " • LC: " + FmtNum(e.power) + " • HP: " + FmtNum(e.hp), bx + 12, ry + 16, mFont.LEFT);
-                ZeusUI.DrawDragonBtn(g, bx + bw - 82, ry + 5, 70, 22, 1, "THÁCH ĐẤU");
+                DrawAvatarBox(g, e.petItemId, bx + 10, ry + 3, 27, GetHeroThemeColor(e.heroCode));
+
+                string tag = "[" + (string.IsNullOrEmpty(e.difficultyTag) ? (e.isAi ? "AI" : "PVP") : e.difficultyTag) + "] ";
+                mFont.tahoma_7b_yellow.drawString(g, tag + e.petName + " Lv." + e.level + " (+" + e.tier + ")", bx + 42, ry + 3, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, e.ownerName + " • LC:" + FmtNum(e.power) + " • HP:" + FmtNum(e.hp) + " • Tốc:" + e.aspd, bx + 42, ry + 17, mFont.LEFT);
+
+                ZeusUI.DrawDragonBtn(g, bx + bw - 108, ry + 6, 42, 21, 0, "SOI");
+                ZeusUI.DrawDragonBtn(g, bx + bw - 62, ry + 6, 52, 21, 1, "ĐẤU");
                 ry += 35;
             }
             if (totalPages > 1)
             {
-                ZeusUI.DrawDragonBtn(g, bx + 8, listY + listH - 22, 62, 18, 0, "< TRƯỚC");
-                mFont.tahoma_7_yellow.drawString(g, "Trang " + (_listPage + 1) + " / " + totalPages, bx + bw / 2, listY + listH - 19, mFont.CENTER);
-                ZeusUI.DrawDragonBtn(g, bx + bw - 70, listY + listH - 22, 62, 18, 0, "SAU >");
+                ZeusUI.DrawDragonBtn(g, bx + 8, listY + listH - 21, 62, 18, 0, "< TRƯỚC");
+                mFont.tahoma_7_yellow.drawString(g, "Trang " + (_listPage + 1) + " / " + totalPages, bx + bw / 2, listY + listH - 18, mFont.CENTER);
+                ZeusUI.DrawDragonBtn(g, bx + bw - 70, listY + listH - 21, 62, 18, 0, "SAU >");
             }
         }
         else
         {
             // BXH TOP PET
-            mFont.tahoma_7b_yellow.drawString(g, "TOP", bx + 18, listY + 5, mFont.CENTER);
-            mFont.tahoma_7b_yellow.drawString(g, "CHỦ NHÂN", bx + 44, listY + 5, mFont.LEFT);
-            mFont.tahoma_7b_yellow.drawString(g, "PET", bx + 150, listY + 5, mFont.LEFT);
-            mFont.tahoma_7b_yellow.drawString(g, "LỰC CHIẾN", bx + 275, listY + 5, mFont.LEFT);
-            mFont.tahoma_7b_yellow.drawString(g, "ĐIỂM", bx + bw - 14, listY + 5, mFont.RIGHT);
+            mFont.tahoma_7b_yellow.drawString(g, "TOP", bx + 16, listY + 5, mFont.CENTER);
+            mFont.tahoma_7b_yellow.drawString(g, "CHỦ NHÂN & PET", bx + 54, listY + 5, mFont.LEFT);
+            mFont.tahoma_7b_yellow.drawString(g, "LỰC CHIẾN", bx + 220, listY + 5, mFont.LEFT);
+            mFont.tahoma_7b_yellow.drawString(g, "ĐIỂM", bx + 318, listY + 5, mFont.RIGHT);
             g.setColor(0x3B4C73);
             g.fillRect(bx + 6, listY + 18, bw - 12, 1);
 
             if (_serverEntries.Count == 0)
             {
-                mFont.tahoma_7_white.drawString(g, "Đang tải BXH Pet từ máy chủ...", bx + bw / 2, listY + 60, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Đang tải BXH Top Pet từ máy chủ...", bx + bw / 2, listY + 64, mFont.CENTER);
             }
             else
             {
+                int perBxh = 6;
+                int totalBxhPages = System.Math.Max(1, (_serverEntries.Count + perBxh - 1) / perBxh);
+                if (_bxhPage >= totalBxhPages) _bxhPage = totalBxhPages - 1;
+                int st = _bxhPage * perBxh;
+                int en = System.Math.Min(_serverEntries.Count, st + perBxh);
                 int ry = listY + 22;
-                int maxR = System.Math.Min(8, _serverEntries.Count);
-                for (int i = 0; i < maxR; i++)
+                for (int i = st; i < en; i++)
                 {
                     ArenaEntry e = _serverEntries[i];
-                    g.setColor((i % 2 == 0) ? 0x151E32 : 0x111829);
-                    g.fillRect(bx + 6, ry, bw - 12, 16);
-                    mFont rFont = (i == 0) ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white;
-                    rFont.drawString(g, "#" + (i + 1), bx + 18, ry + 2, mFont.CENTER);
-                    rFont.drawString(g, e.ownerName, bx + 44, ry + 2, mFont.LEFT);
-                    mFont.tahoma_7_yellow.drawString(g, e.petName + " +" + e.tier, bx + 150, ry + 2, mFont.LEFT);
-                    mFont.tahoma_7_green.drawString(g, FmtNum(e.power), bx + 275, ry + 2, mFont.LEFT);
-                    mFont.tahoma_7_white.drawString(g, e.arenaScore.ToString(), bx + bw - 14, ry + 2, mFont.RIGHT);
-                    ry += 17;
+                    g.setColor((i % 2 == 0) ? 0x151E32 : 0x101728);
+                    g.fillRect(bx + 6, ry, bw - 12, 20);
+                    mFont rFont = (i == 0) ? mFont.tahoma_7b_yellow : (i <= 2 ? mFont.tahoma_7_yellow : mFont.tahoma_7_white);
+                    rFont.drawString(g, "#" + (i + 1), bx + 16, ry + 4, mFont.CENTER);
+                    DrawAvatarBox(g, e.petItemId, bx + 30, ry + 1, 18, GetHeroThemeColor(e.heroCode));
+                    rFont.drawString(g, e.ownerName + " (" + e.petName + " +" + e.tier + ")", bx + 54, ry + 4, mFont.LEFT);
+                    mFont.tahoma_7_green.drawString(g, FmtNum(e.power), bx + 220, ry + 4, mFont.LEFT);
+                    mFont.tahoma_7_white.drawString(g, e.arenaScore + " (" + e.arenaWins + "W)", bx + 318, ry + 4, mFont.RIGHT);
+                    ZeusUI.DrawDragonBtn(g, bx + bw - 56, ry + 2, 46, 16, 1, "ĐẤU");
+                    ry += 21;
+                }
+                if (totalBxhPages > 1)
+                {
+                    ZeusUI.DrawDragonBtn(g, bx + 8, listY + listH - 20, 56, 17, 0, "< TRƯỚC");
+                    mFont.tahoma_7_yellow.drawString(g, "Trang " + (_bxhPage + 1) + "/" + totalBxhPages, bx + bw / 2, listY + listH - 17, mFont.CENTER);
+                    ZeusUI.DrawDragonBtn(g, bx + bw - 64, listY + listH - 20, 56, 17, 0, "SAU >");
                 }
             }
         }
+
+        if (_inspectTarget != null)
+        {
+            PaintInspectPopup(g, px + 30, py + 34, pw - 60, ph - 50, _inspectTarget);
+        }
+    }
+
+    private static void PaintInspectPopup(mGraphics g, int x, int y, int w, int h, ArenaEntry opp)
+    {
+        g.setColor(0, 0.72f);
+        g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
+        g.setColor(0x0E1526);
+        g.fillRect(x, y, w, h);
+        g.setColor(0xF5C542);
+        g.drawRect(x, y, w, h);
+        g.drawRect(x + 2, y + 2, w - 4, h - 4);
+
+        mFont.tahoma_7b_yellow.drawString(g, "SO SÁNH CHỈ SỐ TRƯỚC TRẬN", x + w / 2, y + 7, mFont.CENTER);
+
+        // Header: My Pet vs Opponent
+        DrawAvatarBox(g, ZeusBattlePetScr.petItemId, x + 12, y + 24, 30, 0x28C76F);
+        mFont.tahoma_7b_yellow.drawString(g, ZeusBattlePetScr.petName, x + 46, y + 25, mFont.LEFT);
+        mFont.tahoma_7_green.drawString(g, "LC: " + FmtNum(ZeusBattlePetScr.petPower), x + 46, y + 38, mFont.LEFT);
+
+        mFont.tahoma_7b_red.drawString(g, "VS", x + w / 2, y + 31, mFont.CENTER);
+
+        DrawAvatarBox(g, opp.petItemId, x + w - 42, y + 24, 30, 0xE53935);
+        mFont.tahoma_7b_yellow.drawString(g, opp.petName, x + w - 46, y + 25, mFont.RIGHT);
+        mFont.tahoma_7_yellow.drawString(g, "LC: " + FmtNum(opp.power), x + w - 46, y + 38, mFont.RIGHT);
+
+        // 8 Stats comparison table (2 columns x 4 rows)
+        int sy = y + 60;
+        g.setColor(0x141F36);
+        g.fillRect(x + 10, sy, w - 20, 74);
+        g.setColor(0x3B4E73);
+        g.drawRect(x + 10, sy, w - 20, 74);
+
+        PaintCompareRow(g, x + 16, sy + 5, 162, "HP", FmtNum(ZeusBattlePetScr.petHp), FmtNum(opp.hp), ZeusBattlePetScr.petHp >= opp.hp);
+        PaintCompareRow(g, x + w / 2 + 6, sy + 5, 162, "Công", FmtNum(ZeusBattlePetScr.petAtk), FmtNum(opp.atk), ZeusBattlePetScr.petAtk >= opp.atk);
+
+        PaintCompareRow(g, x + 16, sy + 22, 162, "Giáp", FmtNum(ZeusBattlePetScr.petDef), FmtNum(opp.def), ZeusBattlePetScr.petDef >= opp.def);
+        PaintCompareRow(g, x + w / 2 + 6, sy + 22, 162, "Tốc", ZeusBattlePetScr.petAspd.ToString(), opp.aspd.ToString(), ZeusBattlePetScr.petAspd >= opp.aspd);
+
+        PaintCompareRow(g, x + 16, sy + 39, 162, "Crit", ZeusBattlePetScr.petCrit + "%", opp.crit + "%", ZeusBattlePetScr.petCrit >= opp.crit);
+        PaintCompareRow(g, x + w / 2 + 6, sy + 39, 162, "Né", ZeusBattlePetScr.petDodge + "%", opp.dodge + "%", ZeusBattlePetScr.petDodge >= opp.dodge);
+
+        PaintCompareRow(g, x + 16, sy + 56, 162, "C.Xác", ZeusBattlePetScr.petAcc + "%", opp.acc + "%", ZeusBattlePetScr.petAcc >= opp.acc);
+        PaintCompareRow(g, x + w / 2 + 6, sy + 56, 162, "Nộ đầu", ZeusBattlePetScr.petRageStart.ToString(), opp.rageStart.ToString(), ZeusBattlePetScr.petRageStart >= opp.rageStart);
+
+        // Enemy Ultimate info
+        int uy = sy + 80;
+        mFont.tahoma_7b_yellow.drawString(g, "Tuyệt chiêu địch: " + GetUltName(opp.heroCode), x + 12, uy, mFont.LEFT);
+        mFont.tahoma_7_white.drawString(g, GetUltDesc(opp.heroCode), x + 12, uy + 13, mFont.LEFT);
+
+        // Buttons
+        ZeusUI.DrawDragonBtn(g, x + w / 2 - 102, y + h - 28, 96, 22, 1, "THÁCH ĐẤU");
+        ZeusUI.DrawDragonBtn(g, x + w / 2 + 6, y + h - 28, 96, 22, 0, "ĐÓNG LẠI");
+    }
+
+    private static void PaintCompareRow(mGraphics g, int x, int y, int w, string stat, string myVal, string foeVal, bool meHigher)
+    {
+        mFont.tahoma_7_white.drawString(g, stat + ":", x, y, mFont.LEFT);
+        (meHigher ? mFont.tahoma_7_green : mFont.tahoma_7b_red).drawString(g, myVal, x + 46, y, mFont.LEFT);
+        mFont.tahoma_7_white.drawString(g, "vs", x + 100, y, mFont.CENTER);
+        mFont.tahoma_7_yellow.drawString(g, foeVal, x + w - 4, y, mFont.RIGHT);
+    }
+
+    private static void PaintLogPopup(mGraphics g, int x, int y, int w, int h)
+    {
+        g.setColor(0, 0.72f);
+        g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
+        g.setColor(0x0D1322);
+        g.fillRect(x, y, w, h);
+        g.setColor(0xF5C542);
+        g.drawRect(x, y, w, h);
+        mFont.tahoma_7b_yellow.drawString(g, "NHẬT KÝ CHIẾN ĐẤU (" + _battleLogs.Count + " pha)", x + w / 2, y + 7, mFont.CENTER);
+
+        int maxLines = 10;
+        int start = System.Math.Max(0, _battleLogs.Count - maxLines - _logScroll);
+        int end = System.Math.Min(_battleLogs.Count, start + maxLines);
+        int ly = y + 26;
+        for (int i = start; i < end; i++)
+        {
+            string ln = _battleLogs[i];
+            if (ln.Length > 58) ln = ln.Substring(0, 56) + "..";
+            mFont f = ln.Contains("CHÍ MẠNG") ? mFont.tahoma_7b_yellow : (ln.Contains("CHIẾN THẮNG") ? mFont.tahoma_7_green : mFont.tahoma_7_white);
+            f.drawString(g, ln, x + 10, ly, mFont.LEFT);
+            ly += 15;
+        }
+        ZeusUI.DrawDragonBtn(g, x + w / 2 - 48, y + h - 26, 96, 20, 0, "ĐÓNG LOG");
     }
 
     private static void PaintBattleArena(mGraphics g, int bx, int by, int bw, int bh)
@@ -807,18 +1248,78 @@ public class ZeusPetArenaScr : mScreen
         _lastTime = now;
         StepBattleLogic(dt);
 
-        // Arena backdrop
-        g.setColor(0x0D1322);
-        g.fillRect(bx, by, bw, bh);
-        g.setColor(0x1B2945);
-        g.fillRect(bx + 2, by + 115, bw - 4, 48);
-        g.setColor(0xD4AF37);
-        g.drawRect(bx, by, bw, bh);
+        // Screen shake offset
+        int sx = 0, sy = 0;
+        if (_shakeTimer > 0f)
+        {
+            sx = (int)((_rng.NextDouble() * 2.0 - 1.0) * _shakeAmp);
+            sy = (int)((_rng.NextDouble() * 2.0 - 1.0) * _shakeAmp);
+        }
 
-        // Top HUD: My Pet HP/Rage (left) vs Enemy Pet HP/Rage (right)
-        PaintFighterHud(g, _me, bx + 8, by + 6, 165, true);
-        PaintFighterHud(g, _foe, bx + bw - 173, by + 6, 165, false);
-        mFont.tahoma_7b_red.drawString(g, "VS", bx + bw / 2, by + 14, mFont.CENTER);
+        int ax = bx + sx;
+        int ay = by + sy;
+
+        // Multi-layer Royal Arena Stage
+        g.setColor(0x0A1020);
+        g.fillRect(ax, ay, bw, bh);
+        g.setColor(0x111D38);
+        g.fillRect(ax + 2, ay + 2, bw - 4, 88);
+        // Distant arena pillars
+        g.setColor(0x1B2B4F);
+        g.fillRect(ax + 24, ay + 36, 18, 78);
+        g.fillRect(ax + bw - 42, ay + 36, 18, 78);
+        g.fillRect(ax + bw / 2 - 12, ay + 48, 24, 66);
+
+        // Arena Floor + Golden Ring Markings
+        g.setColor(0x1D2D4F);
+        g.fillRect(ax + 2, ay + 112, bw - 4, 52);
+        g.setColor(0x283D69);
+        g.fillRect(ax + 12, ay + 118, bw - 24, 38);
+        g.setColor(0xD4AF37);
+        g.fillRect(ax + 2, ay + 112, bw - 4, 2);
+        g.fillRect(ax + bw / 2 - 1, ay + 114, 2, 46);
+        g.drawRect(ax + bw / 2 - 36, ay + 124, 72, 24);
+
+        g.setColor(0xD4AF37);
+        g.drawRect(ax, ay, bw, bh);
+
+        // Top HUD: My Pet vs Enemy Pet (Avatar + HP + Trail + Shield + Rage + Status Badges)
+        PaintFighterHud(g, _me, ax + 6, ay + 4, 172, true);
+        PaintFighterHud(g, _foe, ax + bw - 178, ay + 4, 172, false);
+
+        // Center VS + Turn badge
+        g.setColor(0x182138);
+        g.fillRect(ax + bw / 2 - 18, ay + 6, 36, 26);
+        g.setColor(0xF5C542);
+        g.drawRect(ax + bw / 2 - 18, ay + 6, 36, 26);
+        mFont.tahoma_7b_red.drawString(g, "VS", ax + bw / 2, ay + 8, mFont.CENTER);
+        mFont.tahoma_7_yellow.drawString(g, "L" + _turnNum, ax + bw / 2, ay + 19, mFont.CENTER);
+
+        // Ground shadows under pets
+        int centerX = ax + bw / 2;
+        int groundY = ay + 147;
+        if (_me != null)
+        {
+            int mx = (int)(centerX + (_me.posX + _me.knockbackX) * 90f);
+            g.setColor(0, 0.45f);
+            g.fillRect(mx - 22, groundY - 4, 44, 8);
+        }
+        if (_foe != null)
+        {
+            int fx = (int)(centerX + (_foe.posX + _foe.knockbackX) * 90f);
+            g.setColor(0, 0.45f);
+            g.fillRect(fx - 22, groundY - 4, 44, 8);
+        }
+
+        // Energy ring wave on Ultimate
+        if (_ringWaveTimer > 0f)
+        {
+            float p = 1f - (_ringWaveTimer / 0.42f);
+            int rx = centerX + (int)(_ringWaveX * 90f);
+            int rad = (int)(16 + p * 68);
+            g.setColor(_ringWaveColor);
+            g.drawRect(rx - rad, groundY - 38 - rad / 2, rad * 2, rad);
+        }
 
         // Render both Spine Pets live at 60 FPS!
         if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
@@ -826,9 +1327,6 @@ public class ZeusPetArenaScr : mScreen
             int zoom = mGraphics.zoomLevel;
             if (zoom < 1) zoom = 1;
             Color prev = GUI.color;
-            GUI.color = Color.white;
-            int centerX = bx + bw / 2;
-            int groundY = by + 146;
 
             if (_mySpine != null && _mySpine.IsReady && _me != null)
             {
@@ -836,7 +1334,10 @@ public class ZeusPetArenaScr : mScreen
                 float mult = _mySpine.RenderScaleMult;
                 float drawSz = 92f * mult;
                 float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
-                float fx = centerX + _me.posX * 92f;
+                float fx = centerX + (_me.posX + _me.knockbackX) * 90f;
+                if (_me.hitFlashTimer > 0f) GUI.color = new Color(1f, 0.45f, 0.45f, 1f);
+                else if (_me.stealth) GUI.color = new Color(0.8f, 0.75f, 1f, 0.55f);
+                else GUI.color = Color.white;
                 GUI.DrawTexture(new Rect((fx - drawSz * 0.5f) * zoom, (groundY - drawSz * footFrac) * zoom, drawSz * zoom, drawSz * zoom), _mySpine.Texture);
             }
             if (_foeSpine != null && _foeSpine.IsReady && _foe != null)
@@ -845,80 +1346,206 @@ public class ZeusPetArenaScr : mScreen
                 float mult = _foeSpine.RenderScaleMult;
                 float drawSz = 92f * mult;
                 float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
-                float fx = centerX + _foe.posX * 92f;
+                float fx = centerX + (_foe.posX + _foe.knockbackX) * 90f;
+                if (_foe.hitFlashTimer > 0f) GUI.color = new Color(1f, 0.45f, 0.45f, 1f);
+                else if (_foe.stealth) GUI.color = new Color(0.8f, 0.75f, 1f, 0.55f);
+                else GUI.color = Color.white;
                 GUI.DrawTexture(new Rect((fx - drawSz * 0.5f) * zoom, (groundY - drawSz * footFrac) * zoom, drawSz * zoom, drawSz * zoom), _foeSpine.Texture);
             }
             GUI.color = prev;
         }
 
+        // Particles VFX
+        for (int i = 0; i < _particles.Count; i++)
+        {
+            VfxParticle p = _particles[i];
+            int pxp = centerX + (int)(p.x * 115f);
+            int pyp = groundY - 26 + (int)p.y;
+            int psz = System.Math.Max(2, (int)(p.size * (p.life / p.maxLife)));
+            g.setColor(p.colorHex);
+            g.fillRect(pxp - psz / 2, pyp - psz / 2, psz, psz);
+        }
+
+        // Stun indicator overhead
+        if (_me != null && _me.stunTurns > 0)
+            mFont.tahoma_7b_yellow.drawString(g, "✦ CHOÁNG ✦", centerX + (int)(_me.posX * 90f), groundY - 82, mFont.CENTER);
+        if (_foe != null && _foe.stunTurns > 0)
+            mFont.tahoma_7b_yellow.drawString(g, "✦ CHOÁNG ✦", centerX + (int)(_foe.posX * 90f), groundY - 82, mFont.CENTER);
+
         // Floating combat numbers
-        int midX = bx + bw / 2;
         for (int i = 0; i < _floats.Count; i++)
         {
             FloatTxt ft = _floats[i];
-            int fx = midX + (int)(ft.x * 130f);
-            int fy = by + 84 + (int)ft.y;
-            mFont fnt = (ft.colorType == 1) ? mFont.tahoma_7b_yellow : (ft.colorType == 2 ? mFont.tahoma_7_green : (ft.colorType == 3 ? mFont.tahoma_7b_red : mFont.tahoma_7_white));
+            int fx = centerX + (int)(ft.x * 125f);
+            int fy = ay + 84 + (int)ft.y;
+            mFont fnt = (ft.colorType == 1) ? mFont.tahoma_7b_yellow
+                : (ft.colorType == 2 ? mFont.tahoma_7_green
+                : (ft.colorType == 3 ? mFont.tahoma_7b_red : mFont.tahoma_7_white));
             fnt.drawString(g, ft.text, fx, fy, mFont.CENTER);
         }
 
-        // Skill / Result Banner
-        if (_bannerTimer > 0f && !string.IsNullOrEmpty(_bannerText))
+        // Ultimate Cut-in Banner (Anime/XDogs style!)
+        if (_cutinTimer > 0f && !_battleFinished)
         {
-            g.setColor(0x161B28);
-            g.fillRect(bx + 54, by + 46, bw - 108, 20);
-            g.setColor(_battleFinished ? (_playerWon ? 0x28C76F : 0xE53935) : 0xF5C542);
-            g.drawRect(bx + 54, by + 46, bw - 108, 20);
-            mFont.tahoma_7b_yellow.drawString(g, _bannerText, bx + bw / 2, by + 50, mFont.CENTER);
+            int cy = ay + 66;
+            g.setColor(0, 0.55f);
+            g.fillRect(ax + 2, cy - 4, bw - 4, 42);
+            g.setColor(_cutinColorHex);
+            g.fillRect(ax + 2, cy - 4, bw - 4, 2);
+            g.fillRect(ax + 2, cy + 36, bw - 4, 2);
+            DrawAvatarBox(g, _cutinPetItemId, ax + 24, cy + 1, 32, _cutinColorHex);
+            mFont.tahoma_7b_yellow.drawString(g, "★ " + _cutinName + " ★", ax + bw / 2 + 12, cy + 3, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "\"" + _cutinQuote + "\"", ax + bw / 2 + 12, cy + 18, mFont.CENTER);
         }
 
-        // Bottom log & controls
+        // Bottom Controls Bar
         g.setColor(0x090D18);
         g.fillRect(bx + 2, by + bh - 28, bw - 4, 26);
-        mFont.tahoma_7_white.drawString(g, _logLine, bx + 8, by + bh - 21, mFont.LEFT);
 
         if (!_battleFinished)
         {
-            ZeusUI.DrawDragonBtn(g, bx + bw - 126, by + bh - 25, 42, 20, _speedMult == 2 ? 1 : 0, "x" + _speedMult);
-            ZeusUI.DrawDragonBtn(g, bx + bw - 80, by + bh - 25, 74, 20, 0, "BỎ QUA");
+            // Manual Ultimate button when in Manual mode and Rage == 100
+            bool ultReady = (!_autoUlt && _me != null && _me.rage >= 100);
+            if (ultReady)
+            {
+                ZeusUI.DrawDragonBtn(g, bx + 6, by + bh - 25, 118, 20, 1, "★ TUNG NỘ 100% ★");
+            }
+            else
+            {
+                string shortLog = _logLine;
+                if (shortLog.Length > 28) shortLog = shortLog.Substring(0, 26) + "..";
+                mFont.tahoma_7_white.drawString(g, shortLog, bx + 8, by + bh - 20, mFont.LEFT);
+            }
+
+            ZeusUI.DrawDragonBtn(g, bx + bw - 196, by + bh - 25, 42, 20, _autoUlt ? 2 : 0, _autoUlt ? "AUTO" : "TAY");
+            ZeusUI.DrawDragonBtn(g, bx + bw - 150, by + bh - 25, 34, 20, _speedMult > 1 ? 1 : 0, "x" + _speedMult);
+            ZeusUI.DrawDragonBtn(g, bx + bw - 112, by + bh - 25, 48, 20, 0, "LOG");
+            ZeusUI.DrawDragonBtn(g, bx + bw - 60, by + bh - 25, 54, 20, 0, "BỎ QUA");
         }
         else
         {
-            ZeusUI.DrawDragonBtn(g, bx + bw - 156, by + bh - 25, 72, 20, 2, "ĐẤU LẠI");
-            ZeusUI.DrawDragonBtn(g, bx + bw - 80, by + bh - 25, 74, 20, 1, "THOÁT");
+            // Victory / Defeat Detailed Summary Modal
+            PaintVictoryModal(g, bx + 20, by + 30, bw - 40, bh - 40);
         }
+    }
+
+    private static void PaintVictoryModal(mGraphics g, int x, int y, int w, int h)
+    {
+        g.setColor(0, 0.72f);
+        g.fillRect(x - 16, y - 24, w + 32, h + 34);
+        g.setColor(0x0E1528);
+        g.fillRect(x, y, w, h);
+        g.setColor(_playerWon ? 0x28C76F : 0xE53935);
+        g.drawRect(x, y, w, h);
+        g.drawRect(x + 2, y + 2, w - 4, h - 4);
+
+        mFont titleF = _playerWon ? mFont.tahoma_7b_yellow : mFont.tahoma_7b_red;
+        titleF.drawString(g, _playerWon ? "★ CHIẾN THẮNG ĐẤU TRƯỜNG ★" : "✖ THẤT BẠI - CỐ GẮNG LẦN SAU ✖", x + w / 2, y + 7, mFont.CENTER);
+        mFont.tahoma_7_white.drawString(g, "Tổng số lượt: " + _turnNum + "  •  " + (_playerWon ? ("+" + (_curOpponent != null && _curOpponent.isAi ? "15" : "25") + " điểm BXH & +1 Thịt Nướng") : "Không mất điểm BXH"), x + w / 2, y + 21, mFont.CENTER);
+
+        // Two-column combat summary
+        int sy = y + 36;
+        g.setColor(0x141F36);
+        g.fillRect(x + 8, sy, w - 16, 78);
+        g.setColor(0x3B4E73);
+        g.drawRect(x + 8, sy, w - 16, 78);
+
+        int col1 = x + 16;
+        int col2 = x + w / 2 + 8;
+        mFont.tahoma_7_green.drawString(g, "PET CỦA BẠN", col1, sy + 4, mFont.LEFT);
+        mFont.tahoma_7_yellow.drawString(g, "ĐỐI THỦ", col2, sy + 4, mFont.LEFT);
+
+        if (_me != null && _foe != null)
+        {
+            mFont.tahoma_7_white.drawString(g, "Sát thương: " + FmtNum(_me.statDmgDealt), col1, sy + 18, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Sát thương: " + FmtNum(_foe.statDmgDealt), col2, sy + 18, mFont.LEFT);
+
+            mFont.tahoma_7_white.drawString(g, "HP đã hồi: " + FmtNum(_me.statHealDone), col1, sy + 32, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "HP đã hồi: " + FmtNum(_foe.statHealDone), col2, sy + 32, mFont.LEFT);
+
+            mFont.tahoma_7_white.drawString(g, "Chí mạng: " + _me.statCrits + "  •  Né: " + _me.statDodges, col1, sy + 46, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Chí mạng: " + _foe.statCrits + "  •  Né: " + _foe.statDodges, col2, sy + 46, mFont.LEFT);
+
+            mFont.tahoma_7_white.drawString(g, "Tuyệt chiêu: " + _me.statUlts + " lần", col1, sy + 60, mFont.LEFT);
+            mFont.tahoma_7_white.drawString(g, "Tuyệt chiêu: " + _foe.statUlts + " lần", col2, sy + 60, mFont.LEFT);
+        }
+
+        // 3 Action Buttons
+        int btnY = y + h - 27;
+        ZeusUI.DrawDragonBtn(g, x + 14, btnY, 96, 21, 2, "ĐẤU LẠI");
+        ZeusUI.DrawDragonBtn(g, x + w / 2 - 48, btnY, 96, 21, 0, "NHẬT KÝ");
+        ZeusUI.DrawDragonBtn(g, x + w - 110, btnY, 96, 21, 1, "VỀ SẢNH");
     }
 
     private static void PaintFighterHud(mGraphics g, Fighter f, int x, int y, int w, bool isLeft)
     {
         if (f == null) return;
-        mFont.tahoma_7b_yellow.drawString(g, f.label, isLeft ? x : (x + w), y, isLeft ? mFont.LEFT : mFont.RIGHT);
-        // HP bar
-        int hy = y + 12;
+        int avSz = 28;
+        int avX = isLeft ? x : (x + w - avSz);
+        int barX = isLeft ? (x + avSz + 4) : x;
+        int barW = w - avSz - 4;
+
+        DrawAvatarBox(g, f.petItemId, avX, y, avSz, GetHeroThemeColor(f.heroCode));
+        mFont.tahoma_7b_yellow.drawString(g, f.label, isLeft ? barX : (barX + barW), y - 1, isLeft ? mFont.LEFT : mFont.RIGHT);
+
+        // HP bar with smooth yellow damage trail + cyan shield overlay
+        int hy = y + 11;
         g.setColor(0x161B28);
-        g.fillRect(x, hy, w, 10);
-        int hpW = (int)((w - 2) * System.Math.Min(1.0, System.Math.Max(0.0, (double)f.hp / (double)System.Math.Max(1L, f.maxHp))));
+        g.fillRect(barX, hy, barW, 10);
+
+        int trailW = (int)((barW - 2) * System.Math.Min(1.0, System.Math.Max(0.0, (double)f.displayHp / (double)System.Math.Max(1L, f.maxHp))));
+        if (trailW > 0)
+        {
+            g.setColor(0xF6B93B);
+            g.fillRect(barX + 1, hy + 1, trailW, 8);
+        }
+        int hpW = (int)((barW - 2) * System.Math.Min(1.0, System.Math.Max(0.0, (double)f.hp / (double)System.Math.Max(1L, f.maxHp))));
         if (hpW > 0)
         {
             g.setColor(isLeft ? 0x28C76F : 0xE53935);
-            g.fillRect(x + 1, hy + 1, hpW, 8);
+            g.fillRect(barX + 1, hy + 1, hpW, 8);
+        }
+        if (f.shield > 0)
+        {
+            int shW = (int)((barW - 2) * System.Math.Min(1.0, (double)f.shield / (double)System.Math.Max(1L, f.maxHp)));
+            if (shW > 0)
+            {
+                g.setColor(0x48DBFB);
+                g.fillRect(barX + 1, hy + 1, shW, 3);
+            }
         }
         g.setColor(0xD4AF37);
-        g.drawRect(x, hy, w, 10);
-        mFont.tahoma_7_white.drawString(g, FmtNum(f.hp) + "/" + FmtNum(f.maxHp), x + w / 2, hy, mFont.CENTER);
+        g.drawRect(barX, hy, barW, 10);
+        string hpTxt = FmtNum(f.hp) + (f.shield > 0 ? ("+" + FmtNum(f.shield)) : ("/" + FmtNum(f.maxHp)));
+        mFont.tahoma_7_white.drawString(g, hpTxt, barX + barW / 2, hy, mFont.CENTER);
 
-        // Rage (No 0/100) bar
+        // Rage bar (0..100)
         int ry = hy + 12;
         g.setColor(0x161B28);
-        g.fillRect(x, ry, w, 7);
-        int rW = (int)((w - 2) * System.Math.Min(1.0, System.Math.Max(0.0, f.rage / 100.0)));
+        g.fillRect(barX, ry, barW, 6);
+        int rW = (int)((barW - 2) * System.Math.Min(1.0, System.Math.Max(0.0, f.rage / 100.0)));
         if (rW > 0)
         {
-            g.setColor(0xF5B041);
-            g.fillRect(x + 1, ry + 1, rW, 5);
+            g.setColor(f.rage >= 100 ? 0xFFEAA7 : 0xF5B041);
+            g.fillRect(barX + 1, ry + 1, rW, 4);
         }
         g.setColor(0x8C7335);
-        g.drawRect(x, ry, w, 7);
+        g.drawRect(barX, ry, barW, 6);
+
+        // Buff / Debuff badges right below Rage bar
+        string badges = "";
+        if (f.shield > 0) badges += "[KHIÊN] ";
+        if (f.stunTurns > 0) badges += "[CHOÁNG] ";
+        if (f.bleedTurns > 0) badges += "[MÁU] ";
+        if (f.blockNext) badges += "[CHẶN] ";
+        if (f.marked) badges += "[DẤU] ";
+        if (f.stealth) badges += "[ẨN] ";
+        if (f.dmgRedTurns > 0) badges += "[GIÁP] ";
+        if (f.hotTurns > 0) badges += "[HỒI] ";
+        if (badges.Length > 0)
+        {
+            mFont.tahoma_7_yellow.drawString(g, badges.Trim(), isLeft ? x : (x + w), ry + 8, isLeft ? mFont.LEFT : mFont.RIGHT);
+        }
     }
 
     public override void updateKey()
@@ -935,6 +1562,8 @@ public class ZeusPetArenaScr : mScreen
         if (GameCanvas.keyPressed[15])
         {
             GameCanvas.clearKeyPressed();
+            if (_showLogPopup) { _showLogPopup = false; return; }
+            if (_inspectTarget != null) { _inspectTarget = null; return; }
             if (_inBattle) { _inBattle = false; DisposeSpines(); return; }
             DisposeSpines();
             ZeusBattlePetScr.gI().switchToMe();
@@ -942,6 +1571,40 @@ public class ZeusPetArenaScr : mScreen
         }
 
         if (!GameCanvas.isPointerJustRelease) return;
+
+        // Log popup buttons
+        if (_showLogPopup)
+        {
+            int lx = px + 34, ly = py + 38, lw = pw - 68, lh = ph - 58;
+            if (GameCanvas.isPointerHoldIn(lx + lw / 2 - 48, ly + lh - 26, 96, 20) || !GameCanvas.isPointerHoldIn(lx, ly, lw, lh))
+            {
+                _showLogPopup = false;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            return;
+        }
+
+        // Inspect popup buttons
+        if (_inspectTarget != null)
+        {
+            int ix = px + 30, iy = py + 34, iw = pw - 60, ih = ph - 50;
+            if (GameCanvas.isPointerHoldIn(ix + iw / 2 - 102, iy + ih - 28, 96, 22))
+            {
+                ArenaEntry t = _inspectTarget;
+                _inspectTarget = null;
+                StartBattle(t);
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(ix + iw / 2 + 6, iy + ih - 28, 96, 22) || !GameCanvas.isPointerHoldIn(ix, iy, iw, ih))
+            {
+                _inspectTarget = null;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            return;
+        }
 
         // Close X button
         if (GameCanvas.isPointerHoldIn(px + pw - 36, py + 4, 34, 34))
@@ -957,13 +1620,38 @@ public class ZeusPetArenaScr : mScreen
         {
             if (!_battleFinished)
             {
-                if (GameCanvas.isPointerHoldIn(bx + bw - 126, by + bh - 25, 42, 20))
+                // Manual Ult button
+                if (!_autoUlt && _me != null && _me.rage >= 100 && GameCanvas.isPointerHoldIn(bx + 6, by + bh - 25, 118, 20))
                 {
-                    _speedMult = (_speedMult == 1) ? 2 : 1;
+                    _manualUltQueued = true;
+                    AddLog("Đã nạp lệnh TUNG TUYỆT CHIÊU ở lượt tiếp theo!");
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(bx + bw - 80, by + bh - 25, 74, 20))
+                // AUTO / TAY
+                if (GameCanvas.isPointerHoldIn(bx + bw - 196, by + bh - 25, 42, 20))
+                {
+                    _autoUlt = !_autoUlt;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                // x1 / x2 / x3
+                if (GameCanvas.isPointerHoldIn(bx + bw - 150, by + bh - 25, 34, 20))
+                {
+                    _speedMult = (_speedMult >= 3) ? 1 : (_speedMult + 1);
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                // LOG
+                if (GameCanvas.isPointerHoldIn(bx + bw - 112, by + bh - 25, 48, 20))
+                {
+                    _showLogPopup = true;
+                    _logScroll = 0;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                // BO QUA
+                if (GameCanvas.isPointerHoldIn(bx + bw - 60, by + bh - 25, 54, 20))
                 {
                     SkipBattleToEnd();
                     GameCanvas.clearAllPointerEvent();
@@ -972,13 +1660,22 @@ public class ZeusPetArenaScr : mScreen
             }
             else
             {
-                if (GameCanvas.isPointerHoldIn(bx + bw - 156, by + bh - 25, 72, 20) && _curOpponent != null)
+                int mx = bx + 20, my = by + 30, mw = bw - 40, mh = bh - 40;
+                int btnY = my + mh - 27;
+                if (GameCanvas.isPointerHoldIn(mx + 14, btnY, 96, 21) && _curOpponent != null)
                 {
                     StartBattle(_curOpponent);
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(bx + bw - 80, by + bh - 25, 74, 20))
+                if (GameCanvas.isPointerHoldIn(mx + mw / 2 - 48, btnY, 96, 21))
+                {
+                    _showLogPopup = true;
+                    _logScroll = 0;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(mx + mw - 110, btnY, 96, 21))
                 {
                     _inBattle = false;
                     DisposeSpines();
@@ -1012,20 +1709,21 @@ public class ZeusPetArenaScr : mScreen
             return;
         }
 
+        int listY = by + 24;
+        int listH = bh - 24;
+
         if (_tab == 0)
         {
-            int listY = by + 24;
-            int listH = bh - 24;
             int perPage = 4;
             int totalPages = System.Math.Max(1, (_opponents.Count + perPage - 1) / perPage);
 
-            if (totalPages > 1 && GameCanvas.isPointerHoldIn(bx + 8, listY + listH - 22, 62, 18))
+            if (totalPages > 1 && GameCanvas.isPointerHoldIn(bx + 8, listY + listH - 21, 62, 18))
             {
                 if (_listPage > 0) _listPage--;
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            if (totalPages > 1 && GameCanvas.isPointerHoldIn(bx + bw - 70, listY + listH - 22, 62, 18))
+            if (totalPages > 1 && GameCanvas.isPointerHoldIn(bx + bw - 70, listY + listH - 21, 62, 18))
             {
                 if (_listPage < totalPages - 1) _listPage++;
                 GameCanvas.clearAllPointerEvent();
@@ -1034,16 +1732,52 @@ public class ZeusPetArenaScr : mScreen
 
             int start = _listPage * perPage;
             int end = System.Math.Min(_opponents.Count, start + perPage);
-            int ry = listY + 6;
+            int ry = listY + 5;
             for (int i = start; i < end; i++)
             {
-                if (GameCanvas.isPointerHoldIn(bx + bw - 82, ry + 5, 70, 22))
+                if (GameCanvas.isPointerHoldIn(bx + bw - 108, ry + 6, 42, 21))
+                {
+                    _inspectTarget = _opponents[i];
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                if (GameCanvas.isPointerHoldIn(bx + bw - 62, ry + 6, 52, 21))
                 {
                     StartBattle(_opponents[i]);
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
                 ry += 35;
+            }
+        }
+        else
+        {
+            int perBxh = 6;
+            int totalBxhPages = System.Math.Max(1, (_serverEntries.Count + perBxh - 1) / perBxh);
+            if (totalBxhPages > 1 && GameCanvas.isPointerHoldIn(bx + 8, listY + listH - 20, 56, 17))
+            {
+                if (_bxhPage > 0) _bxhPage--;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            if (totalBxhPages > 1 && GameCanvas.isPointerHoldIn(bx + bw - 64, listY + listH - 20, 56, 17))
+            {
+                if (_bxhPage < totalBxhPages - 1) _bxhPage++;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            int st = _bxhPage * perBxh;
+            int en = System.Math.Min(_serverEntries.Count, st + perBxh);
+            int ry = listY + 22;
+            for (int i = st; i < en; i++)
+            {
+                if (GameCanvas.isPointerHoldIn(bx + bw - 56, ry + 2, 46, 16))
+                {
+                    _inspectTarget = _serverEntries[i];
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                ry += 21;
             }
         }
     }
