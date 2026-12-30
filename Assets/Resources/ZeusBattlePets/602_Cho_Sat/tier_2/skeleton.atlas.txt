@@ -1,0 +1,486 @@
+
+GTX_skin_02_P00_1.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00000
+  rotate: true
+  xy: 1, 160
+  size: 149, 150
+  orig: 170, 171
+  offset: 11, 10
+  index: -1
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00006
+  rotate: false
+  xy: 152, 83
+  size: 216, 216
+  orig: 232, 231
+  offset: 9, 8
+  index: -1
+GTX_skin_02_P00_attack/zidan/bygtg_gj_zd_00003
+  rotate: false
+  xy: 365, 300
+  size: 119, 116
+  orig: 130, 130
+  offset: 6, 7
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_d_00029
+  rotate: false
+  xy: 1, 339
+  size: 83, 83
+  orig: 92, 91
+  offset: 5, 4
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_gs_00000
+  rotate: false
+  xy: 125, 422
+  size: 124, 63
+  orig: 147, 74
+  offset: 12, 6
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_gx_00000
+  rotate: false
+  xy: 1, 423
+  size: 123, 62
+  orig: 141, 71
+  offset: 9, 4
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_s_00004
+  rotate: true
+  xy: 85, 310
+  size: 106, 279
+  orig: 106, 302
+  offset: 0, 3
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_x_00033
+  rotate: true
+  xy: 250, 417
+  size: 68, 235
+  orig: 77, 250
+  offset: 5, 8
+  index: -1
+
+GTX_skin_02_P00_2.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00001
+  rotate: false
+  xy: 1, 42
+  size: 234, 234
+  orig: 234, 234
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00002
+  rotate: false
+  xy: 236, 39
+  size: 234, 234
+  orig: 234, 234
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00010
+  rotate: false
+  xy: 274, 274
+  size: 224, 224
+  orig: 234, 234
+  offset: 6, 5
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_ss_00004
+  rotate: false
+  xy: 1, 277
+  size: 272, 221
+  orig: 279, 228
+  offset: 3, 3
+  index: -1
+
+GTX_skin_02_P00_3.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+GTX_skin_02_P00_attack/hit/bygtg_gj_hit_00004
+  rotate: false
+  xy: 1, 1
+  size: 234, 234
+  orig: 234, 234
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P00_skill/bygtg_jn_qq_00000
+  rotate: false
+  xy: 1, 236
+  size: 250, 250
+  orig: 252, 251
+  offset: 1, 1
+  index: -1
+
+GTX_skin_02_P01_1.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+GTX_skin_02_P01_byg_0
+  rotate: true
+  xy: 722, 299
+  size: 53, 51
+  orig: 53, 51
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_1
+  rotate: false
+  xy: 129, 4
+  size: 31, 56
+  orig: 31, 56
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_10
+  rotate: true
+  xy: 730, 249
+  size: 49, 31
+  orig: 49, 31
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_11
+  rotate: false
+  xy: 393, 270
+  size: 145, 83
+  orig: 150, 89
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_12
+  rotate: true
+  xy: 547, 151
+  size: 118, 72
+  orig: 144, 86
+  offset: 26, 0
+  index: -1
+GTX_skin_02_P01_byg_13
+  rotate: false
+  xy: 335, 7
+  size: 124, 93
+  orig: 124, 93
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_14
+  rotate: false
+  xy: 739, 103
+  size: 33, 55
+  orig: 33, 55
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_15
+  rotate: true
+  xy: 636, 405
+  size: 106, 83
+  orig: 106, 83
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_16
+  rotate: true
+  xy: 620, 152
+  size: 117, 73
+  orig: 123, 73
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_17
+  rotate: true
+  xy: 722, 353
+  size: 75, 70
+  orig: 75, 70
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_18
+  rotate: false
+  xy: 608, 2
+  size: 114, 100
+  orig: 114, 103
+  offset: 0, 3
+  index: -1
+GTX_skin_02_P01_byg_181
+  rotate: true
+  xy: 161, 18
+  size: 18, 25
+  orig: 18, 25
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_19
+  rotate: false
+  xy: 443, 103
+  size: 32, 27
+  orig: 32, 27
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_2
+  rotate: true
+  xy: 559, 376
+  size: 135, 76
+  orig: 135, 76
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_20
+  rotate: true
+  xy: 694, 222
+  size: 76, 35
+  orig: 76, 35
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_201
+  rotate: false
+  xy: 425, 102
+  size: 17, 28
+  orig: 17, 28
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_21
+  rotate: false
+  xy: 694, 159
+  size: 53, 62
+  orig: 53, 62
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_22
+  rotate: true
+  xy: 576, 270
+  size: 105, 74
+  orig: 105, 74
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_23
+  rotate: false
+  xy: 784, 470
+  size: 35, 41
+  orig: 35, 41
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_24
+  rotate: false
+  xy: 161, 1
+  size: 17, 16
+  orig: 17, 16
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_25
+  rotate: false
+  xy: 1, 1
+  size: 6, 6
+  orig: 6, 6
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_26
+  rotate: true
+  xy: 10, 8
+  size: 8, 7
+  orig: 8, 7
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_27
+  rotate: false
+  xy: 302, 354
+  size: 132, 157
+  orig: 132, 157
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_28
+  rotate: true
+  xy: 187, 2
+  size: 84, 78
+  orig: 84, 82
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_29
+  rotate: false
+  xy: 425, 131
+  size: 121, 138
+  orig: 123, 138
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_3
+  rotate: true
+  xy: 651, 299
+  size: 105, 70
+  orig: 105, 70
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_30
+  rotate: false
+  xy: 174, 350
+  size: 127, 161
+  orig: 127, 161
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_31
+  rotate: true
+  xy: 49, 61
+  size: 199, 100
+  orig: 199, 100
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_32
+  rotate: true
+  xy: 150, 87
+  size: 173, 106
+  orig: 173, 107
+  offset: 0, 1
+  index: -1
+GTX_skin_02_P01_byg_33
+  rotate: false
+  xy: 174, 263
+  size: 108, 86
+  orig: 108, 86
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_331
+  rotate: false
+  xy: 494, 110
+  size: 51, 20
+  orig: 51, 20
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_34
+  rotate: true
+  xy: 257, 101
+  size: 161, 111
+  orig: 161, 112
+  offset: 0, 1
+  index: -1
+GTX_skin_02_P01_byg_35
+  rotate: true
+  xy: 161, 37
+  size: 23, 25
+  orig: 23, 25
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_36
+  rotate: false
+  xy: 1, 8
+  size: 8, 8
+  orig: 8, 8
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_37
+  rotate: true
+  xy: 476, 106
+  size: 24, 17
+  orig: 24, 17
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_38
+  rotate: true
+  xy: 460, 1
+  size: 101, 105
+  orig: 101, 105
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_39
+  rotate: false
+  xy: 49, 2
+  size: 79, 58
+  orig: 79, 58
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_4
+  rotate: true
+  xy: 283, 265
+  size: 84, 60
+  orig: 84, 60
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_40
+  rotate: true
+  xy: 369, 112
+  size: 151, 55
+  orig: 151, 55
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_41
+  rotate: true
+  xy: 723, 10
+  size: 92, 66
+  orig: 92, 66
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_42
+  rotate: true
+  xy: 266, 4
+  size: 96, 68
+  orig: 96, 68
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_43
+  rotate: false
+  xy: 610, 108
+  size: 72, 42
+  orig: 72, 42
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_44
+  rotate: true
+  xy: 344, 264
+  size: 89, 48
+  orig: 89, 48
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_45
+  rotate: false
+  xy: 1, 261
+  size: 172, 250
+  orig: 172, 250
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_46
+  rotate: true
+  xy: 539, 270
+  size: 91, 36
+  orig: 91, 36
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_47
+  rotate: true
+  xy: 720, 429
+  size: 82, 63
+  orig: 82, 63
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_5
+  rotate: true
+  xy: 435, 362
+  size: 149, 123
+  orig: 149, 123
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_6
+  rotate: true
+  xy: 683, 103
+  size: 48, 55
+  orig: 52, 55
+  offset: 4, 0
+  index: -1
+GTX_skin_02_P01_byg_7
+  rotate: true
+  xy: 566, 1
+  size: 101, 41
+  orig: 101, 41
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_8
+  rotate: true
+  xy: 150, 61
+  size: 25, 36
+  orig: 25, 36
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_byg_9
+  rotate: false
+  xy: 547, 103
+  size: 62, 47
+  orig: 62, 47
+  offset: 0, 0
+  index: -1
+GTX_skin_02_P01_yinying
+  rotate: true
+  xy: 1, 17
+  size: 243, 47
+  orig: 243, 47
+  offset: 0, 0
+  index: -1
