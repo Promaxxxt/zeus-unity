@@ -62,9 +62,9 @@ public class ZeusBattlePetScr : mScreen
     public static string equippedToyName = "";
     public static string equippedToyDesc = "";
     public static readonly List<BagToyInfo> bagToys = new List<BagToyInfo>();
-    private static bool _showToyPopup = false;
+    private static bool showToyPopup = false;
     private static bool _showSkillPopup = false;
-    private static int _toyPage = 0;
+    private static int toyPopupPage = 0;
     public static sbyte equippedToyExState = 0;
     public static string equippedToyExLine = "";
     public static string[] petSkillNames = new string[4] { "", "", "", "" };
@@ -78,7 +78,8 @@ public class ZeusBattlePetScr : mScreen
     public static void open()
     {
         ZeusUI.Load();
-        _showToyPopup = false;
+        showToyPopup = false;
+        toyPopupPage = 0;
         sendAction(0, 0);
         gI().switchToMe();
     }
@@ -621,17 +622,17 @@ public class ZeusBattlePetScr : mScreen
         if (showToyPopup)
         {
             int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;
-            int ry = y + 26;
+            int popY = y + 26;
             if (equippedToyId > 0)
             {
-                if (GameCanvas.isPointerHoldIn(x + 10, ry, w - 20, 21))
+                if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 21))
                 {
                     sendAction(6, 0);
                     showToyPopup = false;
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                ry += 26;
+                popY += 26;
             }
             int perPage = (equippedToyId > 0) ? 4 : 5;
             int totalPages = System.Math.Max(1, (bagToys.Count + perPage - 1) / perPage);
@@ -661,14 +662,14 @@ public class ZeusBattlePetScr : mScreen
             int en = System.Math.Min(bagToys.Count, st + perPage);
             for (int i = st; i < en; i++)
             {
-                if (GameCanvas.isPointerHoldIn(x + 10, ry, w - 20, 26))
+                if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 26))
                 {
                     sendEquipToy(bagToys[i].itemId);
                     showToyPopup = false;
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                ry += 29;
+                popY += 29;
             }
             if (!GameCanvas.isPointerHoldIn(x, y, w, h))
             {
