@@ -84,14 +84,21 @@ public class ZeusSpinePetInstance : IDisposable
         RenderScaleMult = 1.0f;
         try
         {
-            string resDir = "ZeusBattlePets/" + petKey + "/tier_" + tier;
-            TextAsset atlasAsset = Resources.Load<TextAsset>(resDir + "/skeleton.atlas");
-            TextAsset jsonAsset = Resources.Load<TextAsset>(resDir + "/skeleton");
-            if (atlasAsset == null || jsonAsset == null)
+            string resDir = "";
+            TextAsset atlasAsset = null;
+            TextAsset jsonAsset = null;
+            for (int tryT = tier; tryT >= 0; tryT--)
             {
-                resDir = "ZeusBattlePets/" + petKey + "/tier_0";
-                atlasAsset = Resources.Load<TextAsset>(resDir + "/skeleton.atlas");
-                jsonAsset = Resources.Load<TextAsset>(resDir + "/skeleton");
+                string cand = "ZeusBattlePets/" + petKey + "/tier_" + tryT;
+                TextAsset a = Resources.Load<TextAsset>(cand + "/skeleton.atlas");
+                TextAsset j = Resources.Load<TextAsset>(cand + "/skeleton");
+                if (a != null && j != null)
+                {
+                    resDir = cand;
+                    atlasAsset = a;
+                    jsonAsset = j;
+                    break;
+                }
             }
             if (atlasAsset == null || jsonAsset == null)
             {

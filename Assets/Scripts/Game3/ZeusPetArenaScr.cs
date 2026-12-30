@@ -374,19 +374,19 @@ public class ZeusPetArenaScr : mScreen
             case 505: return "180% Công + 25% Choáng + Hồi sinh 1 lần 30% HP";
             case 201: return "350% Công + càng mất HP đánh càng mạnh (HP<30% hồi 15% x3 lượt)";
             case 202: return "220% Công + 25% Choáng + đánh thường tự hồi máu (HP<30% hồi 40%)";
-            case 303: return "500% Công (+30% Crit) + trừ 50 Nộ địch + Tàng hình (+50% Công)";
+            case 303: return "340% Công (+20% Crit) + trừ 40 Nộ địch + Tàng hình (+40% Công)";
             case 402: return "250% Công + 30% Choáng + 25% phản Choáng khi bị đánh";
-            case 110: return "320% Công + Khiên 20% HP + 25% Choáng";
+            case 110: return "280% Công + Khiên 16% HP + 25% Choáng";
             case 210: return "210% Công + Khiên kiên cường + Đánh thường kèm 15% HP chuẩn";
-            case 310: return "400% Công + Hút máu 100% sát thương gây ra";
+            case 310: return "310% Công + Hút máu 35% (50% khi tung Tuyệt Chiêu)";
             case 410: return "300% Công + Khiên Kết Giới 30% HP + 35% Đóng Băng";
             case 501: return "Hồi 240% Công HP + Xóa khống chế + Đánh hồi máu & tăng Công";
-            case 510: return "Xóa khống chế + Khiên 200% Công + Cuối lượt hồi 15% HP";
+            case 510: return "Xóa khống chế + Khiên 180% Công + Cuối lượt hồi 10% HP";
             case 601: return "300% Công + Tăng 60% ST lên địch dính khống chế/chảy máu";
-            case 602: return "Liên xạ 4 phát 380% Công + Tích tầng Plasma tăng Công & Crit";
-            case 610: return "Bắn loạt tên lửa 360% Công + Trừ 40 Nộ & 35% Choáng";
-            case 801: return "420% Công + Hồi 30% HP tối đa sau hành động";
-            case 802: return "300% Công + 40% Câm lặng trừ Nộ + Hút máu 60% ST";
+            case 602: return "Liên xạ 4 phát 320% Công (+12% Crit) + Tích tầng Plasma tăng Công";
+            case 610: return "Bắn loạt tên lửa 300% Công + Trừ 30 Nộ & 30% Choáng";
+            case 801: return "300% Công + Hồi 10% HP tối đa sau mỗi hành động";
+            case 802: return "260% Công + 35% Câm lặng trừ 35 Nộ + Hút máu 30% ST";
             default: return "Tung tuyệt chiêu gây sát thương lớn";
         }
     }
@@ -672,7 +672,7 @@ public class ZeusPetArenaScr : mScreen
         if (atkF.hotTurns > 0)
         {
             atkF.hotTurns--;
-            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.15));
+            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.10));
             atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + h);
             atkF.statHealDone += h;
             SpawnFloat("+" + FmtNum(h), atkX, 2);
@@ -799,19 +799,19 @@ public class ZeusPetArenaScr : mScreen
                 case 505: mult = 1.80; if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
                 case 201: mult = 3.50; break;
                 case 202: mult = 2.20; if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
-                case 303: mult = 5.00; extraCrit = 30; defF.rage = System.Math.Max(0, defF.rage - 50); break;
+                case 303: mult = 3.40; extraCrit = 20; defF.rage = System.Math.Max(0, defF.rage - 40); break;
                 case 402: mult = 2.50; if (_rng.Next(100) < 30) defF.stunTurns = 1; break;
-                case 110: mult = 3.20; atkF.shield += (long)(atkF.maxHp * 0.20); if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
+                case 110: mult = 2.80; atkF.shield += (long)(atkF.maxHp * 0.16); if (_rng.Next(100) < 25) defF.stunTurns = 1; break;
                 case 210: mult = 2.10; atkF.shield += (long)(atkF.maxHp * 0.18); atkF.dmgRedTurns = 2; atkF.dmgRedPct = 30; break;
-                case 310: mult = 4.00; break;
+                case 310: mult = 3.10; break;
                 case 410: mult = 3.00; atkF.shield += (long)(atkF.maxHp * 0.25); if (_rng.Next(100) < 35) defF.stunTurns = 1; break;
                 case 501: mult = 1.60; { long h501 = effAtk * 2 + effAtk / 2; atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + h501); atkF.statHealDone += h501; SpawnFloat("+" + FmtNum(h501), atkX, 2); } break;
-                case 510: mult = 2.00; atkF.shield += effAtk * 2; break;
+                case 510: mult = 2.00; atkF.shield += (long)(effAtk * 1.8); break;
                 case 601: mult = (defF.stunTurns > 0 || defF.bleedTurns > 0) ? 4.20 : 3.00; break;
-                case 602: mult = 3.80; extraCrit = 15; atkF.atk = (long)(atkF.atk * 1.15); break;
-                case 610: mult = 3.60; defF.rage = System.Math.Max(0, defF.rage - 40); if (_rng.Next(100) < 35) defF.stunTurns = 1; break;
-                case 801: mult = 4.20; break;
-                case 802: mult = 3.00; if (_rng.Next(100) < 40) defF.rage = System.Math.Max(0, defF.rage - 50); break;
+                case 602: mult = 3.20; extraCrit = 12; atkF.atk = (long)(atkF.atk * 1.10); break;
+                case 610: mult = 3.00; defF.rage = System.Math.Max(0, defF.rage - 30); if (_rng.Next(100) < 30) defF.stunTurns = 1; break;
+                case 801: mult = 3.00; break;
+                case 802: mult = 2.60; if (_rng.Next(100) < 35) defF.rage = System.Math.Max(0, defF.rage - 35); break;
                 default: mult = 2.20; break;
             }
         }
@@ -898,12 +898,12 @@ public class ZeusPetArenaScr : mScreen
         // Lifesteal & post-action heal passives (310, 802, 510, 801)
         if (atkF.heroCode == 310 && finalDmg > 0)
         {
-            long ls = System.Math.Min(atkF.maxHp - atkF.hp, finalDmg);
+            long ls = System.Math.Min(atkF.maxHp - atkF.hp, (long)(finalDmg * (useUlt ? 0.50 : 0.35)));
             if (ls > 0) { atkF.hp += ls; atkF.statHealDone += ls; SpawnFloat("+" + FmtNum(ls), atkX, 2); }
         }
         else if (atkF.heroCode == 802 && finalDmg > 0)
         {
-            long ls = System.Math.Min(atkF.maxHp - atkF.hp, (long)(finalDmg * 0.60));
+            long ls = System.Math.Min(atkF.maxHp - atkF.hp, (long)(finalDmg * 0.30));
             if (ls > 0) { atkF.hp += ls; atkF.statHealDone += ls; SpawnFloat("+" + FmtNum(ls), atkX, 2); }
         }
         else if (atkF.heroCode == 510 && atkF.hp > 0)
@@ -915,7 +915,7 @@ public class ZeusPetArenaScr : mScreen
         }
         else if (atkF.heroCode == 801 && atkF.hp > 0)
         {
-            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.20));
+            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.10));
             atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + h);
             atkF.statHealDone += h;
             SpawnFloat("+" + FmtNum(h), atkX, 2);
