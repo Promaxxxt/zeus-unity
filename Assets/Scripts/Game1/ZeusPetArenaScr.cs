@@ -176,6 +176,9 @@ public class ZeusPetArenaScr : mScreen
     private static bool _meTurnNow = true;
     private static bool _roundSecondPending = false;
     private static bool _secondIsMe = false;
+    private static bool _pendingUseUlt = false;
+    private static bool _impactPending = false;
+    private static float _impactTimer = 0f;
     private static System.Random _rng = new System.Random();
 
     public static void OpenFromPetScr()
@@ -441,12 +444,12 @@ public class ZeusPetArenaScr : mScreen
 
         object[][] aiSpecs = new object[][]
         {
-            new object[] { "AI Tập Sự", 2358, 402, "402_Cau_Be_Nhen", "Cậu Bé Nhện", 0.80, "DỄ", 0 },
+            new object[] { "AI Tập Sự", 2358, 402, "402_Nguoi_Nhen", "Cậu Bé Nhện", 0.80, "DỄ", 0 },
             new object[] { "AI Võ Thánh", 2352, 101, "101_Quan_Vu", "Quan Vũ", 0.96, "NGANG", 0 },
             new object[] { "AI Ngọa Long", 2353, 401, "401_Gia_Cat_Luong", "Gia Cát Lượng", 1.04, "NGANG", 50 },
             new object[] { "AI Chiến Thần", 2351, 102, "102_Lu_Bo", "Lữ Bố", 1.18, "KHÓ", 20 },
             new object[] { "AI Đại Thánh", 2350, 301, "301_Ngo_Khong", "Tôn Ngộ Không", 1.32, "BOSS", 30 },
-            new object[] { "AI Kỵ Sĩ Đêm", 2357, 303, "303_Cun_Nguoi_Doi", "Cún Người Dơi", 1.24, "KHÓ", 25 }
+            new object[] { "AI Kỵ Sĩ Đêm", 2357, 303, "303_Cho_Doi", "Cún Người Dơi", 1.24, "KHÓ", 25 }
         };
 
         for (int i = 0; i < aiSpecs.Length; i++)
@@ -568,6 +571,9 @@ public class ZeusPetArenaScr : mScreen
         _manualUltQueued = false;
         _turnNum = 0;
         _phase = 0;
+        _pendingUseUlt = false;
+        _impactPending = false;
+        _impactTimer = 0f;
         _stepTimer = 0.45f;
         _lastTime = -1f;
         _floats.Clear();
@@ -658,28 +664,25 @@ public class ZeusPetArenaScr : mScreen
         }
     }
 
-    private static void ExecuteFighterTurn(bool isMe)
+    // Phase 0: Start-of-turn HoT/Bleed/Stun check & decide Normal vs Ult (NO attack damage yet!)
+    private static bool PrepareFighterTurn(bool isMe, out bool useUltOut)
     {
+        useUltOut = false;
         Fighter atkF = isMe ? _me : _foe;
         Fighter defF = isMe ? _foe : _me;
-        ZeusSpinePetInstance atkSpine = isMe ? _mySpine : _foeSpine;
         float atkX = isMe ? -0.65f : 0.65f;
-        float defX = isMe ? 0.65f : -0.65f;
+        if (atkF == null || defF == null || atkF.hp <= 0 || defF.hp <= 0) return false;
 
-        if (atkF == null || defF == null || atkF.hp <= 0 || defF.hp <= 0) return;
-
-        // 1. Start-of-turn HoT (Ly Tieu Long)
         if (atkF.hotTurns > 0)
         {
             atkF.hotTurns--;
-            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.10));
+            long h = System.Math.Max(1L, (long)(atkF.maxHp * 0.15));
             atkF.hp = System.Math.Min(atkF.maxHp, atkF.hp + h);
             atkF.statHealDone += h;
             SpawnFloat("+" + FmtNum(h), atkX, 2);
             SpawnParticles(atkX, 7, 0x28C76F, true);
         }
 
-        // 2. Start-of-turn Bleed (Quan Vu)
         if (atkF.bleedTurns > 0)
         {
             atkF.bleedTurns--;
@@ -691,37 +694,39 @@ public class ZeusPetArenaScr : mScreen
             if (atkF.hp <= 0)
             {
                 CheckReviveOrLowHp(atkF, atkX);
-                if (atkF.hp <= 0) { FinishBattle(!isMe); return; }
+                if (atkF.hp <= 0) { FinishBattle(!isMe); return false; }
             }
         }
 
-        // 3. Stun check
         if (atkF.stunTurns > 0)
         {
             atkF.stunTurns--;
             SpawnFloat("BỊ CHOÁNG!", atkX, 3);
             AddLog(atkF.label + " bị choáng, mất lượt!");
-            return;
+            return false;
         }
 
-        // 4. Decide Normal vs Ultimate (respecting Auto/Manual for Player)
         bool canUlt = (atkF.rage >= 100);
-        bool useUlt = false;
         if (canUlt)
         {
             if (isMe)
             {
-                if (_autoUlt || _manualUltQueued)
-                {
-                    useUlt = true;
-                    _manualUltQueued = false;
-                }
+                if (_autoUlt || _manualUltQueued) { useUltOut = true; _manualUltQueued = false; }
             }
             else
             {
-                useUlt = true;
+                useUltOut = true;
             }
         }
+        return true;
+    }
+
+    // Phase 2 start: Play Spine attack/skill animation at strike distance (NO damage yet!)
+    private static float StartStrikeAnimation(bool isMe, bool useUlt)
+    {
+        Fighter atkF = isMe ? _me : _foe;
+        ZeusSpinePetInstance atkSpine = isMe ? _mySpine : _foeSpine;
+        if (atkF == null) return 0.9f;
 
         if (useUlt)
         {
@@ -729,6 +734,29 @@ public class ZeusPetArenaScr : mScreen
             atkF.statUlts++;
             if (atkSpine != null) atkSpine.PlayAnim("Tuyet_chieu", false);
             TriggerCutin(atkF);
+            float dur = (atkSpine != null && atkSpine.ActiveAnimDuration > 0.4f) ? atkSpine.ActiveAnimDuration : 1.55f;
+            return (float)System.Math.Min(2.45, System.Math.Max(1.45, (double)dur + 0.10));
+        }
+        else
+        {
+            atkF.rage = System.Math.Min(100, atkF.rage + 50);
+            if (atkSpine != null) atkSpine.PlayAnim("Danh_thuong", false);
+            float dur = (atkSpine != null && atkSpine.ActiveAnimDuration > 0.35f) ? atkSpine.ActiveAnimDuration : 0.90f;
+            return (float)System.Math.Min(1.35, System.Math.Max(0.82, (double)dur + 0.08));
+        }
+    }
+
+    // Phase 2 impact moment (55% into animation): NOW apply damage, hit-flash, knockback, particles!
+    private static void ApplyFighterImpact(bool isMe, bool useUlt)
+    {
+        Fighter atkF = isMe ? _me : _foe;
+        Fighter defF = isMe ? _foe : _me;
+        float atkX = isMe ? 0.36f : -0.36f;
+        float defX = isMe ? 0.80f : -0.80f;
+        if (atkF == null || defF == null || atkF.hp <= 0 || defF.hp <= 0) return;
+
+        if (useUlt)
+        {
             TriggerShake(5.5f, 0.32f);
             _ringWaveTimer = 0.42f;
             _ringWaveX = defX;
@@ -737,10 +765,27 @@ public class ZeusPetArenaScr : mScreen
         }
         else
         {
-            if (atkSpine != null) atkSpine.PlayAnim("Danh_thuong", false);
-            atkF.rage = System.Math.Min(100, atkF.rage + 50);
-            SpawnParticles(defX, 7, 0xFFD32A, false);
+            SpawnParticles(defX, 8, 0xFFD32A, false);
         }
+
+        ApplyDamageCore(isMe, useUlt, atkF, defF, atkX, defX);
+    }
+
+    // Instant full turn used ONLY by SkipBattleToEnd()
+    private static void ExecuteFighterTurn(bool isMe)
+    {
+        bool useUlt;
+        if (!PrepareFighterTurn(isMe, out useUlt)) return;
+        Fighter atkF = isMe ? _me : _foe;
+        Fighter defF = isMe ? _foe : _me;
+        if (useUlt) { atkF.rage = 0; atkF.statUlts++; }
+        else { atkF.rage = System.Math.Min(100, atkF.rage + 50); }
+        ApplyDamageCore(isMe, useUlt, atkF, defF, isMe ? -0.65f : 0.65f, isMe ? 0.65f : -0.65f);
+    }
+
+    private static void ApplyDamageCore(bool isMe, bool useUlt, Fighter atkF, Fighter defF, float atkX, float defX)
+    {
+        if (atkF == null || defF == null || atkF.hp <= 0 || defF.hp <= 0) return;
 
         // Dynamic ATK scaling (Ly Tieu Long passive: lost 1% HP => +2% ATK; Stealth +50% ATK)
         long effAtk = atkF.atk;
@@ -1063,12 +1108,25 @@ public class ZeusPetArenaScr : mScreen
 
         if (!_inBattle || _battleFinished) return;
 
-        // Smooth dash positions
-        float targetMe = (_phase == 1 && _meTurnNow) ? 0.16f : -1f;
-        float targetFoe = (_phase == 1 && !_meTurnNow) ? -0.16f : 1f;
-        float lerp = (float)System.Math.Min(1.0, effDt * 9.5);
+        // Smooth dash positions: Phase 1 (Dash In) & Phase 2 (Strike at target!) stand right in front of defender (+0.36 / -0.36)
+        bool atStrike = (_phase == 1 || _phase == 2);
+        float targetMe = (atStrike && _meTurnNow) ? 0.36f : -1f;
+        float targetFoe = (atStrike && !_meTurnNow) ? -0.36f : 1f;
+        float lerp = (float)System.Math.Min(1.0, effDt * 12.0);
         _me.posX += (targetMe - _me.posX) * lerp;
         _foe.posX += (targetFoe - _foe.posX) * lerp;
+
+        // Delayed impact moment inside Phase 2 (damage hits ONLY after swing/skill reaches target!)
+        if (_phase == 2 && _impactPending)
+        {
+            _impactTimer -= effDt;
+            if (_impactTimer <= 0f)
+            {
+                _impactPending = false;
+                ApplyFighterImpact(_meTurnNow, _pendingUseUlt);
+                if (_battleFinished) return;
+            }
+        }
 
         _stepTimer -= effDt;
         if (_stepTimer > 0f) return;
@@ -1094,20 +1152,49 @@ public class ZeusPetArenaScr : mScreen
                 _roundSecondPending = false;
             }
 
+            if (!PrepareFighterTurn(_meTurnNow, out _pendingUseUlt))
+            {
+                // Stunned or died to bleed -> brief pause then next turn
+                _phase = 0;
+                _stepTimer = 0.50f;
+                return;
+            }
+
+            // Phase 1: Dash in to exact strike distance with run anim (NO damage yet!)
             _phase = 1;
-            ExecuteFighterTurn(_meTurnNow);
             ZeusSpinePetInstance curSp = _meTurnNow ? _mySpine : _foeSpine;
-            float animDur = (curSp != null && curSp.ActiveAnimDuration > 0.3f) ? curSp.ActiveAnimDuration : 1.0f;
-            float minDur = (_cutinTimer > 0f) ? 1.55f : 0.92f;
-            _stepTimer = (float)System.Math.Min(2.45, System.Math.Max((double)minDur, (double)animDur + 0.12));
+            if (curSp != null) curSp.PlayAnim("paobu", true);
+            _stepTimer = 0.24f;
         }
         else if (_phase == 1)
         {
+            // Phase 2: Play full Danh_thuong / Tuyet_chieu right in front of target; damage lands at 55% of anim!
             _phase = 2;
-            _stepTimer = 0.30f;
+            float fullDur = StartStrikeAnimation(_meTurnNow, _pendingUseUlt);
+            _impactPending = true;
+            _impactTimer = fullDur * (_pendingUseUlt ? 0.52f : 0.56f);
+            _stepTimer = fullDur;
+        }
+        else if (_phase == 2)
+        {
+            // Safety: if impact hasn't fired yet, fire before dashing back
+            if (_impactPending)
+            {
+                _impactPending = false;
+                ApplyFighterImpact(_meTurnNow, _pendingUseUlt);
+                if (_battleFinished) return;
+            }
+            // Phase 3: Dash back to home position
+            _phase = 3;
+            ZeusSpinePetInstance curSp = _meTurnNow ? _mySpine : _foeSpine;
+            if (curSp != null) curSp.PlayAnim("paobu", true);
+            _stepTimer = 0.24f;
         }
         else
         {
+            // Back at home -> idle
+            ZeusSpinePetInstance curSp = _meTurnNow ? _mySpine : _foeSpine;
+            if (curSp != null) curSp.PlayAnim("daiji", true);
             _phase = 0;
             _stepTimer = 0.14f;
         }
@@ -1489,7 +1576,7 @@ public class ZeusPetArenaScr : mScreen
 
             for (int pass = 0; pass < 2; pass++)
             {
-                bool drawMe = (_meTurnNow && _phase == 1) ? (pass == 1) : (pass == 0);
+                bool drawMe = (_meTurnNow && (_phase == 1 || _phase == 2)) ? (pass == 1) : (pass == 0);
                 ZeusSpinePetInstance sp = drawMe ? _mySpine : _foeSpine;
                 Fighter f = drawMe ? _me : _foe;
                 if (sp == null || !sp.IsReady || f == null) continue;

@@ -390,6 +390,22 @@ public class ZeusSpinePetInstance : IDisposable
             }
         }
 
+        // Auto-expand RenderScaleMult if full FX bounds (fMinX..fMaxX, fMinY..fMaxY) exceed the RenderTexture edge!
+        if (isCombat && hasBounds)
+        {
+            float maxMult = isUlt ? 3.8f : 2.6f;
+            float baseOffX = flipX ? -_offsetX : _offsetX;
+            float fxMaxExtentX = (float)System.Math.Max(System.Math.Abs(baseOffX + fMinX * _fitScale), System.Math.Abs(baseOffX + fMaxX * _fitScale));
+            float fxTopY = (-0.82f - _footY * _fitScale) + fMaxY * _fitScale;
+            float fxBotY = (-0.82f - _footY * _fitScale) + fMinY * _fitScale;
+            float fxMaxExtentY = (float)System.Math.Max(System.Math.Abs(fxTopY), System.Math.Abs(fxBotY));
+            float needMult = (float)System.Math.Max((double)fxMaxExtentX, (double)fxMaxExtentY) / 0.90f;
+            if (needMult > RenderScaleMult)
+            {
+                RenderScaleMult = (needMult > maxMult) ? maxMult : needMult;
+            }
+        }
+
         float invMult = 1.0f / RenderScaleMult;
         float useScale = _fitScale * invMult;
         float useOffX = (flipX ? -_offsetX : _offsetX) * invMult;
