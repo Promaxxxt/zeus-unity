@@ -129,6 +129,41 @@ public class ZeusPetArenaScr : mScreen
     private static readonly List<VfxParticle> _particles = new List<VfxParticle>();
     private static readonly List<string> _battleLogs = new List<string>();
     private static readonly Dictionary<int, Texture2D> _avatarCache = new Dictionary<int, Texture2D>();
+    private static Texture2D _arenaBgTex = null;
+    private static bool _arenaBgTried = false;
+    private static Texture2D _shadowTex = null;
+
+    private static Texture2D GetArenaBg()
+    {
+        if (!_arenaBgTried)
+        {
+            _arenaBgTried = true;
+            _arenaBgTex = Resources.Load<Texture2D>("ZeusPetArena/pet_arena_bg");
+        }
+        return _arenaBgTex;
+    }
+
+    private static Texture2D GetShadowTex()
+    {
+        if (_shadowTex != null) return _shadowTex;
+        int w = 48, h = 16;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        float cx = (w - 1) * 0.5f, cy = (h - 1) * 0.5f;
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float dx = (x - cx) / cx;
+                float dy = (y - cy) / cy;
+                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                float a = (d >= 1f) ? 0f : (1f - d * d) * 0.55f;
+                tex.SetPixel(x, y, new Color(0f, 0f, 0f, a));
+            }
+        }
+        tex.Apply();
+        _shadowTex = tex;
+        return _shadowTex;
+    }
 
     private static Fighter _me;
     private static Fighter _foe;
@@ -1259,26 +1294,36 @@ public class ZeusPetArenaScr : mScreen
         int ax = bx + sx;
         int ay = by + sy;
 
-        // Multi-layer Royal Arena Stage
-        g.setColor(0x0A1020);
-        g.fillRect(ax, ay, bw, bh);
-        g.setColor(0x111D38);
-        g.fillRect(ax + 2, ay + 2, bw - 4, 88);
-        // Distant arena pillars
-        g.setColor(0x1B2B4F);
-        g.fillRect(ax + 24, ay + 36, 18, 78);
-        g.fillRect(ax + bw - 42, ay + 36, 18, 78);
-        g.fillRect(ax + bw / 2 - 12, ay + 48, 24, 66);
-
-        // Arena Floor + Golden Ring Markings
-        g.setColor(0x1D2D4F);
-        g.fillRect(ax + 2, ay + 112, bw - 4, 52);
-        g.setColor(0x283D69);
-        g.fillRect(ax + 12, ay + 118, bw - 24, 38);
-        g.setColor(0xD4AF37);
-        g.fillRect(ax + 2, ay + 112, bw - 4, 2);
-        g.fillRect(ax + bw / 2 - 1, ay + 114, 2, 46);
-        g.drawRect(ax + bw / 2 - 36, ay + 124, 72, 24);
+        // Illustrated Royal Colosseum Arena Stage (fallback to drawn stage if texture missing)
+        Texture2D bgTex = GetArenaBg();
+        if (bgTex != null)
+        {
+            g.setColor(0x0A1020);
+            g.fillRect(ax, ay, bw, bh);
+            if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
+            {
+                int zBg = mGraphics.zoomLevel;
+                if (zBg < 1) zBg = 1;
+                Color prevBg = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect((ax + 1) * zBg, (ay + 1) * zBg, (bw - 2) * zBg, (bh - 28) * zBg), bgTex, ScaleMode.StretchToFill);
+                GUI.color = prevBg;
+            }
+            // Subtle dark top strip behind HUD so HP/Rage bars are ultra readable
+            g.setColor(0, 0.42f);
+            g.fillRect(ax + 1, ay + 1, bw - 2, 42);
+        }
+        else
+        {
+            g.setColor(0x0A1020);
+            g.fillRect(ax, ay, bw, bh);
+            g.setColor(0x111D38);
+            g.fillRect(ax + 2, ay + 2, bw - 4, 88);
+            g.setColor(0x1D2D4F);
+            g.fillRect(ax + 2, ay + 112, bw - 4, 52);
+            g.setColor(0xD4AF37);
+            g.fillRect(ax + 2, ay + 112, bw - 4, 2);
+        }
 
         g.setColor(0xD4AF37);
         g.drawRect(ax, ay, bw, bh);
@@ -1295,20 +1340,27 @@ public class ZeusPetArenaScr : mScreen
         mFont.tahoma_7b_red.drawString(g, "VS", ax + bw / 2, ay + 8, mFont.CENTER);
         mFont.tahoma_7_yellow.drawString(g, "L" + _turnNum, ax + bw / 2, ay + 19, mFont.CENTER);
 
-        // Ground shadows under pets
+        // Soft radial oval ground shadows on the Colosseum stone floor
         int centerX = ax + bw / 2;
-        int groundY = ay + 147;
-        if (_me != null)
+        int groundY = ay + 145;
+        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
         {
-            int mx = (int)(centerX + (_me.posX + _me.knockbackX) * 90f);
-            g.setColor(0, 0.45f);
-            g.fillRect(mx - 22, groundY - 4, 44, 8);
-        }
-        if (_foe != null)
-        {
-            int fx = (int)(centerX + (_foe.posX + _foe.knockbackX) * 90f);
-            g.setColor(0, 0.45f);
-            g.fillRect(fx - 22, groundY - 4, 44, 8);
+            Texture2D shTex = GetShadowTex();
+            int zSh = mGraphics.zoomLevel;
+            if (zSh < 1) zSh = 1;
+            Color prevSh = GUI.color;
+            GUI.color = Color.white;
+            if (_me != null)
+            {
+                float mx = centerX + (_me.posX + _me.knockbackX) * 90f;
+                GUI.DrawTexture(new Rect((mx - 24f) * zSh, (groundY - 6f) * zSh, 48f * zSh, 12f * zSh), shTex);
+            }
+            if (_foe != null)
+            {
+                float fx = centerX + (_foe.posX + _foe.knockbackX) * 90f;
+                GUI.DrawTexture(new Rect((fx - 24f) * zSh, (groundY - 6f) * zSh, 48f * zSh, 12f * zSh), shTex);
+            }
+            GUI.color = prevSh;
         }
 
         // Energy ring wave on Ultimate
