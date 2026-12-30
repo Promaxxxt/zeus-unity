@@ -7,6 +7,50 @@ namespace Game2
 
 	public class Main : MonoBehaviour
 	{
+        private static int _zeusLastScreenW = -1;
+        private static int _zeusLastScreenH = -1;
+
+        private static void ZeusEnforceFullscreen()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            Screen.fullScreen = true;
+            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+#endif
+        }
+
+        private static void ZeusSyncViewportIfChanged()
+        {
+            if (Screen.width <= 0 || Screen.height <= 0) return;
+            if (_zeusLastScreenW == Screen.width && _zeusLastScreenH == Screen.height) return;
+            _zeusLastScreenW = Screen.width;
+            _zeusLastScreenH = Screen.height;
+            ZeusEnforceFullscreen();
+            ScaleGUI.WIDTH = Screen.width;
+            ScaleGUI.HEIGHT = Screen.height;
+            if (mGraphics.zoomLevel > 0)
+            {
+                GameCanvas.w = (Screen.width + mGraphics.zoomLevel - 1) / mGraphics.zoomLevel;
+                GameCanvas.h = (Screen.height + mGraphics.zoomLevel - 1) / mGraphics.zoomLevel;
+                GameCanvas.hw = GameCanvas.w / 2;
+                GameCanvas.hh = GameCanvas.h / 2;
+                GameScr.gW = GameCanvas.w;
+                GameScr.gH = GameCanvas.h;
+                GameScr.gW2 = GameScr.gW / 2;
+                GameScr.gH2 = GameScr.gH / 2;
+            }
+            mGraphics.addYWhenOpenKeyBoard = 0;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus)
+            {
+                ZeusEnforceFullscreen();
+                _zeusLastScreenW = -1;
+            }
+        }
+
+
 		public static Main main;
 
 		public static mGraphics g;
@@ -209,7 +253,10 @@ namespace Game2
 					main = this;
 				}
 				isRun = true;
-				ScaleGUI.initScaleGUI();
+				ZeusEnforceFullscreen();
+                ScaleGUI.initScaleGUI();
+                _zeusLastScreenW = Screen.width;
+                _zeusLastScreenH = Screen.height;
 				if (isPC)
 				{
 					IMEI = SystemInfo.deviceUniqueIdentifier;
@@ -349,6 +396,8 @@ namespace Game2
 
 		private void Update()
 		{
+            ZeusSyncViewportIfChanged();
+
 		}
 
 		private void checkInput()
