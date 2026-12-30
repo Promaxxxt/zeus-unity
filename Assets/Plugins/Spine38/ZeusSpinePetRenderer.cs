@@ -1,64 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using Spine;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Spine;
 
-public class ZeusSpinePetInstance
+public class ZeusSpinePetInstance : IDisposable
 {
-    private static readonly int[] QUAD_TRIS = new int[] { 0, 1, 2, 2, 3, 0 };
-
-    private class ResourcesTextureLoader : TextureLoader
-    {
-        private readonly string _baseDir;
-        public int LoadedCount = 0;
-        public string LastMissingPath = "";
-
-        public ResourcesTextureLoader(string baseDir)
-        {
-            _baseDir = baseDir;
-        }
-
-        public void Load(AtlasPage page, string path)
-        {
-            string nameNoExt = Path.GetFileNameWithoutExtension(path);
-            string resPath = _baseDir + "/" + nameNoExt;
-            Texture2D tex = Resources.Load<Texture2D>(resPath);
-            if (tex != null)
-            {
-                LoadedCount++;
-                tex.wrapMode = TextureWrapMode.Clamp;
-                tex.filterMode = FilterMode.Bilinear;
-                page.width = tex.width;
-                page.height = tex.height;
-            }
-            else
-            {
-                LastMissingPath = resPath;
-            }
-            page.rendererObject = tex;
-        }
-
-        public void Unload(object texture) { }
-    }
-
-    private static Material _baseTemplateMat;
-
-    private Atlas _atlas;
-    private SkeletonData _skelData;
-    private Skeleton _skeleton;
-    private Spine.AnimationState _animState;
-    private RenderTexture _rt;
-    private CommandBuffer _cmd;
-    private float[] _worldVerts = new float[4096];
-    private float _fitScale = 0.0030f;
-    private float _offsetX = 0f;
-    private float _offsetY = -0.58f;
-    private string _currentAnim = "";
-    private bool _ready = false;
-    private int _lastRenderFrame = -1;
-
     private class DrawBatch
     {
         public Texture2D tex;
@@ -69,147 +16,152 @@ public class ZeusSpinePetInstance
         public readonly List<Color> cols = new List<Color>(256);
         public readonly List<int> tris = new List<int>(512);
     }
-    private readonly List<DrawBatch> _batches = new List<DrawBatch>(8);
-    private readonly Dictionary<Texture2D, Material> _matCache = new Dictionary<Texture2D, Material>(8);
 
-    public string PetKey { get; private set; }
-    public int Tier { get; private set; }
-    public bool IsReady { get { return _ready && _rt != null; } }
-    public RenderTexture Texture { get { return _rt; } }
+    private class UnityTextureLoader : TextureLoader
+    {
+        private readonly string _resDir;
+        public readonly List<Texture2D> loadedTextures = new List<Texture2D>();
+
+        public UnityTextureLoader(string resDir)
+        {
+            _resDir = resDir;
+        }
+
+        public void Load(AtlasPage page, string path)
+        {
+            string baseName = path;
+            int slash = baseName.LastIndexOf('/');
+            if (slash >= 0) baseName = baseName.Substring(slash + 1);
+            int dot = baseName.LastIndexOf('.');
+            if (dot >= 0) baseName = baseName.Substring(0, dot);
+
+            Texture2D tex = Resources.Load<Texture2D>(_resDir + "/" + baseName);
+            if (tex == null) tex = Resources.Load<Texture2D>(_resDir + "/skeleton");
+            if (tex != null)
+            {
+                tex.wrapMode = TextureWrapMode.Clamp;
+                tex.filterMode = FilterMode.Bilinear;
+                loadedTextures.Add(tex);
+                page.rendererObject = tex;
+                page.width = tex.width;
+                page.height = tex.height;
+            }
+        }
+
+        public void Unload(object texture) { }
+    }
+
+    private static readonly int[] QUAD_TRIS = new int[] { 0, 1, 2, 2, 3, 0 };
+
+    private Atlas _atlas;
+    private SkeletonData _skeletonData;
+    private Skeleton _skeleton;
+    private AnimationStateData _stateData;
+    private Spine.AnimationState _animState;
+    private RenderTexture _rt;
+    private CommandBuffer _cmd;
+    private readonly Dictionary<Texture2D, Material> _matCache = new Dictionary<Texture2D, Material>();
+    private readonly List<DrawBatch> _batches = new List<DrawBatch>();
+    private float[] _worldVerts = new float[2048];
+
+    private float _fitScale = 0.0044f;
+    private float _offsetX = 0f;
+    private float _footY = 0f;
+    private string _currentAnim = "";
+    private bool _disposed = false;
+
+    public bool IsReady { get; private set; }
     public string LastError { get; private set; }
+    public Texture Texture { get { return _rt; } }
+    // 1.0f for idle/run (normal canvas), 2.0f for Danh_thuong/Tuyet_chieu (2x wider canvas, ZERO body shrink!)
+    public float RenderScaleMult { get; private set; }
 
-    private static Material GetBaseMaterial()
+    public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 448)
     {
-        if (_baseTemplateMat != null) return _baseTemplateMat;
-        try
-        {
-            Material cm = Canvas.GetDefaultCanvasMaterial();
-            if (cm != null)
-            {
-                _baseTemplateMat = cm;
-                return _baseTemplateMat;
-            }
-        }
-        catch { }
-
-        string[] cands = new string[] { "UI/Default", "Sprites/Default", "Unlit/Transparent", "Hidden/Internal-Colored" };
-        for (int i = 0; i < cands.Length; i++)
-        {
-            Shader s = Shader.Find(cands[i]);
-            if (s != null)
-            {
-                _baseTemplateMat = new Material(s);
-                _baseTemplateMat.hideFlags = HideFlags.HideAndDontSave;
-                return _baseTemplateMat;
-            }
-        }
-        return null;
-    }
-
-    private Material GetMaterialForTex(Texture2D tex)
-    {
-        Material m;
-        if (_matCache.TryGetValue(tex, out m) && m != null) return m;
-        Material baseMat = GetBaseMaterial();
-        if (baseMat == null) return null;
-        m = new Material(baseMat);
-        m.hideFlags = HideFlags.HideAndDontSave;
-        m.mainTexture = tex;
-        m.color = Color.white;
-        _matCache[tex] = m;
-        return m;
-    }
-
-    public ZeusSpinePetInstance(string petKey, int tier, int rtSize = 384)
-    {
-        PetKey = petKey;
-        Tier = tier;
+        IsReady = false;
         LastError = "";
-        LoadFromResources(petKey, tier, rtSize);
-    }
-
-    private void LoadFromResources(string petKey, int tier, int rtSize)
-    {
+        RenderScaleMult = 1.0f;
         try
         {
-            if (GetBaseMaterial() == null) { LastError = "NO_MAT"; return; }
-
-            string baseDir = null;
-            TextAsset jsonAsset = null;
-            TextAsset atlasAsset = null;
-            for (int t = tier; t >= 0; t--)
+            string resDir = "ZeusBattlePets/" + petKey + "/tier_" + tier;
+            TextAsset atlasAsset = Resources.Load<TextAsset>(resDir + "/skeleton.atlas");
+            TextAsset jsonAsset = Resources.Load<TextAsset>(resDir + "/skeleton");
+            if (atlasAsset == null || jsonAsset == null)
             {
-                string cand = "ZeusBattlePets/" + petKey + "/tier_" + t;
-                TextAsset ja = Resources.Load<TextAsset>(cand + "/skeleton");
-                TextAsset aa = Resources.Load<TextAsset>(cand + "/skeleton.atlas");
-                if (ja != null && aa != null)
-                {
-                    baseDir = cand;
-                    jsonAsset = ja;
-                    atlasAsset = aa;
-                    Tier = t;
-                    break;
-                }
+                resDir = "ZeusBattlePets/" + petKey + "/tier_0";
+                atlasAsset = Resources.Load<TextAsset>(resDir + "/skeleton.atlas");
+                jsonAsset = Resources.Load<TextAsset>(resDir + "/skeleton");
             }
-            if (jsonAsset == null || atlasAsset == null) { LastError = "NO_RES"; return; }
-
-            ResourcesTextureLoader loader = new ResourcesTextureLoader(baseDir);
-            using (StringReader sr = new StringReader(atlasAsset.text))
+            if (atlasAsset == null || jsonAsset == null)
             {
-                _atlas = new Atlas(sr, baseDir, loader);
+                LastError = "MissingRes:" + resDir;
+                return;
             }
-            if (loader.LoadedCount == 0) { LastError = "NO_TEX:" + loader.LastMissingPath; return; }
 
-            SkeletonJson sj = new SkeletonJson(_atlas);
-            sj.Scale = 1f;
-            using (StringReader sr = new StringReader(jsonAsset.text))
+            UnityTextureLoader loader = new UnityTextureLoader(resDir);
+            using (var sr = new System.IO.StringReader(atlasAsset.text))
             {
-                _skelData = sj.ReadSkeletonData(sr);
+                _atlas = new Atlas(sr, "", loader);
             }
-            if (_skelData == null) { LastError = "NO_SKEL"; return; }
 
-            _skeleton = new Skeleton(_skelData);
+            SkeletonJson skJson = new SkeletonJson(_atlas);
+            skJson.Scale = 1f;
+            using (var sr = new System.IO.StringReader(jsonAsset.text))
+            {
+                _skeletonData = skJson.ReadSkeletonData(sr);
+            }
+
+            _skeleton = new Skeleton(_skeletonData);
             _skeleton.SetToSetupPose();
-            _skeleton.UpdateWorldTransform();
-
-            AnimationStateData stateData = new AnimationStateData(_skelData);
-            stateData.DefaultMix = 0.14f;
-            _animState = new Spine.AnimationState(stateData);
-
-            PlayAnim("daiji", true);
-            _animState.Update(0.01f);
-            _animState.Apply(_skeleton);
-            _skeleton.UpdateWorldTransform();
-            ComputeAutoFit();
+            _stateData = new AnimationStateData(_skeletonData);
+            _stateData.DefaultMix = 0.14f;
+            _animState = new Spine.AnimationState(_stateData);
 
             _rt = new RenderTexture(rtSize, rtSize, 0, RenderTextureFormat.ARGB32);
             _rt.antiAliasing = 1;
             _rt.filterMode = FilterMode.Bilinear;
+            _rt.wrapMode = TextureWrapMode.Clamp;
             _rt.Create();
+
             _cmd = new CommandBuffer();
-            _cmd.name = "ZeusSpinePet_" + petKey;
-            _ready = true;
+            _cmd.name = "ZeusSpinePet";
+
+            PlayAnim("daiji", true);
+            _animState.Update(0.05f);
+            _animState.Apply(_skeleton);
+            _skeleton.UpdateWorldTransform();
+            ComputeAutoFit();
+
+            IsReady = true;
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            Exception root = e.InnerException ?? e;
-            string msg = (root.GetType().Name + ":" + (root.Message ?? "")).Replace("\n", " ");
-            if (msg.Length > 60) msg = msg.Substring(0, 60);
-            LastError = "ERR:" + e.GetType().Name + "|" + msg;
-            Debug.LogWarning("[ZeusSpinePet] Load failed for " + petKey + " tier " + tier + ": " + e.Message);
-            _ready = false;
+            LastError = ex.GetType().Name + ":" + ex.Message;
+            IsReady = false;
         }
+    }
+
+    private static bool IsEffectSlot(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        string n = name.ToLowerInvariant();
+        return n.Contains("shadow") || n.Contains("yinying") || n.Contains("yy")
+            || n.Contains("eff") || n.Contains("fx") || n.Contains("tx")
+            || n.Contains("guang") || n.Contains("glow") || n.Contains("light")
+            || n.Contains("smoke") || n.Contains("dust") || n.Contains("aura");
     }
 
     private void ComputeAutoFit()
     {
-        float minX = 99999f, maxX = -99999f, minY = 99999f, maxY = -99999f;
+        float minX = 999999f, maxX = -999999f, minY = 999999f, maxY = -999999f;
+        float bodyMinY = 999999f;
         var drawOrder = _skeleton.DrawOrder;
         for (int i = 0; i < drawOrder.Count; i++)
         {
             Slot slot = drawOrder.Items[i];
             Attachment att = slot.Attachment;
             if (att == null) continue;
+            bool isFx = IsEffectSlot(slot.Data != null ? slot.Data.Name : "");
             int vc = 0;
             if (att is RegionAttachment ra)
             {
@@ -231,55 +183,66 @@ public class ZeusSpinePetInstance
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
                 if (y > maxY) maxY = y;
+                if (!isFx && y < bodyMinY) bodyMinY = y;
             }
         }
-        float w = maxX - minX;
-        float h = maxY - minY;
-        float maxDim = (float)System.Math.Max(w, h);
-        if (maxDim > 20f && maxDim < 8000f)
+        if (maxX > minX && maxY > minY)
         {
-            _fitScale = 0.96f / maxDim;
+            float w = maxX - minX;
+            float h = maxY - minY;
+            float maxDim = (float)System.Math.Max(w, h);
+            if (maxDim < 20f) maxDim = 200f;
+            _fitScale = 1.46f / maxDim;
             _offsetX = -(minX + maxX) * 0.5f * _fitScale;
-            _offsetY = -0.58f - minY * _fitScale;
+            float fy = (bodyMinY < 999990f) ? bodyMinY : minY;
+            if (fy < -28f && maxY > 100f) fy = -10f;
+            _footY = fy;
         }
         else
         {
-            _fitScale = 0.0030f;
+            _fitScale = 0.0044f;
             _offsetX = 0f;
-            _offsetY = -0.58f;
+            _footY = 0f;
         }
     }
 
-    public bool HasAnim(string name)
+    public void PlayAnim(string animName, bool loop)
     {
-        return _skelData != null && _skelData.FindAnimation(name) != null;
+        if (_animState == null || _skeletonData == null) return;
+        if (loop && _currentAnim == animName) return;
+
+        Spine.Animation anim = _skeletonData.FindAnimation(animName);
+        if (anim == null) anim = _skeletonData.FindAnimation("daiji");
+        if (anim == null && _skeletonData.Animations.Count > 0) anim = _skeletonData.Animations.Items[0];
+        if (anim == null) return;
+
+        _currentAnim = anim.Name;
+        TrackEntry entry = _animState.SetAnimation(0, anim, loop);
+        if (!loop && anim.Name != "daiji")
+        {
+            Spine.Animation idle = _skeletonData.FindAnimation("daiji");
+            if (idle != null) _animState.AddAnimation(0, idle, true, 0f);
+        }
     }
 
-    public void PlayAnim(string name, bool loop)
+    private Material GetMaterialForTex(Texture2D tex)
     {
-        if (_animState == null || _skelData == null) return;
-        if (loop && _currentAnim == name) return;
-        if (_skelData.FindAnimation(name) == null)
-        {
-            if (_skelData.FindAnimation("daiji") != null) name = "daiji";
-            else if (_skelData.Animations.Count > 0) name = _skelData.Animations.Items[0].Name;
-            else return;
-        }
-        _currentAnim = name;
-        _animState.SetAnimation(0, name, loop);
-        if (!loop && _skelData.FindAnimation("daiji") != null)
-        {
-            _animState.AddAnimation(0, "daiji", true, 0f);
-        }
+        Material mat;
+        if (_matCache.TryGetValue(tex, out mat) && mat != null) return mat;
+        Material baseMat = Canvas.GetDefaultCanvasMaterial();
+        if (baseMat == null) return null;
+        mat = new Material(baseMat);
+        mat.mainTexture = tex;
+        mat.hideFlags = HideFlags.HideAndDontSave;
+        _matCache[tex] = mat;
+        return mat;
     }
 
     public void StepAndRender(float dt, bool flipX)
     {
-        if (!_ready || _rt == null || _cmd == null) return;
-        if (UnityEngine.Event.current != null && UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
-        if (_lastRenderFrame == Time.frameCount) return;
-        _lastRenderFrame = Time.frameCount;
-        if (!_rt.IsCreated()) _rt.Create();
+        if (!IsReady || _disposed || _rt == null) return;
+        if (dt < 0.0001f) dt = 0.016f;
+        if (dt > 0.05f) dt = 0.05f;
 
         _animState.Update(dt);
         _animState.Apply(_skeleton);
@@ -287,13 +250,19 @@ public class ZeusSpinePetInstance
         _skeleton.ScaleY = 1f;
         _skeleton.UpdateWorldTransform();
 
-        for (int b = 0; b < _batches.Count; b++)
+        TrackEntry curTrack = _animState.GetCurrent(0);
+        string activeName = (curTrack != null && curTrack.Animation != null) ? curTrack.Animation.Name : _currentAnim;
+        bool isCombat = (activeName == "Danh_thuong" || activeName == "Tuyet_chieu");
+        RenderScaleMult = isCombat ? 2.0f : 1.0f;
+
+        for (int i = 0; i < _batches.Count; i++)
         {
-            _batches[b].verts.Clear();
-            _batches[b].uvs.Clear();
-            _batches[b].cols.Clear();
-            _batches[b].tris.Clear();
+            _batches[i].verts.Clear();
+            _batches[i].uvs.Clear();
+            _batches[i].cols.Clear();
+            _batches[i].tris.Clear();
         }
+
         int usedBatches = 0;
         DrawBatch cur = null;
 
@@ -388,28 +357,19 @@ public class ZeusSpinePetInstance
             }
         }
 
-        // Dynamic auto-keep-in-frame
-        float useScale = _fitScale;
-        float useOffX = flipX ? -_offsetX : _offsetX;
-        float useOffY = _offsetY;
-        if (hasBounds)
+        float invMult = 1.0f / RenderScaleMult;
+        float useScale = _fitScale * invMult;
+        float useOffX = (flipX ? -_offsetX : _offsetX) * invMult;
+        float groundNy = isCombat ? -0.41f : -0.82f;
+        float useOffY = groundNy - _footY * useScale;
+
+        if (hasBounds && isCombat)
         {
             float nxMin = useOffX + fMinX * useScale;
             float nxMax = useOffX + fMaxX * useScale;
-            float nyMin = useOffY + fMinY * useScale;
-            float nyMax = useOffY + fMaxY * useScale;
-            if (nxMin < -0.95f || nxMax > 0.95f || nyMin < -0.95f || nyMax > 0.95f)
+            if (nxMax < -0.65f || nxMin > 0.65f)
             {
-                float curW = fMaxX - fMinX;
-                float curH = fMaxY - fMinY;
-                float curMax = (float)System.Math.Max(curW, curH);
-                if (curMax > 10f)
-                {
-                    float fit = 1.82f / curMax;
-                    if (fit < useScale) useScale = fit;
-                }
                 useOffX = -(fMinX + fMaxX) * 0.5f * useScale;
-                useOffY = -(fMinY + fMaxY) * 0.5f * useScale;
             }
         }
 
@@ -441,6 +401,7 @@ public class ZeusSpinePetInstance
             db.mesh.SetTriangles(db.tris, 0);
             _cmd.DrawMesh(db.mesh, Matrix4x4.identity, db.mat, 0, 0);
         }
+
         RenderTexture prevRT = RenderTexture.active;
         try { Graphics.ExecuteCommandBuffer(_cmd); }
         finally { RenderTexture.active = prevRT; }
@@ -448,7 +409,9 @@ public class ZeusSpinePetInstance
 
     public void Dispose()
     {
-        _ready = false;
+        if (_disposed) return;
+        _disposed = true;
+        IsReady = false;
         if (_cmd != null) { _cmd.Release(); _cmd = null; }
         if (_rt != null) { _rt.Release(); UnityEngine.Object.Destroy(_rt); _rt = null; }
         for (int i = 0; i < _batches.Count; i++)

@@ -5,6 +5,8 @@ using UnityEngine;
 namespace Game1
 {
 
+
+
 // World-space Battle Pet Spine manager: smooth follow, combat lunge, skill anim, speech bubbles & breakthrough glow
 public static class ZeusBattlePetVfx
 {
@@ -90,7 +92,7 @@ public static class ZeusBattlePetVfx
         if (needReload)
         {
             if (wp.spine != null) wp.spine.Dispose();
-            wp.spine = new ZeusSpinePetInstance(petKey, tier, 384);
+            wp.spine = new ZeusSpinePetInstance(petKey, tier, 448);
         }
     }
 
@@ -107,19 +109,41 @@ public static class ZeusBattlePetVfx
 
         if (actType == 1) // Danh_thuong
         {
-            wp.actionTimer = 0.65f;
+            wp.actionTimer = 0.68f;
             wp.targetX = tx;
             wp.targetY = ty;
             wp.hasLunge = (tx > 0 && ty > 0);
+            if (wp.hasLunge)
+            {
+                float ddx = wp.targetX - wp.wx;
+                float ddy = wp.targetY - wp.wy;
+                if (ddx * ddx + ddy * ddy > 140f * 140f)
+                {
+                    wp.wx = wp.targetX + (wp.wx < wp.targetX ? -56f : 56f);
+                    wp.wy = wp.targetY;
+                }
+                wp.facingLeft = (wp.targetX < wp.wx);
+            }
             if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
         }
         else if (actType == 2) // Tuyet_chieu
         {
-            wp.actionTimer = 1.05f;
+            wp.actionTimer = 1.15f;
             wp.targetX = tx;
             wp.targetY = ty;
             wp.hasLunge = (tx > 0 && ty > 0);
-            wp.glowTimer = 1.1f;
+            wp.glowTimer = 1.25f;
+            if (wp.hasLunge)
+            {
+                float ddx = wp.targetX - wp.wx;
+                float ddy = wp.targetY - wp.wy;
+                if (ddx * ddx + ddy * ddy > 120f * 120f)
+                {
+                    wp.wx = wp.targetX + (wp.wx < wp.targetX ? -48f : 48f);
+                    wp.wy = wp.targetY;
+                }
+                wp.facingLeft = (wp.targetX < wp.wx);
+            }
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
         }
         else if (actType == 3) // HoChu protect shield
@@ -185,7 +209,7 @@ public static class ZeusBattlePetVfx
     public static void PaintWorldPets(mGraphics g)
     {
         if (_pets.Count == 0) return;
-        if (Event.current == null || Event.current.type != EventType.Repaint) return;
+        if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
         EnsureTex();
 
         float now = Time.realtimeSinceStartup;
@@ -219,10 +243,10 @@ public static class ZeusBattlePetVfx
                 wp.actionTimer -= dt;
                 if (wp.hasLunge)
                 {
-                    float lx = wp.targetX + (wp.wx < wp.targetX ? -34f : 34f);
+                    float lx = wp.targetX + (wp.wx < wp.targetX ? -22f : 22f);
                     float ly = wp.targetY;
-                    wp.wx += (lx - wp.wx) * (float)System.Math.Min(1.0, dt * 11.0);
-                    wp.wy += (ly - wp.wy) * (float)System.Math.Min(1.0, dt * 11.0);
+                    wp.wx += (lx - wp.wx) * (float)System.Math.Min(1.0, dt * 22.0);
+                    wp.wy += (ly - wp.wy) * (float)System.Math.Min(1.0, dt * 22.0);
                     wp.facingLeft = (wp.targetX < wp.wx);
                 }
             }
@@ -263,22 +287,39 @@ public static class ZeusBattlePetVfx
 
             float sx = (wp.wx - GameScr.cmx) * zoom;
             float sy = (wp.wy - hopY - GameScr.cmy) * zoom;
-            float size = 136f * zoom;
-            if (sx + size < -40f || sx - size > sw + 40f || sy < -40f || sy - size > sh + 40f) continue;
+            float baseSize = 114f * zoom;
+            if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
 
             Color prev = GUI.color;
             if (wp.glowTimer > 0f && _whiteTex != null)
             {
-                float a = (float)System.Math.Min(0.65, wp.glowTimer * 0.55);
+                float a = (float)System.Math.Min(0.60, wp.glowTimer * 0.50);
                 GUI.color = new Color(1f, 0.82f, 0.22f, a);
-                GUI.DrawTexture(new Rect(sx - 28f * zoom, sy - 10f * zoom, 56f * zoom, 14f * zoom), _whiteTex);
+                GUI.DrawTexture(new Rect(sx - 26f * zoom, sy - 6f * zoom, 52f * zoom, 9f * zoom), _whiteTex);
+            }
+
+            // Target impact burst right on enemy when Pet strikes!
+            if (wp.hasLunge && wp.actionTimer > 0.18f && wp.actionTimer < 0.95f && _whiteTex != null)
+            {
+                float tsx = (wp.targetX - GameScr.cmx) * zoom;
+                float tsy = (wp.targetY - 22f - GameScr.cmy) * zoom;
+                float pulse = 1f - System.Math.Abs(wp.actionTimer - 0.55f) * 2.2f;
+                if (pulse > 0.05f)
+                {
+                    float r = (14f + (1f - pulse) * 24f) * zoom;
+                    GUI.color = new Color(1f, 0.86f, 0.25f, pulse * 0.55f);
+                    GUI.DrawTexture(new Rect(tsx - r, tsy - r, r * 2f, r * 2f), _whiteTex);
+                }
             }
 
             if (wp.spine != null && wp.spine.IsReady)
             {
                 wp.spine.StepAndRender(dt, wp.facingLeft);
+                float mult = wp.spine.RenderScaleMult;
+                float drawSize = baseSize * mult;
+                float footFrac = (mult > 1.5f) ? 0.705f : 0.91f;
                 GUI.color = Color.white;
-                GUI.DrawTexture(new Rect(sx - size * 0.5f, sy - size * 0.79f, size, size), wp.spine.Texture);
+                GUI.DrawTexture(new Rect(sx - drawSize * 0.5f, sy - drawSize * footFrac, drawSize, drawSize), wp.spine.Texture);
             }
             else if (_whiteTex != null)
             {

@@ -281,33 +281,31 @@ public class ZeusBattlePetScr : mScreen
             return;
         }
 
-        int colY = py + 52;
-        int colH = 198;
+        int colY = py + 48;
+        int colH = 190;
 
-        // ============================================================
         // CỘT 1 (TRÁI): SÂN KHẤU PET + Ô ĐEO ĐỒ CHƠI + LÀM TRÒ
-        // ============================================================
         int c1x = px + 18;
         int c1w = 122;
-        int stageH = 134;
+        int stageH = 122;
         g.setColor(0x0D1220);
         g.fillRect(c1x, colY, c1w, stageH);
-        g.setColor(0x1A233A);
+        g.setColor(0x182238);
         g.fillRect(c1x + 2, colY + 2, c1w - 4, stageH - 4);
-        g.setColor(0x2A3A5C);
-        g.fillRect(c1x + 14, colY + stageH - 32, c1w - 28, 8);
+        g.setColor(0x283858);
+        g.fillRect(c1x + 18, colY + stageH - 27, c1w - 36, 6);
+        g.setColor(0x8C7335);
+        g.drawRect(c1x + 18, colY + stageH - 27, c1w - 36, 6);
         g.setColor(0xD4AF37);
         g.drawRect(c1x, colY, c1w, stageH);
 
-        // Rarity badge
         g.setColor(GetRarityColor());
-        g.fillRect(c1x + 5, colY + 4, 58, 13);
+        g.fillRect(c1x + 5, colY + 4, 56, 13);
         g.setColor(0xFFD966);
-        g.drawRect(c1x + 5, colY + 4, 58, 13);
-        mFont.tahoma_7_white.drawString(g, petRarity, c1x + 34, colY + 5, mFont.CENTER);
+        g.drawRect(c1x + 5, colY + 4, 56, 13);
+        mFont.tahoma_7_white.drawString(g, petRarity, c1x + 33, colY + 5, mFont.CENTER);
 
-        // Tier stars
-        int starX = c1x + c1w - 6;
+        int starX = c1x + c1w - 5;
         for (int s = petMaxTier; s >= 1; s--)
         {
             g.setColor(petTier >= s ? 0xFFD54F : 0x3A4358);
@@ -315,7 +313,6 @@ public class ZeusBattlePetScr : mScreen
             starX -= 8;
         }
 
-        // Live 60 FPS Spine Pet (daiji)
         EnsurePreviewSpine();
         if (_previewSpine != null && _previewSpine.IsReady && UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
         {
@@ -330,40 +327,39 @@ public class ZeusBattlePetScr : mScreen
             GUI.color = Color.white;
             int drawSz = 94;
             int dx = c1x + (c1w - drawSz) / 2;
-            GUI.DrawTexture(new Rect(dx * zoom, (colY + 14) * zoom, drawSz * zoom, drawSz * zoom), _previewSpine.Texture);
+            int dy = colY + stageH - 23 - (int)(drawSz * 0.91f);
+            GUI.DrawTexture(new Rect(dx * zoom, dy * zoom, drawSz * zoom, drawSz * zoom), _previewSpine.Texture);
             GUI.color = prev;
         }
 
         g.setColor(0x090D18);
-        g.fillRect(c1x + 2, colY + stageH - 22, c1w - 4, 20);
-        mFont.tahoma_7b_yellow.drawString(g, petName, c1x + c1w / 2, colY + stageH - 20, mFont.CENTER);
+        g.fillRect(c1x + 2, colY + stageH - 19, c1w - 4, 17);
+        mFont.tahoma_7b_yellow.drawString(g, petName, c1x + c1w / 2, colY + stageH - 17, mFont.CENTER);
 
-        // Ô ĐEO ĐỒ CHƠI (ngay dưới sân khấu Pet)
         int toyY = colY + stageH + 4;
         int toyH = 38;
-        g.setColor(0x141A2C);
+        g.setColor(0x131A2C);
         g.fillRect(c1x, toyY, c1w, toyH);
         g.setColor(equippedToyId > 0 ? 0xF5C542 : 0x52658C);
         g.drawRect(c1x, toyY, c1w, toyH);
         if (equippedToyId > 0)
         {
-            mFont.tahoma_7_yellow.drawString(g, "Đồ chơi: " + equippedToyName, c1x + c1w / 2, toyY + 3, mFont.CENTER);
-            string shortDesc = equippedToyDesc.Length > 24 ? equippedToyDesc.Substring(0, 24) + ".." : equippedToyDesc;
-            mFont.tahoma_7_white.drawString(g, shortDesc, c1x + c1w / 2, toyY + 15, mFont.CENTER);
-            mFont.tahoma_7_green.drawString(g, "[Chạm để Đổi / Tháo]", c1x + c1w / 2, toyY + 26, mFont.CENTER);
+            string tn = equippedToyName.Length > 18 ? equippedToyName.Substring(0, 18) + ".." : equippedToyName;
+            mFont.tahoma_7b_yellow.drawString(g, tn, c1x + c1w / 2, toyY + 3, mFont.CENTER);
+            string sd = equippedToyDesc.Length > 21 ? equippedToyDesc.Substring(0, 21) + ".." : equippedToyDesc;
+            mFont.tahoma_7_white.drawString(g, sd, c1x + c1w / 2, toyY + 15, mFont.CENTER);
+            mFont.tahoma_7_green.drawString(g, "[Chạm Đổi / Tháo]", c1x + c1w / 2, toyY + 26, mFont.CENTER);
         }
         else
         {
             mFont.tahoma_7b_yellow.drawString(g, "Ô ĐỒ CHƠI (TRỐNG)", c1x + c1w / 2, toyY + 5, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, "Chạm để đeo (" + bagToys.Count + " có sẵn)", c1x + c1w / 2, toyY + 19, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Chạm đeo (" + bagToys.Count + " có sẵn)", c1x + c1w / 2, toyY + 19, mFont.CENTER);
         }
 
-        // Nút làm trò
-        ZeusUI.DrawDragonBtn(g, c1x, toyY + toyH + 4, c1w, 18, 0, "CHỌC LÀM TRÒ ♥" + petAffection);
+        int trickY = toyY + toyH + 4;
+        ZeusUI.DrawDragonBtn(g, c1x, trickY, c1w, 22, 0, "CHỌC LÀM TRÒ ♥" + petAffection);
 
-        // ============================================================
         // CỘT 2 (GIỮA): CẤP ĐỘ, EXP, CHO ĂN, ĐỘT PHÁ & CHẾ ĐỘ
-        // ============================================================
         int c2x = c1x + c1w + 6;
         int c2w = 136;
         ZeusUI.DrawParchmentBox(g, c2x, colY, c2w, colH);
@@ -372,12 +368,12 @@ public class ZeusBattlePetScr : mScreen
         g.fillRect(c2x + 4, colY + 4, c2w - 8, 16);
         g.setColor(0xD4AF37);
         g.drawRect(c2x + 4, colY + 4, c2w - 8, 16);
-        mFont.tahoma_7b_yellow.drawString(g, "CẤP ĐỘ & NUÔI PET", c2x + c2w / 2, colY + 6, mFont.CENTER);
+        mFont.tahoma_7b_yellow.drawString(g, "NUÔI & ĐỘT PHÁ", c2x + c2w / 2, colY + 6, mFont.CENTER);
 
-        int y2 = colY + 25;
+        int y2 = colY + 24;
         mFont.tahoma_7b_dark.drawString(g, "Cấp " + petLevel + " / " + petLevelCap, c2x + 7, y2, mFont.LEFT);
         mFont.tahoma_7b_red.drawString(g, "Bậc " + petTier + "/" + petMaxTier, c2x + c2w - 7, y2, mFont.RIGHT);
-        y2 += 14;
+        y2 += 13;
 
         int barW = c2w - 14;
         g.setColor(0x161B28);
@@ -392,37 +388,35 @@ public class ZeusBattlePetScr : mScreen
         }
         g.setColor(0xD4AF37);
         g.drawRect(c2x + 7, y2, barW, 13);
-        mFont.tahoma_7_white.drawString(g, petExp + " / " + petExpNeed, c2x + c2w / 2, y2 + 1, mFont.CENTER);
-        y2 += 18;
+        mFont.tahoma_7_white.drawString(g, FmtNum(petExp) + " / " + FmtNum(petExpNeed), c2x + c2w / 2, y2 + 1, mFont.CENTER);
+        y2 += 17;
 
         g.setColor(0x141B2D);
-        g.fillRect(c2x + 6, y2, c2w - 12, 30);
+        g.fillRect(c2x + 6, y2, c2w - 12, 28);
         g.setColor(0x52658C);
-        g.drawRect(c2x + 6, y2, c2w - 12, 30);
-        mFont.tahoma_7_yellow.drawString(g, "Thịt nướng: " + foodCount + " (+500 EXP)", c2x + c2w / 2, y2 + 3, mFont.CENTER);
-        mFont.tahoma_7_white.drawString(g, "Đá đột phá: " + stoneCount + " / " + stoneNeed, c2x + c2w / 2, y2 + 16, mFont.CENTER);
-        y2 += 35;
+        g.drawRect(c2x + 6, y2, c2w - 12, 28);
+        mFont.tahoma_7_yellow.drawString(g, "Thịt: " + FmtNum(foodCount) + " (+500 EXP)", c2x + c2w / 2, y2 + 3, mFont.CENTER);
+        mFont.tahoma_7_white.drawString(g, "Đá ĐP: " + FmtNum(stoneCount) + " / " + stoneNeed, c2x + c2w / 2, y2 + 15, mFont.CENTER);
+        y2 += 33;
 
         int feedW = (c2w - 16) / 2;
-        ZeusUI.DrawDragonBtn(g, c2x + 6, y2, feedW, 24, 2, "CHO ĂN x1");
-        ZeusUI.DrawDragonBtn(g, c2x + 10 + feedW, y2, feedW, 24, 2, "CHO ĂN x10");
-        y2 += 28;
+        ZeusUI.DrawDragonBtn(g, c2x + 6, y2, feedW, 22, 2, "CHO ĂN x1");
+        ZeusUI.DrawDragonBtn(g, c2x + 10 + feedW, y2, feedW, 22, 2, "CHO ĂN x10");
+        y2 += 26;
 
         int canBt = (petTier < petMaxTier && petLevel >= petLevelCap && stoneCount >= stoneNeed) ? 1 : 0;
-        string btLbl = (petTier >= petMaxTier) ? "ĐÃ ĐỘT PHÁ TỐI ĐA" : ("ĐỘT PHÁ SKIN +" + (petTier + 1));
-        ZeusUI.DrawDragonBtn(g, c2x + 6, y2, c2w - 12, 24, canBt, btLbl);
-        y2 += 30;
+        string btLbl = (petTier >= petMaxTier) ? "ĐỘT PHÁ TỐI ĐA" : ("ĐỘT PHÁ SKIN +" + (petTier + 1));
+        ZeusUI.DrawDragonBtn(g, c2x + 6, y2, c2w - 12, 22, canBt, btLbl);
+        y2 += 27;
 
         mFont.tahoma_7b_dark.drawString(g, "CHẾ ĐỘ CHIẾN ĐẤU", c2x + c2w / 2, y2, mFont.CENTER);
-        y2 += 13;
+        y2 += 12;
         int mw = (c2w - 18) / 3;
         ZeusUI.DrawDragonBtn(g, c2x + 6, y2, mw, 22, petMode == 0 ? 1 : 0, "CÔNG");
         ZeusUI.DrawDragonBtn(g, c2x + 9 + mw, y2, mw, 22, petMode == 1 ? 1 : 0, "THỦ");
         ZeusUI.DrawDragonBtn(g, c2x + 12 + mw * 2, y2, mw, 22, petMode == 2 ? 1 : 0, "NGHỈ");
 
-        // ============================================================
         // CỘT 3 (PHẢI): LỰC CHIẾN + 8 CHỈ SỐ RIÊNG + BỊ ĐỘNG CHỦ NHÂN
-        // ============================================================
         int c3x = c2x + c2w + 6;
         int c3w = 122;
         g.setColor(0x0E1424);
@@ -432,59 +426,50 @@ public class ZeusBattlePetScr : mScreen
         g.setColor(0xD4AF37);
         g.drawRect(c3x, colY, c3w, colH);
 
-        // Header Lực Chiến Pet
         g.setColor(0x281B0E);
-        g.fillRect(c3x + 4, colY + 4, c3w - 8, 17);
+        g.fillRect(c3x + 4, colY + 4, c3w - 8, 16);
         g.setColor(0xF5C542);
-        g.drawRect(c3x + 4, colY + 4, c3w - 8, 17);
+        g.drawRect(c3x + 4, colY + 4, c3w - 8, 16);
         mFont.tahoma_7b_yellow.drawString(g, "LỰC CHIẾN: " + FmtNum(petPower), c3x + c3w / 2, colY + 6, mFont.CENTER);
 
-        // 8 chỉ số riêng của Pet (2 cột gọn đẹp)
-        int y3 = colY + 26;
+        int y3 = colY + 24;
         int lx = c3x + 6;
-        int rx = c3x + c3w / 2 + 2;
+        int rx = c3x + 64;
         mFont.tahoma_7_white.drawString(g, "HP: " + FmtNum(petHp), lx, y3, mFont.LEFT);
         mFont.tahoma_7_yellow.drawString(g, "Dame: " + FmtNum(petAtk), rx, y3, mFont.LEFT);
-        y3 += 13;
+        y3 += 12;
         mFont.tahoma_7_white.drawString(g, "Giáp: " + FmtNum(petDef), lx, y3, mFont.LEFT);
         mFont.tahoma_7_yellow.drawString(g, "Nộ: " + petRageStart + "/100", rx, y3, mFont.LEFT);
-        y3 += 13;
+        y3 += 12;
         mFont.tahoma_7_white.drawString(g, "Crit: " + petCrit + "%", lx, y3, mFont.LEFT);
         mFont.tahoma_7_white.drawString(g, "Né: " + petDodge + "%", rx, y3, mFont.LEFT);
-        y3 += 13;
+        y3 += 12;
         mFont.tahoma_7_white.drawString(g, "C.Xác: " + petAcc + "%", lx, y3, mFont.LEFT);
         mFont.tahoma_7_green.drawString(g, "Tốc: " + (petAspd / 100.0).ToString("0.00"), rx, y3, mFont.LEFT);
-        y3 += 14;
-        mFont.tahoma_7_grey.drawString(g, "(Nộ tích khi đánh/mất HP PvP)", c3x + c3w / 2, y3, mFont.CENTER);
-        y3 += 14;
-
-        // Divider + Bị động cộng Chủ Nhân
-        g.setColor(0x3B4C73);
-        g.fillRect(c3x + 6, y3, c3w - 12, 1);
-        y3 += 5;
-        mFont.tahoma_7b_yellow.drawString(g, "BỊ ĐỘNG CHỦ NHÂN", c3x + c3w / 2, y3, mFont.CENTER);
         y3 += 13;
-        mFont.tahoma_7_green.drawString(g, "+" + bonusStatPct + "% HP / KI / SĐ", c3x + c3w / 2, y3, mFont.CENTER);
-        y3 += 12;
-        mFont.tahoma_7_green.drawString(g, "+" + bonusCrit + "% Chí Mạng", c3x + c3w / 2, y3, mFont.CENTER);
-        y3 += 12;
-        mFont.tahoma_7_white.drawString(g, "(Nhân thêm vào Pet cũ)", c3x + c3w / 2, y3, mFont.CENTER);
-        y3 += 15;
+        mFont.tahoma_7_grey.drawString(g, "Nộ: chỉ tích khi PvP", c3x + c3w / 2, y3, mFont.CENTER);
+        y3 += 14;
 
-        // Tuyệt chiêu
         g.setColor(0x3B4C73);
         g.fillRect(c3x + 6, y3, c3w - 12, 1);
-        y3 += 5;
+        y3 += 4;
+        mFont.tahoma_7b_yellow.drawString(g, "BỊ ĐỘNG CHỦ NHÂN", c3x + c3w / 2, y3, mFont.CENTER);
+        y3 += 12;
+        mFont.tahoma_7_green.drawString(g, "+" + bonusStatPct + "% HP / KI / SĐ", c3x + c3w / 2, y3, mFont.CENTER);
+        y3 += 11;
+        mFont.tahoma_7_green.drawString(g, "+" + bonusCrit + "% Crit • +Pet cũ", c3x + c3w / 2, y3, mFont.CENTER);
+        y3 += 14;
+
+        g.setColor(0x3B4C73);
+        g.fillRect(c3x + 6, y3, c3w - 12, 1);
+        y3 += 4;
         mFont.tahoma_7b_yellow.drawString(g, "TUYỆT CHIÊU", c3x + c3w / 2, y3, mFont.CENTER);
         y3 += 12;
         mFont.tahoma_7_yellow.drawString(g, petSkillName, c3x + c3w / 2, y3, mFont.CENTER);
-        y3 += 12;
+        y3 += 11;
         int shieldPct = System.Math.Min(55, 25 + petTier * 5);
         mFont.tahoma_7_white.drawString(g, "2.4x AoE • Khiên -" + shieldPct + "%", c3x + c3w / 2, y3, mFont.CENTER);
 
-        // ============================================================
-        // POPUP CHỌN / THÁO ĐỒ CHƠI PET
-        // ============================================================
         if (_showToyPopup)
         {
             g.setColor(0, 0.55f);
@@ -546,7 +531,6 @@ public class ZeusBattlePetScr : mScreen
 
         if (!GameCanvas.isPointerJustRelease) return;
 
-        // Popup Đồ Chơi click handling
         if (_showToyPopup)
         {
             int popW = 248;
@@ -589,7 +573,6 @@ public class ZeusBattlePetScr : mScreen
             return;
         }
 
-        // Close X button
         if (GameCanvas.isPointerHoldIn(px + pw - 36, py + 4, 34, 34))
         {
             GameScr.gI().switchToMe();
@@ -608,16 +591,16 @@ public class ZeusBattlePetScr : mScreen
             return;
         }
 
-        int colY = py + 52;
+        int colY = py + 48;
         int c1x = px + 18;
         int c1w = 122;
-        int stageH = 134;
+        int stageH = 122;
         int toyY = colY + stageH + 4;
         int toyH = 38;
+        int trickY = toyY + toyH + 4;
 
-        // Touch Pet stage or Trick button
         if (GameCanvas.isPointerHoldIn(c1x, colY, c1w, stageH) ||
-            GameCanvas.isPointerHoldIn(c1x, toyY + toyH + 4, c1w, 18))
+            GameCanvas.isPointerHoldIn(c1x, trickY, c1w, 22))
         {
             sendAction(4, 0);
             if (_previewSpine != null) _previewSpine.PlayAnim("paobu", false);
@@ -625,7 +608,6 @@ public class ZeusBattlePetScr : mScreen
             return;
         }
 
-        // Touch Toy Slot -> open Toy Popup
         if (GameCanvas.isPointerHoldIn(c1x, toyY, c1w, toyH))
         {
             _showToyPopup = true;
@@ -635,31 +617,31 @@ public class ZeusBattlePetScr : mScreen
 
         int c2x = c1x + c1w + 6;
         int c2w = 136;
-        int yFeed = colY + 25 + 14 + 18 + 35;
+        int yFeed = colY + 24 + 13 + 17 + 33;
         int feedW = (c2w - 16) / 2;
 
-        if (GameCanvas.isPointerHoldIn(c2x + 6, yFeed, feedW, 24))
+        if (GameCanvas.isPointerHoldIn(c2x + 6, yFeed, feedW, 22))
         {
             sendAction(1, 1);
             GameCanvas.clearAllPointerEvent();
             return;
         }
-        if (GameCanvas.isPointerHoldIn(c2x + 10 + feedW, yFeed, feedW, 24))
+        if (GameCanvas.isPointerHoldIn(c2x + 10 + feedW, yFeed, feedW, 22))
         {
             sendAction(1, 10);
             GameCanvas.clearAllPointerEvent();
             return;
         }
 
-        int yBt = yFeed + 28;
-        if (GameCanvas.isPointerHoldIn(c2x + 6, yBt, c2w - 12, 24))
+        int yBt = yFeed + 26;
+        if (GameCanvas.isPointerHoldIn(c2x + 6, yBt, c2w - 12, 22))
         {
             sendAction(2, 0);
             GameCanvas.clearAllPointerEvent();
             return;
         }
 
-        int yMode = yBt + 30 + 13;
+        int yMode = yBt + 27 + 12;
         int mw = (c2w - 18) / 3;
         for (int mIdx = 0; mIdx < 3; mIdx++)
         {
