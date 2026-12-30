@@ -384,18 +384,45 @@ public static class ZeusBattlePetVfx
             string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "") + ((wp.spine != null && !wp.spine.IsReady && !string.IsNullOrEmpty(wp.spine.LastError)) ? (" [" + wp.spine.LastError + "]") : "");
             mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
 
-            // Speech bubble when Pet talks!
+            // Rounded NRO-style cream speech bubble with auto-wrap & pointer tail
             if (wp.speechTimer > 0f && !string.IsNullOrEmpty(wp.speech))
             {
-                int bw = System.Math.Min(190, System.Math.Max(84, wp.speech.Length * 5 + 16));
-                int bh = 20;
+                string[] slines = mFont.tahoma_7.splitFontArray(wp.speech, 118);
+                if (slines == null || slines.Length == 0) slines = new string[] { wp.speech };
+                int maxW = 36;
+                for (int li = 0; li < slines.Length; li++)
+                {
+                    int lw = mFont.tahoma_7.getWidth(slines[li]);
+                    if (lw > maxW) maxW = lw;
+                }
+                int bw = maxW + 14;
+                int bh = slines.Length * 11 + 8;
                 int bx = lxMap - bw / 2;
-                int by = lyMap - 24;
-                g.setColor(0x161B26);
-                g.fillRect(bx, by, bw, bh);
-                g.setColor(0xF5C542);
-                g.drawRect(bx, by, bw, bh);
-                mFont.tahoma_7_white.drawString(g, wp.speech, lxMap, by + 4, mFont.CENTER);
+                int by = lyMap - bh - 7;
+                // Subtle drop shadow
+                g.setColor(0, 0.25f);
+                g.fillRect(bx + 2, by + 2, bw - 2, bh - 1);
+                // Rounded border (soft warm brown-gray)
+                g.setColor(0x7C6B51);
+                g.fillRect(bx + 2, by, bw - 4, bh);
+                g.fillRect(bx, by + 2, bw, bh - 4);
+                g.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+                // Inner cream fill
+                g.setColor(0xFFFDF5);
+                g.fillRect(bx + 2, by + 1, bw - 4, bh - 2);
+                g.fillRect(bx + 1, by + 2, bw - 2, bh - 4);
+                // Pointer tail pointing down to Pet head
+                g.setColor(0x7C6B51);
+                g.fillRect(lxMap - 3, by + bh, 7, 1);
+                g.fillRect(lxMap - 2, by + bh + 1, 5, 1);
+                g.fillRect(lxMap - 1, by + bh + 2, 3, 1);
+                g.fillRect(lxMap, by + bh + 3, 1, 1);
+                g.setColor(0xFFFDF5);
+                g.fillRect(lxMap - 2, by + bh - 1, 5, 2);
+                g.fillRect(lxMap - 1, by + bh + 1, 3, 1);
+                // Crisp dark NRO text
+                for (int li = 0; li < slines.Length; li++)
+                    mFont.tahoma_7.drawString(g, slines[li], lxMap, by + 4 + li * 11, mFont.CENTER);
             }
         }
     }

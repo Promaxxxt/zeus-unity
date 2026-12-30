@@ -143,6 +143,30 @@ public class ZeusPetArenaScr : mScreen
         return _arenaBgTex;
     }
 
+    private static Texture2D _sparkTex;
+    private static Texture2D GetSparkTex()
+    {
+        if (_sparkTex != null) return _sparkTex;
+        int sz = 16;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        float c = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - c) / c;
+                float dy = (y - c) / c;
+                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                float a = (d >= 1f) ? 0f : (1f - d) * (1f - d);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+        }
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.Apply();
+        _sparkTex = tex;
+        return _sparkTex;
+    }
+
     private static Texture2D GetShadowTex()
     {
         if (_shadowTex != null) return _shadowTex;
@@ -1568,15 +1592,7 @@ public class ZeusPetArenaScr : mScreen
             GUI.color = prevSh;
         }
 
-        // Energy ring wave on Ultimate
-        if (_ringWaveTimer > 0f)
-        {
-            float p = 1f - (_ringWaveTimer / 0.42f);
-            int rx = centerX + (int)(_ringWaveX * 90f);
-            int rad = (int)(16 + p * 68);
-            g.setColor(_ringWaveColor);
-            g.drawRect(rx - rad, groundY - 38 - rad / 2, rad * 2, rad);
-        }
+        // Ultimate VFX rendered cleanly by Spine 3.8 (no crude rectangle ring)
 
         // Render both Spine Pets live at 60 FPS!
         if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
@@ -1607,15 +1623,30 @@ public class ZeusPetArenaScr : mScreen
             GUI.color = prev;
         }
 
-        // Particles VFX
-        for (int i = 0; i < _particles.Count; i++)
+        // Soft circular glow sparks (zero sharp squares)
+        if (_particles.Count > 0 && UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
         {
-            VfxParticle p = _particles[i];
-            int pxp = centerX + (int)(p.x * 115f);
-            int pyp = groundY - 26 + (int)p.y;
-            int psz = System.Math.Max(2, (int)(p.size * (p.life / p.maxLife)));
-            g.setColor(p.colorHex);
-            g.fillRect(pxp - psz / 2, pyp - psz / 2, psz, psz);
+            Texture2D spTex = GetSparkTex();
+            if (spTex != null)
+            {
+                int zP = mGraphics.zoomLevel;
+                if (zP < 1) zP = 1;
+                Color prevP = GUI.color;
+                for (int i = 0; i < _particles.Count; i++)
+                {
+                    VfxParticle p = _particles[i];
+                    float frac = System.Math.Max(0f, System.Math.Min(1f, p.life / p.maxLife));
+                    float pxp = centerX + p.x * 115f;
+                    float pyp = groundY - 26 + p.y;
+                    float psz = System.Math.Max(3f, p.size * 1.8f * frac);
+                    float cr = ((p.colorHex >> 16) & 0xFF) / 255f;
+                    float cg = ((p.colorHex >> 8) & 0xFF) / 255f;
+                    float cb = (p.colorHex & 0xFF) / 255f;
+                    GUI.color = new Color(cr, cg, cb, frac * 0.85f);
+                    GUI.DrawTexture(new Rect((pxp - psz * 0.5f) * zP, (pyp - psz * 0.5f) * zP, psz * zP, psz * zP), spTex);
+                }
+                GUI.color = prevP;
+            }
         }
 
         // Stun indicator overhead
@@ -1636,18 +1667,13 @@ public class ZeusPetArenaScr : mScreen
             fnt.drawString(g, ft.text, fx, fy, mFont.CENTER);
         }
 
-        // Compact top-strip Ultimate Cut-in Banner (never covers Spine Ultimate VFX!)
+        // Clean floating Ultimate Skill Title (no rectangle banner box)
         if (_cutinTimer > 0f && !_battleFinished)
         {
-            int cy = ay + 40;
-            g.setColor(0, 0.62f);
-            g.fillRect(ax + 38, cy, bw - 76, 28);
-            g.setColor(_cutinColorHex);
-            g.fillRect(ax + 38, cy, bw - 76, 2);
-            g.fillRect(ax + 38, cy + 26, bw - 76, 2);
-            DrawAvatarBox(g, _cutinPetItemId, ax + 44, cy + 3, 22, _cutinColorHex);
-            mFont.tahoma_7b_yellow.drawString(g, "★ " + _cutinName + " ★", ax + bw / 2 + 8, cy + 3, mFont.CENTER);
-            mFont.tahoma_7_white.drawString(g, _cutinQuote, ax + bw / 2 + 8, cy + 15, mFont.CENTER);
+            int cy = ay + 44;
+            mFont.tahoma_7b_yellow.drawString(g, "✦ " + _cutinName + " ✦", ax + bw / 2, cy, mFont.CENTER, mFont.tahoma_7b_dark);
+            if (!string.IsNullOrEmpty(_cutinQuote))
+                mFont.tahoma_7_white.drawString(g, _cutinQuote, ax + bw / 2, cy + 12, mFont.CENTER, mFont.tahoma_7b_dark);
         }
 
         // Bottom Controls Bar
