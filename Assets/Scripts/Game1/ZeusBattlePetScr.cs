@@ -225,6 +225,10 @@ public class ZeusBattlePetScr : mScreen
                 string sp = msg.reader().readUTF();
                 ZeusBattlePetVfx.OnPetSpeech(ownerId, sp);
             }
+            else if (sub == 10)
+            {
+                ZeusPetArenaScr.OnArenaData(msg);
+            }
         }
         catch { }
     }
@@ -489,7 +493,9 @@ public class ZeusBattlePetScr : mScreen
         y3 += 4;
         mFont.tahoma_7_yellow.drawString(g, petSkillName, c3x + c3w / 2, y3, mFont.CENTER);
         y3 += 13;
-        ZeusUI.DrawDragonBtn(g, c3x + 8, y3, c3w - 16, 20, 2, "XEM 4 KỸ NĂNG");
+        int halfW = (c3w - 14) / 2;
+        ZeusUI.DrawDragonBtn(g, c3x + 5, y3, halfW, 20, 2, "KỸ NĂNG");
+        ZeusUI.DrawDragonBtn(g, c3x + 9 + halfW, y3, halfW, 20, 1, "ĐẤU PET");
 
         if (_showToyPopup)
         {
@@ -749,12 +755,18 @@ public class ZeusBattlePetScr : mScreen
             }
         }
 
-        // Click [XEM 4 KỸ NĂNG] in Col 3
+        // Click [KỸ NĂNG] (left) or [ĐẤU PET] (right) in Col 3
         int c3x = c2x + c2w + 6;
         int c3w = 122;
-        if (GameCanvas.isPointerHoldIn(c3x, colY + 140, c3w, 50))
+        if (GameCanvas.isPointerHoldIn(c3x, colY + 140, c3w / 2, 50))
         {
             _showSkillPopup = true;
+            GameCanvas.clearAllPointerEvent();
+            return;
+        }
+        if (GameCanvas.isPointerHoldIn(c3x + c3w / 2, colY + 140, c3w / 2, 50))
+        {
+            ZeusPetArenaScr.OpenFromPetScr();
             GameCanvas.clearAllPointerEvent();
             return;
         }
