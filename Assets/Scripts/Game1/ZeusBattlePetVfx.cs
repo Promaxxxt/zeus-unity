@@ -5,10 +5,10 @@ using UnityEngine;
 namespace Game1
 {
 
-// World-space Battle Pet Spine manager v3:
-// - Smooth floating companion beside owner (never teleports randomly or launches off-screen)
-// - Real homing projectiles & multi-layer skill comets that physically travel to live Mob/Char targets
-// - Impact AoE shockwaves, hit sparks, mob setInjure() & ServerEffect on exact target hit
+// World-space Battle Pet Spine manager v4:
+// - Full Tuyet_chieu Spine playback locked to ActiveAnimDuration (NEVER cut off by daiji/paobu/Danh_thuong!)
+// - Curved multi-bolt homing skill barrage with guaranteed visible flight time even on close targets (Moc Nhan)
+// - Unmissable vertical energy impact pillar + double shockwave ring + radial sparks directly on live Mob/Char
 // - Automatically hidden inside CSBD maps 219..225
 public static class ZeusBattlePetVfx
 {
@@ -29,6 +29,7 @@ public static class ZeusBattlePetVfx
 
         // Combat animation lock
         public float actionTimer;
+        public float skillLockTimer;
         public float chargeTimer;
         public float stepOffset;
         public float hopTimer;
@@ -52,9 +53,10 @@ public static class ZeusBattlePetVfx
         public Mob targetMob;
         public Char targetChar;
         public bool isSkill;
-        public float speed;
+        public bool primary;
+        public float arcHeight;
+        public float duration;
         public float age;
-        public float maxAge;
         public string dmgText;
         public readonly List<Vector2> trail = new List<Vector2>();
     }
@@ -73,6 +75,7 @@ public static class ZeusBattlePetVfx
     private static float _lastTime = -1f;
     private static Texture2D _glowTex;
     private static Texture2D _ringTex;
+    private static Texture2D _pillarTex;
 
     private static void EnsureTex()
     {
@@ -107,14 +110,34 @@ public static class ZeusBattlePetVfx
                     float dx = (x - c) / c;
                     float dy = (y - c) / c;
                     float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
-                    float ring = (float)System.Math.Abs(d - 0.80f);
-                    float a = (ring >= 0.18f) ? 0f : (1f - ring / 0.18f);
+                    float ring = (float)System.Math.Abs(d - 0.78f);
+                    float a = (ring >= 0.20f) ? 0f : (1f - ring / 0.20f);
                     a = a * a;
                     _ringTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
                 }
             }
             _ringTex.wrapMode = TextureWrapMode.Clamp;
             _ringTex.Apply();
+        }
+        if (_pillarTex == null)
+        {
+            const int w = 32;
+            const int h = 64;
+            _pillarTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            float cx = (w - 1) * 0.5f;
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (float)y / (float)(h - 1);
+                float vy = (ny < 0.15f) ? (ny / 0.15f) : ((ny > 0.75f) ? ((1f - ny) / 0.25f) : 1f);
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (float)System.Math.Abs(x - cx) / cx;
+                    float hx = (dx >= 1f) ? 0f : (1f - dx) * (1f - dx);
+                    _pillarTex.SetPixel(x, y, new Color(1f, 1f, 1f, hx * vy));
+                }
+            }
+            _pillarTex.wrapMode = TextureWrapMode.Clamp;
+            _pillarTex.Apply();
         }
     }
 
@@ -168,7 +191,7 @@ public static class ZeusBattlePetVfx
     {
         bestMob = null;
         bestChar = null;
-        float bestD2 = 160f * 160f;
+        float bestD2 = 180f * 180f;
         try
         {
             MyVector vm = GameScr.vMob;
@@ -209,6 +232,35 @@ public static class ZeusBattlePetVfx
         catch { }
     }
 
+    private static void SpawnProjectile(float sx, float sy, float finalTx, float finalTy, Mob tm, Char tc, bool isSkill, bool primary, float arcHeight, string dmgText)
+    {
+        float dx = finalTx - sx;
+        float dy = finalTy - sy;
+        float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
+        // Guarantee readable visible flight duration even on close targets (e.g. Moc Nhan 60px away)
+        float dur = isSkill
+            ? (float)System.Math.Max(0.36, System.Math.Min(0.68, dist / 420.0))
+            : (float)System.Math.Max(0.22, System.Math.Min(0.48, dist / 520.0));
+
+        PetProjectile proj = new PetProjectile();
+        proj.x = sx;
+        proj.y = sy;
+        proj.startX = sx;
+        proj.startY = sy;
+        proj.targetX = finalTx;
+        proj.targetY = finalTy;
+        proj.targetMob = tm;
+        proj.targetChar = tc;
+        proj.isSkill = isSkill;
+        proj.primary = primary;
+        proj.arcHeight = arcHeight;
+        proj.duration = dur;
+        proj.age = 0f;
+        proj.dmgText = primary ? dmgText : "";
+        proj.trail.Add(new Vector2(sx, sy));
+        _projectiles.Add(proj);
+    }
+
     public static void OnPetAction(int ownerId, sbyte actType, int tx, int ty, string dmgText, string speech)
     {
         WorldPet wp;
@@ -220,7 +272,7 @@ public static class ZeusBattlePetVfx
             wp.speechTimer = 4.0f;
         }
 
-        if (actType == 1 || actType == 2) // Attack or Skill: stay beside owner, face target & fire homing projectile!
+        if (actType == 1 || actType == 2)
         {
             bool isSkill = (actType == 2);
             Mob tm;
@@ -232,46 +284,53 @@ public static class ZeusBattlePetVfx
 
             wp.facingLeft = (finalTx < wp.wx);
             wp.stepOffset = isSkill ? 14f : 8f;
-            wp.actionTimer = isSkill ? 1.05f : 0.52f;
+
             if (isSkill)
             {
-                wp.chargeTimer = 0.24f;
-                wp.glowTimer = 1.15f;
+                wp.chargeTimer = 0.35f;
+                wp.glowTimer = 1.90f;
                 if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+                float animDur = (wp.spine != null && wp.spine.ActiveAnimDuration > 0.35f) ? wp.spine.ActiveAnimDuration : 1.95f;
+                float lockDur = (float)System.Math.Min(2.80, System.Math.Max(1.80, (double)animDur + 0.12));
+                wp.skillLockTimer = lockDur;
+                wp.actionTimer = lockDur;
             }
             else
             {
-                if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
+                // NEVER cancel an active Tuyet_chieu animation with a basic attack!
+                if (wp.skillLockTimer <= 0f)
+                {
+                    if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
+                    float animDur = (wp.spine != null && wp.spine.ActiveAnimDuration > 0.25f) ? wp.spine.ActiveAnimDuration : 0.72f;
+                    wp.actionTimer = (float)System.Math.Min(1.10, System.Math.Max(0.62, (double)animDur + 0.05));
+                }
             }
 
             if (finalTx > 0 && finalTy > 0)
             {
-                float sx = wp.wx + (wp.facingLeft ? -18f : 18f);
-                float sy = wp.wy - 22f;
-                PetProjectile proj = new PetProjectile();
-                proj.x = sx;
-                proj.y = sy;
-                proj.startX = sx;
-                proj.startY = sy;
-                proj.targetX = finalTx;
-                proj.targetY = finalTy;
-                proj.targetMob = tm;
-                proj.targetChar = tc;
-                proj.isSkill = isSkill;
-                proj.speed = isSkill ? 580f : 490f;
-                proj.age = 0f;
-                proj.maxAge = 1.35f;
-                proj.dmgText = dmgText;
-                proj.trail.Add(new Vector2(sx, sy));
-                _projectiles.Add(proj);
+                float sx = wp.wx + (wp.facingLeft ? -14f : 14f);
+                float sy = wp.wy - 24f;
+                if (isSkill)
+                {
+                    // 3-bolt curved homing skill barrage so ultimate is unmissable at any range
+                    SpawnProjectile(sx, sy, finalTx, finalTy, tm, tc, true, true, -34f, dmgText);
+                    SpawnProjectile(sx, sy - 6f, finalTx, finalTy, tm, tc, true, false, -62f, "");
+                    SpawnProjectile(sx, sy + 4f, finalTx, finalTy, tm, tc, true, false, 18f, "");
+                }
+                else
+                {
+                    SpawnProjectile(sx, sy, finalTx, finalTy, tm, tc, false, true, -12f, dmgText);
+                }
             }
             return;
         }
         else if (actType == 3) // HoChu protect shield
         {
-            wp.actionTimer = 0.9f;
-            wp.glowTimer = 1.6f;
+            wp.glowTimer = 1.8f;
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+            float animDur = (wp.spine != null && wp.spine.ActiveAnimDuration > 0.35f) ? wp.spine.ActiveAnimDuration : 1.50f;
+            wp.skillLockTimer = (float)System.Math.Max(1.30, (double)animDur);
+            wp.actionTimer = wp.skillLockTimer;
             if (!string.IsNullOrEmpty(dmgText))
             {
                 try { GameScr.startFlyText("Pet " + dmgText, (int)wp.wx, (int)(wp.wy - 48f), 0, -2, mFont.YELLOW); } catch { }
@@ -279,14 +338,20 @@ public static class ZeusBattlePetVfx
         }
         else if (actType == 4) // Trick / lam tro
         {
-            wp.hopTimer = 0.8f;
-            if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
+            if (wp.skillLockTimer <= 0f)
+            {
+                wp.hopTimer = 0.8f;
+                if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
+            }
         }
         else if (actType == 5) // Breakthrough
         {
             wp.glowTimer = 2.4f;
             wp.hopTimer = 0.95f;
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+            float animDur = (wp.spine != null && wp.spine.ActiveAnimDuration > 0.35f) ? wp.spine.ActiveAnimDuration : 1.70f;
+            wp.skillLockTimer = (float)System.Math.Max(1.60, (double)animDur);
+            wp.actionTimer = wp.skillLockTimer;
             if (!string.IsNullOrEmpty(dmgText))
             {
                 try { GameScr.startFlyText("Pet " + dmgText, (int)wp.wx, (int)(wp.wy - 52f), 0, -2, mFont.YELLOW); } catch { }
@@ -325,63 +390,64 @@ public static class ZeusBattlePetVfx
 
     private static void TriggerProjectileImpact(PetProjectile p)
     {
-        ImpactBurst b = new ImpactBurst();
-        b.x = p.x;
-        b.y = p.y;
-        b.age = 0f;
-        b.duration = p.isSkill ? 0.55f : 0.30f;
-        b.isSkill = p.isSkill;
-        _bursts.Add(b);
-
-        try
+        if (p.primary)
         {
-            if (p.targetMob != null && p.targetMob.status != 0 && p.targetMob.status != 1)
-            {
-                p.targetMob.setInjure();
-            }
-            ServerEffect.addServerEffect(p.isSkill ? 60 : 59, (int)p.x, (int)p.y, 1);
+            ImpactBurst b = new ImpactBurst();
+            b.x = p.x;
+            b.y = p.y;
+            b.age = 0f;
+            b.duration = p.isSkill ? 0.85f : 0.36f;
+            b.isSkill = p.isSkill;
+            _bursts.Add(b);
 
-            if (p.isSkill)
+            try
             {
-                // AoE shockwave hit visual on nearby mobs (matches Server 180px AoE)
-                MyVector vm = GameScr.vMob;
-                if (vm != null)
+                if (p.targetMob != null && p.targetMob.status != 0 && p.targetMob.status != 1)
                 {
-                    int hits = 0;
-                    int cnt = vm.size();
-                    for (int i = 0; i < cnt; i++)
+                    p.targetMob.setInjure();
+                }
+                ServerEffect.addServerEffect(p.isSkill ? 60 : 59, (int)p.x, (int)p.y, 1);
+
+                if (p.isSkill)
+                {
+                    MyVector vm = GameScr.vMob;
+                    if (vm != null)
                     {
-                        Mob m = vm.elementAt(i) as Mob;
-                        if (m == null || m == p.targetMob || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
-                        float dx = m.x - p.x;
-                        float dy = (m.y - m.h * 0.45f) - p.y;
-                        if (dx * dx + dy * dy <= 185f * 185f)
+                        int hits = 0;
+                        int cnt = vm.size();
+                        for (int i = 0; i < cnt; i++)
                         {
-                            m.setInjure();
-                            ServerEffect.addServerEffect(59, m.x, m.y - (int)(m.h * 0.45f), 1);
-                            hits++;
-                            if (hits >= 3) break;
+                            Mob m = vm.elementAt(i) as Mob;
+                            if (m == null || m == p.targetMob || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                            float dx = m.x - p.x;
+                            float dy = (m.y - m.h * 0.45f) - p.y;
+                            if (dx * dx + dy * dy <= 185f * 185f)
+                            {
+                                m.setInjure();
+                                ServerEffect.addServerEffect(59, m.x, m.y - (int)(m.h * 0.45f), 1);
+                                hits++;
+                                if (hits >= 3) break;
+                            }
                         }
                     }
                 }
             }
-        }
-        catch { }
-
-        if (!string.IsNullOrEmpty(p.dmgText))
-        {
-            try
-            {
-                GameScr.startFlyText("Pet " + p.dmgText, (int)p.x, (int)(p.y - 20f), 0, -2, p.isSkill ? mFont.RED : mFont.YELLOW);
-            }
             catch { }
+
+            if (!string.IsNullOrEmpty(p.dmgText))
+            {
+                try
+                {
+                    GameScr.startFlyText("Pet " + p.dmgText, (int)p.x, (int)(p.y - 20f), 0, -2, p.isSkill ? mFont.RED : mFont.YELLOW);
+                }
+                catch { }
+            }
         }
     }
 
     public static void PaintWorldPets(mGraphics g)
     {
         if (_pets.Count == 0 && _projectiles.Count == 0 && _bursts.Count == 0) return;
-        // Hide Spine pet inside CSBD maps 219..225
         try { if (TileMap.mapID >= 219 && TileMap.mapID <= 225) return; } catch { }
         if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
         EnsureTex();
@@ -417,14 +483,13 @@ public static class ZeusBattlePetVfx
             }
 
             if (wp.stepOffset > 0f)
-            {
                 wp.stepOffset = (float)System.Math.Max(0.0, wp.stepOffset - dt * 36.0);
-            }
+            if (wp.skillLockTimer > 0f)
+                wp.skillLockTimer -= dt;
 
-            if (wp.actionTimer > 0f)
+            if (wp.actionTimer > 0f || wp.skillLockTimer > 0f)
             {
-                wp.actionTimer -= dt;
-                // Keep smoothly tethered to owner during attack/skill (NO teleporting across map or sky-launching!)
+                if (wp.actionTimer > 0f) wp.actionTimer -= dt;
                 float dx = desiredX - wp.wx;
                 float dy = desiredY - wp.wy;
                 float spd = (float)System.Math.Min(1.0, dt * 8.0);
@@ -498,15 +563,15 @@ public static class ZeusBattlePetVfx
 
             float sx = (drawWorldX - GameScr.cmx) * zoom;
             float sy = (drawWorldY - GameScr.cmy) * zoom;
-            float baseSize = 96f * zoom;
-            if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
+            float baseSize = 98f * zoom;
+            if (sx + baseSize * 2.5f < -40f || sx - baseSize * 2.5f > sw + 40f || sy < -40f || sy - baseSize * 2.5f > sh + 40f) continue;
 
             // Skill charge-up halo right around the pet
             if ((wp.glowTimer > 0f || wp.chargeTimer > 0f) && _ringTex != null)
             {
                 float pulse = 0.65f + (float)System.Math.Sin(now * 16.0) * 0.25f;
-                float r = (30f + pulse * 10f) * zoom;
-                GUI.color = new Color(1f, 0.78f, 0.22f, (float)System.Math.Min(0.85, wp.glowTimer * 0.65));
+                float r = (36f + pulse * 14f) * zoom;
+                GUI.color = new Color(1f, 0.80f, 0.22f, (float)System.Math.Min(0.92, wp.glowTimer * 0.70));
                 GUI.DrawTexture(new Rect(sx - r, sy - 26f * zoom - r, r * 2f, r * 2f), _ringTex);
             }
 
@@ -520,13 +585,11 @@ public static class ZeusBattlePetVfx
                 GUI.DrawTexture(new Rect(sx - drawSize * 0.5f, sy - drawSize * footFrac, drawSize, drawSize), wp.spine.Texture);
             }
 
-            // Crisp floating name tag
             int lxMap = (int)(drawWorldX - GameScr.cmx);
             int lyMap = (int)(drawWorldY - GameScr.cmy) - 50;
             string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "");
             mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
 
-            // Speech bubble
             if (wp.speechTimer > 0f && !string.IsNullOrEmpty(wp.speech))
             {
                 string[] slines = mFont.tahoma_7.splitFontArray(wp.speech, 118);
@@ -552,13 +615,12 @@ public static class ZeusBattlePetVfx
             }
         }
 
-        // 2. Update & Draw Homing Projectiles / Skill Comets
+        // 2. Update & Draw Curved Homing Projectiles / Skill Comets
         for (int i = _projectiles.Count - 1; i >= 0; i--)
         {
             PetProjectile p = _projectiles[i];
             p.age += dt;
 
-            // Live homing tracking onto moving Mob or Boss
             if (p.targetMob != null && p.targetMob.status != 0 && p.targetMob.status != 1 && p.targetMob.hp > 0)
             {
                 p.targetX = p.targetMob.x;
@@ -570,12 +632,8 @@ public static class ZeusBattlePetVfx
                 p.targetY = p.targetChar.cy - 22f;
             }
 
-            float dx = p.targetX - p.x;
-            float dy = p.targetY - p.y;
-            float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
-            float step = p.speed * dt;
-
-            if (dist <= step + 12f || p.age >= p.maxAge)
+            float u = p.age / p.duration;
+            if (u >= 1.0f)
             {
                 p.x = p.targetX;
                 p.y = p.targetY;
@@ -584,38 +642,41 @@ public static class ZeusBattlePetVfx
                 continue;
             }
 
-            p.x += (dx / dist) * step;
-            p.y += (dy / dist) * step;
+            // Smooth quadratic Bezier arc from Pet to live Target
+            float inv = 1f - u;
+            float midX = (p.startX + p.targetX) * 0.5f;
+            float midY = (p.startY + p.targetY) * 0.5f + p.arcHeight;
+            p.x = inv * inv * p.startX + 2f * inv * u * midX + u * u * p.targetX;
+            p.y = inv * inv * p.startY + 2f * inv * u * midY + u * u * p.targetY;
+
             p.trail.Add(new Vector2(p.x, p.y));
-            int maxTrail = p.isSkill ? 12 : 7;
+            int maxTrail = p.isSkill ? 14 : 8;
             if (p.trail.Count > maxTrail) p.trail.RemoveAt(0);
 
-            // Draw glowing comet trail
             for (int t = 0; t < p.trail.Count; t++)
             {
                 float frac = (float)(t + 1) / (float)p.trail.Count;
                 float tsx = (p.trail[t].x - GameScr.cmx) * zoom;
                 float tsy = (p.trail[t].y - GameScr.cmy) * zoom;
-                float r = (p.isSkill ? 18f : 10f) * frac * zoom;
+                float r = (p.isSkill ? 24f : 12f) * frac * zoom;
                 if (p.isSkill)
-                    GUI.color = new Color(1f, 0.45f + 0.45f * frac, 0.12f, 0.72f * frac);
+                    GUI.color = new Color(1f, 0.42f + 0.50f * frac, 0.10f, 0.85f * frac);
                 else
-                    GUI.color = new Color(0.32f, 0.85f, 1f, 0.65f * frac);
+                    GUI.color = new Color(0.25f, 0.88f, 1f, 0.78f * frac);
                 GUI.DrawTexture(new Rect(tsx - r, tsy - r, r * 2f, r * 2f), _glowTex);
             }
 
-            // Draw bright white-hot core head
             float hx = (p.x - GameScr.cmx) * zoom;
             float hy = (p.y - GameScr.cmy) * zoom;
-            float hr = (p.isSkill ? 24f : 13f) * zoom;
-            GUI.color = p.isSkill ? new Color(1f, 0.85f, 0.25f, 0.95f) : new Color(0.55f, 0.95f, 1f, 0.92f);
+            float hr = (p.isSkill ? 30f : 15f) * zoom;
+            GUI.color = p.isSkill ? new Color(1f, 0.88f, 0.20f, 0.98f) : new Color(0.55f, 0.96f, 1f, 0.95f);
             GUI.DrawTexture(new Rect(hx - hr, hy - hr, hr * 2f, hr * 2f), _glowTex);
-            float cr = hr * 0.48f;
+            float cr = hr * 0.50f;
             GUI.color = Color.white;
             GUI.DrawTexture(new Rect(hx - cr, hy - cr, cr * 2f, cr * 2f), _glowTex);
         }
 
-        // 3. Update & Draw Impact Bursts & AoE Shockwave Rings
+        // 3. Update & Draw Unmissable Impact Energy Pillars & Double Shockwave Rings
         for (int i = _bursts.Count - 1; i >= 0; i--)
         {
             ImpactBurst b = _bursts[i];
@@ -626,20 +687,39 @@ public static class ZeusBattlePetVfx
                 continue;
             }
             float t = b.age / b.duration;
+            float fade = 1f - t;
             float bx = (b.x - GameScr.cmx) * zoom;
             float by = (b.y - GameScr.cmy) * zoom;
 
+            // Sky-to-ground glowing energy pillar for Skills
+            if (b.isSkill && _pillarTex != null)
+            {
+                float pw = (54f * (1f - t * 0.55f)) * zoom;
+                float ph = (175f * (0.65f + t * 0.35f)) * zoom;
+                GUI.color = new Color(1f, 0.72f, 0.18f, fade * 0.90f);
+                GUI.DrawTexture(new Rect(bx - pw * 0.5f, by - ph * 0.78f, pw, ph), _pillarTex);
+                GUI.color = new Color(1f, 0.98f, 0.85f, fade * 0.95f);
+                GUI.DrawTexture(new Rect(bx - pw * 0.22f, by - ph * 0.78f, pw * 0.44f, ph), _pillarTex);
+            }
+
             // Core impact flash
-            float fr = (b.isSkill ? (24f + t * 52f) : (14f + t * 24f)) * zoom;
-            GUI.color = b.isSkill ? new Color(1f, 0.68f, 0.15f, (1f - t) * 0.9f) : new Color(0.45f, 0.92f, 1f, (1f - t) * 0.85f);
+            float fr = (b.isSkill ? (34f + t * 68f) : (16f + t * 28f)) * zoom;
+            GUI.color = b.isSkill ? new Color(1f, 0.65f, 0.12f, fade * 0.95f) : new Color(0.45f, 0.92f, 1f, fade * 0.88f);
             GUI.DrawTexture(new Rect(bx - fr, by - fr, fr * 2f, fr * 2f), _glowTex);
 
-            // Expanding shockwave ring
+            // Expanding shockwave ring(s)
             if (_ringTex != null)
             {
-                float rr = (b.isSkill ? (16f + t * 96f) : (8f + t * 34f)) * zoom;
-                GUI.color = b.isSkill ? new Color(1f, 0.92f, 0.45f, (1f - t) * 0.95f) : new Color(0.75f, 0.98f, 1f, (1f - t) * 0.75f);
+                float rr = (b.isSkill ? (20f + t * 124f) : (10f + t * 40f)) * zoom;
+                GUI.color = b.isSkill ? new Color(1f, 0.92f, 0.38f, fade * 0.98f) : new Color(0.75f, 0.98f, 1f, fade * 0.80f);
                 GUI.DrawTexture(new Rect(bx - rr, by - rr, rr * 2f, rr * 2f), _ringTex);
+
+                if (b.isSkill)
+                {
+                    float rr2 = (12f + t * 76f) * zoom;
+                    GUI.color = new Color(0.40f, 0.92f, 1f, fade * 0.85f);
+                    GUI.DrawTexture(new Rect(bx - rr2, by - rr2, rr2 * 2f, rr2 * 2f), _ringTex);
+                }
             }
         }
 
