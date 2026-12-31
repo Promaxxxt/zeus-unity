@@ -384,7 +384,8 @@ namespace Game1
         {
             if (stars <= 0) return "0★";
             string s = "";
-            for (int i = 0; i < stars && i < 5; i++) s += "★";
+            if (stars > 5) return "★ " + stars + "/50";
+        for (int i = 0; i < stars; i++) s += "★";
             return s;
         }
 
@@ -559,8 +560,8 @@ namespace Game1
                 int bw4 = (rw - 28) / 4;
                 bool canBt = (petTier < petMaxTier && petLevel >= petLevelCap && stoneCount >= stoneNeed);
                 string btTxt = (petTier >= petMaxTier) ? "MAX BẬC" : ("ĐỘT +" + (petTier + 1));
-                bool canStar = (petStar < 5 && samePetBagQty >= 1 && stoneCount >= petStarStoneNeed);
-                string starTxt = (petStar >= 5) ? "MAX 5★" : ("SAO +" + (petStar + 1));
+                bool canStar = (petStar < 50 && samePetBagQty >= 1 && stoneCount >= petStarStoneNeed);
+                string starTxt = (petStar >= 50) ? "MAX 50★" : ("SAO +" + (petStar + 1));
 
                 DrawFlatBtn(g, rx + 8, by, bw4, 24, 0x1A4D3E, 0x28C76F, "ĂN x1", false);
                 DrawFlatBtn(g, rx + 12 + bw4, by, bw4, 24, 0x1A4D3E, 0x28C76F, "ĂN x10", false);
