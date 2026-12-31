@@ -290,6 +290,14 @@ namespace Game2
                 {
                     ZeusPetArenaScr.OnArenaData(msg);
                 }
+                else if (sub == 20)
+                {
+                    ZeusClawMachineScr.OnOpenMsg(msg);
+                }
+                else if (sub == 21)
+                {
+                    ZeusClawMachineScr.OnRollResult(msg);
+                }
             }
             catch { }
         }
