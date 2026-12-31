@@ -5,9 +5,11 @@ using UnityEngine;
 namespace Game1
 {
 
-
-
-// World-space Battle Pet Spine manager: smooth follow, combat lunge, skill anim, speech bubbles & breakthrough glow
+// World-space Battle Pet Spine manager v3:
+// - Smooth floating companion beside owner (never teleports randomly or launches off-screen)
+// - Real homing projectiles & multi-layer skill comets that physically travel to live Mob/Char targets
+// - Impact AoE shockwaves, hit sparks, mob setInjure() & ServerEffect on exact target hit
+// - Automatically hidden inside CSBD maps 219..225
 public static class ZeusBattlePetVfx
 {
     private class WorldPet
@@ -25,13 +27,12 @@ public static class ZeusBattlePetVfx
         public bool initializedPos;
         public bool facingLeft;
 
-        // Combat lunge / trick state
+        // Combat animation lock
         public float actionTimer;
-        public float targetX;
-        public float targetY;
-        public bool hasLunge;
+        public float chargeTimer;
+        public float stepOffset;
         public float hopTimer;
-        public float idleFidgetTimer = 4.5f;
+        public float idleFidgetTimer = 5.0f;
         public int fidgetSide = 1;
         public float fidgetFaceTimer = 0f;
         public float glowTimer;
@@ -43,29 +44,78 @@ public static class ZeusBattlePetVfx
         public ZeusSpinePetInstance spine;
     }
 
+    private class PetProjectile
+    {
+        public float x, y;
+        public float startX, startY;
+        public float targetX, targetY;
+        public Mob targetMob;
+        public Char targetChar;
+        public bool isSkill;
+        public float speed;
+        public float age;
+        public float maxAge;
+        public string dmgText;
+        public readonly List<Vector2> trail = new List<Vector2>();
+    }
+
+    private class ImpactBurst
+    {
+        public float x, y;
+        public float age;
+        public float duration;
+        public bool isSkill;
+    }
+
     private static readonly Dictionary<int, WorldPet> _pets = new Dictionary<int, WorldPet>();
+    private static readonly List<PetProjectile> _projectiles = new List<PetProjectile>();
+    private static readonly List<ImpactBurst> _bursts = new List<ImpactBurst>();
     private static float _lastTime = -1f;
-    private static Texture2D _whiteTex;
+    private static Texture2D _glowTex;
+    private static Texture2D _ringTex;
 
     private static void EnsureTex()
     {
-        if (_whiteTex != null) return;
-        int sz = 48;
-        _whiteTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
-        float c = (sz - 1) * 0.5f;
-        for (int y = 0; y < sz; y++)
+        if (_glowTex == null)
         {
-            for (int x = 0; x < sz; x++)
+            const int sz = 48;
+            _glowTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            float c = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
             {
-                float dx = (x - c) / c;
-                float dy = (y - c) / c;
-                float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
-                float a = (d >= 1f) ? 0f : (1f - d) * (1f - d);
-                _whiteTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                    float a = (d >= 1f) ? 0f : (1f - d) * (1f - d);
+                    _glowTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
             }
+            _glowTex.wrapMode = TextureWrapMode.Clamp;
+            _glowTex.Apply();
         }
-        _whiteTex.wrapMode = TextureWrapMode.Clamp;
-        _whiteTex.Apply();
+        if (_ringTex == null)
+        {
+            const int sz = 64;
+            _ringTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            float c = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                    float ring = (float)System.Math.Abs(d - 0.80f);
+                    float a = (ring >= 0.18f) ? 0f : (1f - ring / 0.18f);
+                    a = a * a;
+                    _ringTex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            _ringTex.wrapMode = TextureWrapMode.Clamp;
+            _ringTex.Apply();
+        }
     }
 
     public static void ClearAll()
@@ -75,6 +125,8 @@ public static class ZeusBattlePetVfx
             if (kv.Value.spine != null) kv.Value.spine.Dispose();
         }
         _pets.Clear();
+        _projectiles.Clear();
+        _bursts.Clear();
     }
 
     public static void OnZoneSync(int ownerId, int itemId, string petKey, string name, int tier, int level, sbyte mode)
@@ -112,6 +164,51 @@ public static class ZeusBattlePetVfx
         }
     }
 
+    private static void ResolveLiveTarget(int tx, int ty, int ownerId, out Mob bestMob, out Char bestChar)
+    {
+        bestMob = null;
+        bestChar = null;
+        float bestD2 = 160f * 160f;
+        try
+        {
+            MyVector vm = GameScr.vMob;
+            if (vm != null)
+            {
+                int cnt = vm.size();
+                for (int i = 0; i < cnt; i++)
+                {
+                    Mob m = vm.elementAt(i) as Mob;
+                    if (m == null || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                    float dx = m.x - tx;
+                    float dy = m.y - ty;
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 < bestD2) { bestD2 = d2; bestMob = m; }
+                }
+            }
+        }
+        catch { }
+        if (bestMob != null) return;
+
+        try
+        {
+            MyVector vc = GameScr.vCharInMap;
+            if (vc != null)
+            {
+                int cnt = vc.size();
+                for (int i = 0; i < cnt; i++)
+                {
+                    Char c = vc.elementAt(i) as Char;
+                    if (c == null || c.charID == ownerId || c.cHP <= 0) continue;
+                    float dx = c.cx - tx;
+                    float dy = c.cy - ty;
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 < bestD2) { bestD2 = d2; bestChar = c; }
+                }
+            }
+        }
+        catch { }
+    }
+
     public static void OnPetAction(int ownerId, sbyte actType, int tx, int ty, string dmgText, string speech)
     {
         WorldPet wp;
@@ -120,76 +217,80 @@ public static class ZeusBattlePetVfx
         if (!string.IsNullOrEmpty(speech))
         {
             wp.speech = speech;
-            wp.speechTimer = 4.2f;
+            wp.speechTimer = 4.0f;
         }
 
-        if (actType == 1) // Danh_thuong
+        if (actType == 1 || actType == 2) // Attack or Skill: stay beside owner, face target & fire homing projectile!
         {
-            wp.actionTimer = 0.68f;
-            wp.targetX = tx;
-            wp.targetY = ty;
-            wp.hasLunge = (tx > 0 && ty > 0);
-            if (wp.hasLunge)
+            bool isSkill = (actType == 2);
+            Mob tm;
+            Char tc;
+            ResolveLiveTarget(tx, ty, ownerId, out tm, out tc);
+
+            float finalTx = (tm != null) ? tm.x : ((tc != null) ? tc.cx : tx);
+            float finalTy = (tm != null) ? (tm.y - tm.h * 0.45f) : ((tc != null) ? (tc.cy - 22f) : (ty - 18f));
+
+            wp.facingLeft = (finalTx < wp.wx);
+            wp.stepOffset = isSkill ? 14f : 8f;
+            wp.actionTimer = isSkill ? 1.05f : 0.52f;
+            if (isSkill)
             {
-                float ddx = wp.targetX - wp.wx;
-                float ddy = wp.targetY - wp.wy;
-                if (ddx * ddx + ddy * ddy > 140f * 140f)
-                {
-                    wp.wx = wp.targetX + (wp.wx < wp.targetX ? -56f : 56f);
-                    wp.wy = wp.targetY;
-                }
-                wp.facingLeft = (wp.targetX < wp.wx);
+                wp.chargeTimer = 0.24f;
+                wp.glowTimer = 1.15f;
+                if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
             }
-            if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
-        }
-        else if (actType == 2) // Tuyet_chieu
-        {
-            wp.actionTimer = 1.15f;
-            wp.targetX = tx;
-            wp.targetY = ty;
-            wp.hasLunge = (tx > 0 && ty > 0);
-            wp.glowTimer = 1.25f;
-            if (wp.hasLunge)
+            else
             {
-                float ddx = wp.targetX - wp.wx;
-                float ddy = wp.targetY - wp.wy;
-                if (ddx * ddx + ddy * ddy > 120f * 120f)
-                {
-                    wp.wx = wp.targetX + (wp.wx < wp.targetX ? -48f : 48f);
-                    wp.wy = wp.targetY;
-                }
-                wp.facingLeft = (wp.targetX < wp.wx);
+                if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
             }
-            if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+
+            if (finalTx > 0 && finalTy > 0)
+            {
+                float sx = wp.wx + (wp.facingLeft ? -18f : 18f);
+                float sy = wp.wy - 22f;
+                PetProjectile proj = new PetProjectile();
+                proj.x = sx;
+                proj.y = sy;
+                proj.startX = sx;
+                proj.startY = sy;
+                proj.targetX = finalTx;
+                proj.targetY = finalTy;
+                proj.targetMob = tm;
+                proj.targetChar = tc;
+                proj.isSkill = isSkill;
+                proj.speed = isSkill ? 580f : 490f;
+                proj.age = 0f;
+                proj.maxAge = 1.35f;
+                proj.dmgText = dmgText;
+                proj.trail.Add(new Vector2(sx, sy));
+                _projectiles.Add(proj);
+            }
+            return;
         }
         else if (actType == 3) // HoChu protect shield
         {
             wp.actionTimer = 0.9f;
-            wp.hasLunge = false;
             wp.glowTimer = 1.6f;
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
+            if (!string.IsNullOrEmpty(dmgText))
+            {
+                try { GameScr.startFlyText("Pet " + dmgText, (int)wp.wx, (int)(wp.wy - 48f), 0, -2, mFont.YELLOW); } catch { }
+            }
         }
         else if (actType == 4) // Trick / lam tro
         {
-            wp.hopTimer = 0.85f;
+            wp.hopTimer = 0.8f;
             if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
         }
         else if (actType == 5) // Breakthrough
         {
             wp.glowTimer = 2.4f;
-            wp.hopTimer = 1.0f;
+            wp.hopTimer = 0.95f;
             if (wp.spine != null) wp.spine.PlayAnim("Tuyet_chieu", false);
-        }
-
-        if (!string.IsNullOrEmpty(dmgText))
-        {
-            try
+            if (!string.IsNullOrEmpty(dmgText))
             {
-                int fx = (actType == 3 || actType == 5) ? (int)wp.wx : tx;
-                int fy = (actType == 3 || actType == 5) ? (int)(wp.wy - 48f) : (ty - 28);
-                GameScr.startFlyText("Pet " + dmgText, fx, fy, 0, -2, mFont.YELLOW);
+                try { GameScr.startFlyText("Pet " + dmgText, (int)wp.wx, (int)(wp.wy - 52f), 0, -2, mFont.YELLOW); } catch { }
             }
-            catch { }
         }
     }
 
@@ -198,7 +299,7 @@ public static class ZeusBattlePetVfx
         WorldPet wp;
         if (!_pets.TryGetValue(ownerId, out wp)) return;
         wp.speech = speech;
-        wp.speechTimer = 4.2f;
+        wp.speechTimer = 4.0f;
     }
 
     private static Char FindOwnerChar(int ownerId)
@@ -222,9 +323,66 @@ public static class ZeusBattlePetVfx
         return null;
     }
 
+    private static void TriggerProjectileImpact(PetProjectile p)
+    {
+        ImpactBurst b = new ImpactBurst();
+        b.x = p.x;
+        b.y = p.y;
+        b.age = 0f;
+        b.duration = p.isSkill ? 0.55f : 0.30f;
+        b.isSkill = p.isSkill;
+        _bursts.Add(b);
+
+        try
+        {
+            if (p.targetMob != null && p.targetMob.status != 0 && p.targetMob.status != 1)
+            {
+                p.targetMob.setInjure();
+            }
+            ServerEffect.addServerEffect(p.isSkill ? 60 : 59, (int)p.x, (int)p.y, 1);
+
+            if (p.isSkill)
+            {
+                // AoE shockwave hit visual on nearby mobs (matches Server 180px AoE)
+                MyVector vm = GameScr.vMob;
+                if (vm != null)
+                {
+                    int hits = 0;
+                    int cnt = vm.size();
+                    for (int i = 0; i < cnt; i++)
+                    {
+                        Mob m = vm.elementAt(i) as Mob;
+                        if (m == null || m == p.targetMob || m.status == 0 || m.status == 1 || m.hp <= 0) continue;
+                        float dx = m.x - p.x;
+                        float dy = (m.y - m.h * 0.45f) - p.y;
+                        if (dx * dx + dy * dy <= 185f * 185f)
+                        {
+                            m.setInjure();
+                            ServerEffect.addServerEffect(59, m.x, m.y - (int)(m.h * 0.45f), 1);
+                            hits++;
+                            if (hits >= 3) break;
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
+        if (!string.IsNullOrEmpty(p.dmgText))
+        {
+            try
+            {
+                GameScr.startFlyText("Pet " + p.dmgText, (int)p.x, (int)(p.y - 20f), 0, -2, p.isSkill ? mFont.RED : mFont.YELLOW);
+            }
+            catch { }
+        }
+    }
+
     public static void PaintWorldPets(mGraphics g)
     {
-        if (_pets.Count == 0) return;
+        if (_pets.Count == 0 && _projectiles.Count == 0 && _bursts.Count == 0) return;
+        // Hide Spine pet inside CSBD maps 219..225
+        try { if (TileMap.mapID >= 219 && TileMap.mapID <= 225) return; } catch { }
         if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
         EnsureTex();
 
@@ -237,15 +395,19 @@ public static class ZeusBattlePetVfx
         float sw = GameCanvas.w * zoom;
         float sh = GameCanvas.h * zoom;
 
+        Color prev = GUI.color;
+
+        // 1. Update & Draw Battle Pets hovering smoothly beside their owners
         foreach (var kv in _pets)
         {
             WorldPet wp = kv.Value;
             Char owner = FindOwnerChar(wp.ownerId);
             if (owner == null) continue;
 
-            // Desired follow position behind/beside owner
-            float desiredX = owner.cx + (owner.cdir == 1 ? -38f : 38f) * wp.fidgetSide;
-            float desiredY = owner.cy;
+            float bobY = (float)System.Math.Sin(now * 3.0 + wp.ownerId) * 4.5f;
+            float sideDir = (owner.cdir == 1 ? -1f : 1f) * wp.fidgetSide;
+            float desiredX = owner.cx + sideDir * 42f;
+            float desiredY = owner.cy - 14f + bobY;
 
             if (!wp.initializedPos)
             {
@@ -254,36 +416,38 @@ public static class ZeusBattlePetVfx
                 wp.initializedPos = true;
             }
 
+            if (wp.stepOffset > 0f)
+            {
+                wp.stepOffset = (float)System.Math.Max(0.0, wp.stepOffset - dt * 36.0);
+            }
+
             if (wp.actionTimer > 0f)
             {
                 wp.actionTimer -= dt;
-                if (wp.hasLunge)
-                {
-                    float lx = wp.targetX + (wp.wx < wp.targetX ? -22f : 22f);
-                    float ly = wp.targetY;
-                    wp.wx += (lx - wp.wx) * (float)System.Math.Min(1.0, dt * 22.0);
-                    wp.wy += (ly - wp.wy) * (float)System.Math.Min(1.0, dt * 22.0);
-                    wp.facingLeft = (wp.targetX < wp.wx);
-                }
+                // Keep smoothly tethered to owner during attack/skill (NO teleporting across map or sky-launching!)
+                float dx = desiredX - wp.wx;
+                float dy = desiredY - wp.wy;
+                float spd = (float)System.Math.Min(1.0, dt * 8.0);
+                wp.wx += dx * spd;
+                wp.wy += dy * spd;
             }
             else
             {
-                wp.hasLunge = false;
                 float dx = desiredX - wp.wx;
                 float dy = desiredY - wp.wy;
                 float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
-                if (dist > 260f)
+                if (dist > 280f)
                 {
                     wp.wx = desiredX;
                     wp.wy = desiredY;
                 }
-                else if (dist > 6f)
+                else if (dist > 8f)
                 {
-                    float spd = (float)System.Math.Min(1.0, dt * 6.5);
+                    float spd = (float)System.Math.Min(1.0, dt * 7.5);
                     wp.wx += dx * spd;
                     wp.wy += dy * spd;
                     wp.facingLeft = (dx < 0f);
-                    if (wp.hopTimer <= 0f) wp.spine.PlayAnim("paobu", true);
+                    if (wp.hopTimer <= 0f && wp.spine != null) wp.spine.PlayAnim("paobu", true);
                 }
                 else
                 {
@@ -294,38 +458,21 @@ public static class ZeusBattlePetVfx
                     if (wp.idleFidgetTimer <= 0f && wp.hopTimer <= 0f)
                     {
                         int seed = (int)(now * 1000f) + wp.ownerId * 31;
-                        int pick = System.Math.Abs(seed) % 4;
-                        wp.idleFidgetTimer = 5.5f + (System.Math.Abs(seed / 7) % 50) * 0.1f;
+                        int pick = System.Math.Abs(seed) % 3;
+                        wp.idleFidgetTimer = 6.0f + (System.Math.Abs(seed / 7) % 50) * 0.1f;
                         if (pick == 0)
                         {
-                            // Nhay nhot vui ve
-                            wp.hopTimer = 0.72f;
+                            wp.hopTimer = 0.65f;
                             if (wp.spine != null) wp.spine.PlayAnim("paobu", false);
-                            if (wp.speechTimer <= 0f)
-                            {
-                                string[] lines = new string[] { "Hehe~", "Chu nhan oi!", "San sang chien!", "Hay da!" };
-                                wp.speech = lines[System.Math.Abs(seed / 13) % lines.Length];
-                                wp.speechTimer = 2.6f;
-                            }
                         }
                         else if (pick == 1)
                         {
-                            // Chay lon ton doi ben quanh chu
                             wp.fidgetSide = -wp.fidgetSide;
-                        }
-                        else if (pick == 2)
-                        {
-                            // Mua vo khoi dong tai cho
-                            wp.actionTimer = 0.58f;
-                            wp.hasLunge = false;
-                            if (wp.spine != null) wp.spine.PlayAnim("Danh_thuong", false);
                         }
                         else
                         {
-                            // Ngo nghieng hai ben
                             wp.facingLeft = !wp.facingLeft;
-                            wp.fidgetFaceTimer = 1.8f;
-                            wp.hopTimer = 0.38f;
+                            wp.fidgetFaceTimer = 1.6f;
                         }
                     }
                     else if (wp.hopTimer <= 0f && wp.spine != null)
@@ -339,31 +486,28 @@ public static class ZeusBattlePetVfx
             if (wp.hopTimer > 0f)
             {
                 wp.hopTimer -= dt;
-                hopY = (float)System.Math.Abs(System.Math.Sin(wp.hopTimer * 11.0)) * 18f;
+                hopY = (float)System.Math.Abs(System.Math.Sin(wp.hopTimer * 10.0)) * 12f;
             }
+            if (wp.chargeTimer > 0f) wp.chargeTimer -= dt;
             if (wp.glowTimer > 0f) wp.glowTimer -= dt;
             if (wp.speechTimer > 0f) wp.speechTimer -= dt;
 
-            float sx = (wp.wx - GameScr.cmx) * zoom;
-            float sy = (wp.wy + 11f - hopY - GameScr.cmy) * zoom;
-            float baseSize = 102f * zoom;
+            float lungeX = (wp.facingLeft ? -wp.stepOffset : wp.stepOffset);
+            float drawWorldX = wp.wx + lungeX;
+            float drawWorldY = wp.wy + 10f - hopY;
+
+            float sx = (drawWorldX - GameScr.cmx) * zoom;
+            float sy = (drawWorldY - GameScr.cmy) * zoom;
+            float baseSize = 96f * zoom;
             if (sx + baseSize * 2f < -40f || sx - baseSize * 2f > sw + 40f || sy < -40f || sy - baseSize * 2f > sh + 40f) continue;
 
-            Color prev = GUI.color;
-
-
-            // Target impact burst right on enemy when Pet strikes!
-            if (wp.hasLunge && wp.actionTimer > 0.18f && wp.actionTimer < 0.95f && _whiteTex != null)
+            // Skill charge-up halo right around the pet
+            if ((wp.glowTimer > 0f || wp.chargeTimer > 0f) && _ringTex != null)
             {
-                float tsx = (wp.targetX - GameScr.cmx) * zoom;
-                float tsy = (wp.targetY - 22f - GameScr.cmy) * zoom;
-                float pulse = 1f - System.Math.Abs(wp.actionTimer - 0.55f) * 2.2f;
-                if (pulse > 0.05f)
-                {
-                    float r = (14f + (1f - pulse) * 24f) * zoom;
-                    GUI.color = new Color(1f, 0.86f, 0.25f, pulse * 0.55f);
-                    GUI.DrawTexture(new Rect(tsx - r, tsy - r, r * 2f, r * 2f), _whiteTex);
-                }
+                float pulse = 0.65f + (float)System.Math.Sin(now * 16.0) * 0.25f;
+                float r = (30f + pulse * 10f) * zoom;
+                GUI.color = new Color(1f, 0.78f, 0.22f, (float)System.Math.Min(0.85, wp.glowTimer * 0.65));
+                GUI.DrawTexture(new Rect(sx - r, sy - 26f * zoom - r, r * 2f, r * 2f), _ringTex);
             }
 
             if (wp.spine != null && wp.spine.IsReady)
@@ -376,15 +520,13 @@ public static class ZeusBattlePetVfx
                 GUI.DrawTexture(new Rect(sx - drawSize * 0.5f, sy - drawSize * footFrac, drawSize, drawSize), wp.spine.Texture);
             }
 
-            GUI.color = prev;
-
-            // Name + Level + Breakthrough Stars tag above Pet
-            int lxMap = (int)(wp.wx - GameScr.cmx);
-            int lyMap = (int)(wp.wy + 11f - hopY - GameScr.cmy) - 54;
-            string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "") + ((wp.spine != null && !wp.spine.IsReady && !string.IsNullOrEmpty(wp.spine.LastError)) ? (" [" + wp.spine.LastError + "]") : "");
+            // Crisp floating name tag
+            int lxMap = (int)(drawWorldX - GameScr.cmx);
+            int lyMap = (int)(drawWorldY - GameScr.cmy) - 50;
+            string tag = wp.name + " Lv." + wp.level + (wp.tier > 0 ? (" +" + wp.tier) : "");
             mFont.tahoma_7_yellow.drawString(g, tag, lxMap, lyMap, mFont.CENTER, mFont.tahoma_7_grey);
 
-            // Rounded NRO-style cream speech bubble with auto-wrap & pointer tail
+            // Speech bubble
             if (wp.speechTimer > 0f && !string.IsNullOrEmpty(wp.speech))
             {
                 string[] slines = mFont.tahoma_7.splitFontArray(wp.speech, 118);
@@ -399,32 +541,109 @@ public static class ZeusBattlePetVfx
                 int bh = slines.Length * 11 + 8;
                 int bx = lxMap - bw / 2;
                 int by = lyMap - bh - 7;
-                // Subtle drop shadow
                 g.setColor(0, 0.25f);
                 g.fillRect(bx + 2, by + 2, bw - 2, bh - 1);
-                // Rounded border (soft warm brown-gray)
                 g.setColor(0x7C6B51);
-                g.fillRect(bx + 2, by, bw - 4, bh);
-                g.fillRect(bx, by + 2, bw, bh - 4);
                 g.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
-                // Inner cream fill
                 g.setColor(0xFFFDF5);
-                g.fillRect(bx + 2, by + 1, bw - 4, bh - 2);
-                g.fillRect(bx + 1, by + 2, bw - 2, bh - 4);
-                // Pointer tail pointing down to Pet head
-                g.setColor(0x7C6B51);
-                g.fillRect(lxMap - 3, by + bh, 7, 1);
-                g.fillRect(lxMap - 2, by + bh + 1, 5, 1);
-                g.fillRect(lxMap - 1, by + bh + 2, 3, 1);
-                g.fillRect(lxMap, by + bh + 3, 1, 1);
-                g.setColor(0xFFFDF5);
-                g.fillRect(lxMap - 2, by + bh - 1, 5, 2);
-                g.fillRect(lxMap - 1, by + bh + 1, 3, 1);
-                // Crisp dark NRO text
+                g.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
                 for (int li = 0; li < slines.Length; li++)
                     mFont.tahoma_7.drawString(g, slines[li], lxMap, by + 4 + li * 11, mFont.CENTER);
             }
         }
+
+        // 2. Update & Draw Homing Projectiles / Skill Comets
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            PetProjectile p = _projectiles[i];
+            p.age += dt;
+
+            // Live homing tracking onto moving Mob or Boss
+            if (p.targetMob != null && p.targetMob.status != 0 && p.targetMob.status != 1 && p.targetMob.hp > 0)
+            {
+                p.targetX = p.targetMob.x;
+                p.targetY = p.targetMob.y - p.targetMob.h * 0.45f;
+            }
+            else if (p.targetChar != null && p.targetChar.cHP > 0)
+            {
+                p.targetX = p.targetChar.cx;
+                p.targetY = p.targetChar.cy - 22f;
+            }
+
+            float dx = p.targetX - p.x;
+            float dy = p.targetY - p.y;
+            float dist = (float)System.Math.Sqrt(dx * dx + dy * dy);
+            float step = p.speed * dt;
+
+            if (dist <= step + 12f || p.age >= p.maxAge)
+            {
+                p.x = p.targetX;
+                p.y = p.targetY;
+                TriggerProjectileImpact(p);
+                _projectiles.RemoveAt(i);
+                continue;
+            }
+
+            p.x += (dx / dist) * step;
+            p.y += (dy / dist) * step;
+            p.trail.Add(new Vector2(p.x, p.y));
+            int maxTrail = p.isSkill ? 12 : 7;
+            if (p.trail.Count > maxTrail) p.trail.RemoveAt(0);
+
+            // Draw glowing comet trail
+            for (int t = 0; t < p.trail.Count; t++)
+            {
+                float frac = (float)(t + 1) / (float)p.trail.Count;
+                float tsx = (p.trail[t].x - GameScr.cmx) * zoom;
+                float tsy = (p.trail[t].y - GameScr.cmy) * zoom;
+                float r = (p.isSkill ? 18f : 10f) * frac * zoom;
+                if (p.isSkill)
+                    GUI.color = new Color(1f, 0.45f + 0.45f * frac, 0.12f, 0.72f * frac);
+                else
+                    GUI.color = new Color(0.32f, 0.85f, 1f, 0.65f * frac);
+                GUI.DrawTexture(new Rect(tsx - r, tsy - r, r * 2f, r * 2f), _glowTex);
+            }
+
+            // Draw bright white-hot core head
+            float hx = (p.x - GameScr.cmx) * zoom;
+            float hy = (p.y - GameScr.cmy) * zoom;
+            float hr = (p.isSkill ? 24f : 13f) * zoom;
+            GUI.color = p.isSkill ? new Color(1f, 0.85f, 0.25f, 0.95f) : new Color(0.55f, 0.95f, 1f, 0.92f);
+            GUI.DrawTexture(new Rect(hx - hr, hy - hr, hr * 2f, hr * 2f), _glowTex);
+            float cr = hr * 0.48f;
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(hx - cr, hy - cr, cr * 2f, cr * 2f), _glowTex);
+        }
+
+        // 3. Update & Draw Impact Bursts & AoE Shockwave Rings
+        for (int i = _bursts.Count - 1; i >= 0; i--)
+        {
+            ImpactBurst b = _bursts[i];
+            b.age += dt;
+            if (b.age >= b.duration)
+            {
+                _bursts.RemoveAt(i);
+                continue;
+            }
+            float t = b.age / b.duration;
+            float bx = (b.x - GameScr.cmx) * zoom;
+            float by = (b.y - GameScr.cmy) * zoom;
+
+            // Core impact flash
+            float fr = (b.isSkill ? (24f + t * 52f) : (14f + t * 24f)) * zoom;
+            GUI.color = b.isSkill ? new Color(1f, 0.68f, 0.15f, (1f - t) * 0.9f) : new Color(0.45f, 0.92f, 1f, (1f - t) * 0.85f);
+            GUI.DrawTexture(new Rect(bx - fr, by - fr, fr * 2f, fr * 2f), _glowTex);
+
+            // Expanding shockwave ring
+            if (_ringTex != null)
+            {
+                float rr = (b.isSkill ? (16f + t * 96f) : (8f + t * 34f)) * zoom;
+                GUI.color = b.isSkill ? new Color(1f, 0.92f, 0.45f, (1f - t) * 0.95f) : new Color(0.75f, 0.98f, 1f, (1f - t) * 0.75f);
+                GUI.DrawTexture(new Rect(bx - rr, by - rr, rr * 2f, rr * 2f), _ringTex);
+            }
+        }
+
+        GUI.color = prev;
     }
 }
 }

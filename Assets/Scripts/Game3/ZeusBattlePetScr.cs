@@ -365,13 +365,9 @@ namespace Game3
         }
 
         private static void DrawFlatBtn(mGraphics g, int x, int y, int w, int h, int bgHex, int borderHex, string label, bool boldYellow)
-        {
-            g.setColor(bgHex);
-            g.fillRect(x, y, w, h);
-            g.setColor(borderHex);
-            g.drawRect(x, y, w, h);
-            (boldYellow ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white).drawString(g, label, x + w / 2, y + (h - 11) / 2, mFont.CENTER);
-        }
+    {
+        ZeusPetUiTheme.DrawRpgBtn(g, x, y, w, h, ZeusPetUiTheme.MapHexToStyle(bgHex), label, boldYellow);
+    }
 
         private static string FmtCompact(long v)
         {
