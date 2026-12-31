@@ -31,11 +31,15 @@ namespace Game1
 
         private static long _lastSnapshotMs = 0;
         private static long _nextLoginTryMs = 0;
+        private static bool _waitingConnect = false;
+        private static long _connectDeadlineMs = 0;
+        private static long _connectedSinceMs = 0;
         private static long _phaseStartMs = 0;
         private static long _lastZoneTryMs = 0;
         private static int _zoneAttempts = 0;
         private static long _lastXmapKickMs = 0;
         private static int _loginAttempts = 0;
+            _waitingConnect = false;
         private static string _statusBanner = "";
 
         public static void OnDisconnected()
@@ -45,6 +49,7 @@ namespace Game1
             {
                 _phase = 1;
                 _loginAttempts = 0;
+            _waitingConnect = false;
                 _nextLoginTryMs = mSystem.currentTimeMillis() + 3500;
                 _statusBanner = "Auto Login: Mat ket noi! Dang thu ket noi lai...";
             }
@@ -103,6 +108,7 @@ namespace Game1
                 {
                     _phase = 1;
                     _loginAttempts = 0;
+            _waitingConnect = false;
                     _nextLoginTryMs = now + 4000;
                 }
                 StepWaitRelogin(now);
@@ -260,7 +266,71 @@ namespace Game1
 
         private static void StepWaitRelogin(long now)
         {
-            // Dismiss blocking error dialogs (e.g. "May chu dang bao tri" / "Mat ket noi")
+            // Phase B: Waiting for TCP socket handshake (Session_ME.connected == true) BEFORE calling doLogin()
+            if (_waitingConnect)
+            {
+                if (GameCanvas.currentDialog != null)
+                {
+                    GameCanvas.currentDialog = null;
+                }
+                if (Session_ME.gI().isConnected() && Session_ME.connected)
+                {
+                    if (_connectedSinceMs == 0)
+                    {
+                        _connectedSinceMs = now;
+                        _statusBanner = "Auto Login (#" + _loginAttempts + "): Da ket noi! Dang dang nhap...";
+                        return;
+                    }
+                    if (now - _connectedSinceMs < 350)
+                    {
+                        return;
+                    }
+                    _waitingConnect = false;
+                    _nextLoginTryMs = now + 6000;
+                    try
+                    {
+                        GameCanvas.currentDialog = null;
+                        InfoDlg.hide();
+                        if (GameCanvas.loginScr == null)
+                        {
+                            GameCanvas.loginScr = new LoginScr();
+                        }
+                        string curAcc = Rms.loadRMSString("acc");
+                        if (string.IsNullOrEmpty(curAcc))
+                        {
+                            string fbAcc = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.acc) ? QLTKSERVER.AutoLogin.acc : GameCanvas.loginScr.tfUser.getText();
+                            string fbPass = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.pass) ? QLTKSERVER.AutoLogin.pass : GameCanvas.loginScr.tfPass.getText();
+                            if (!string.IsNullOrEmpty(fbAcc) && !string.IsNullOrEmpty(fbPass))
+                            {
+                                Rms.saveRMSString("acc", fbAcc);
+                                Rms.saveRMSString("pass", fbPass);
+                            }
+                        }
+                        if (GameCanvas.currentScreen != GameCanvas.loginScr)
+                        {
+                            GameCanvas.loginScr.switchToMe();
+                        }
+                        GameCanvas.loginScr.doLogin();
+                    }
+                    catch { }
+                    return;
+                }
+
+                if (now >= _connectDeadlineMs)
+                {
+                    _waitingConnect = false;
+                    try
+                    {
+                        Session_ME.gI().close();
+                    }
+                    catch { }
+                    _nextLoginTryMs = now + 5000;
+                    _statusBanner = "Auto Login (#" + _loginAttempts + "): Server chua mo, thu lai sau 5s...";
+                }
+                return;
+            }
+
+            // Phase A: Countdown then open TCP connection via GameCanvas.connect()
             if (GameCanvas.currentDialog != null && now >= _nextLoginTryMs - 1500)
             {
                 GameCanvas.currentDialog = null;
@@ -275,45 +345,26 @@ namespace Game1
                 return;
             }
 
-            // Schedule next retry every 6 seconds in case Server is still under maintenance
             _loginAttempts++;
-            _nextLoginTryMs = now + 6000;
-            _statusBanner = "Auto Login (#" + _loginAttempts + "): Dang ket noi lai Server...";
+            _waitingConnect = true;
+            _connectedSinceMs = 0;
+            _connectDeadlineMs = now + 4500;
+            _statusBanner = "Auto Login (#" + _loginAttempts + "): Dang mo ket noi toi Server...";
 
             try
             {
                 GameCanvas.currentDialog = null;
                 InfoDlg.hide();
-
-                // Close any stale half-open socket cleanly before doLogin() opens a fresh connection
-                if (Session_ME.gI().isConnected())
+                if (!Session_ME.gI().isConnected() || !Session_ME.connected)
                 {
-                    Session_ME.gI().close();
+                    GameCanvas.connect();
                 }
-
-                if (GameCanvas.loginScr == null)
-                {
-                    GameCanvas.loginScr = new LoginScr();
-                }
-                // Ensure RMS acc/pass is populated if user logged in via QLTK or without Save Pass
-                string curAcc = Rms.loadRMSString("acc");
-                if (string.IsNullOrEmpty(curAcc))
-                {
-                    string fbAcc = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.acc) ? QLTKSERVER.AutoLogin.acc : GameCanvas.loginScr.tfUser.getText();
-                    string fbPass = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.pass) ? QLTKSERVER.AutoLogin.pass : GameCanvas.loginScr.tfPass.getText();
-                    if (!string.IsNullOrEmpty(fbAcc) && !string.IsNullOrEmpty(fbPass))
-                    {
-                        Rms.saveRMSString("acc", fbAcc);
-                        Rms.saveRMSString("pass", fbPass);
-                    }
-                }
-                if (GameCanvas.currentScreen != GameCanvas.loginScr)
-                {
-                    GameCanvas.loginScr.switchToMe();
-                }
-                GameCanvas.loginScr.doLogin();
             }
-            catch { }
+            catch
+            {
+                _waitingConnect = false;
+                _nextLoginTryMs = now + 5000;
+            }
         }
 
         public static void Paint(mGraphics g)
