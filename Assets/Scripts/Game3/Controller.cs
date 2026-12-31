@@ -2063,7 +2063,7 @@ namespace Game3
                                     if (Char.myCharz().arrItemBag[num47].template.type == 11)
                                     {
                                     }
-                                    if (Char.myCharz().arrItemBag[num47].template.type == 6)
+                                    if (Char.myCharz().arrItemBag[num47].template.type == 6 || Char.myCharz().arrItemBag[num47].template.id == 1838 || Char.myCharz().arrItemBag[num47].template.id == 1839 || Char.myCharz().arrItemBag[num47].template.id == 1840)
                                     {
                                         GameScr.hpPotion += Char.myCharz().arrItemBag[num47].quantity;
                                     }
@@ -2075,7 +2075,7 @@ namespace Game3
                                 int quantity = msg.reader().readInt();
                                 int quantity2 = Char.myCharz().arrItemBag[b27].quantity;
                                 Char.myCharz().arrItemBag[b27].quantity = quantity;
-                                if (Char.myCharz().arrItemBag[b27].quantity < quantity2 && Char.myCharz().arrItemBag[b27].template.type == 6)
+                                if (Char.myCharz().arrItemBag[b27].quantity < quantity2 && (Char.myCharz().arrItemBag[b27].template.type == 6 || Char.myCharz().arrItemBag[b27].template.id == 1838 || Char.myCharz().arrItemBag[b27].template.id == 1839 || Char.myCharz().arrItemBag[b27].template.id == 1840))
                                 {
                                     GameScr.hpPotion -= quantity2 - Char.myCharz().arrItemBag[b27].quantity;
                                 }
@@ -5770,7 +5770,7 @@ namespace Game3
                                         }
                                     }
                                 }
-                                if (Char.myCharz().arrItemBag[m].template.type == 6)
+                                if (Char.myCharz().arrItemBag[m].template.type == 6 || Char.myCharz().arrItemBag[m].template.id == 1838 || Char.myCharz().arrItemBag[m].template.id == 1839 || Char.myCharz().arrItemBag[m].template.id == 1840)
                                 {
                                     GameScr.hpPotion += Char.myCharz().arrItemBag[m].quantity;
                                 }

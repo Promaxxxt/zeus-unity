@@ -7335,17 +7335,43 @@ namespace Game1
 
         public bool doUsePotion()
         {
+            // [CSBD_BEAN_QUICK_USE]
             if (arrItemBag == null)
             {
                 return false;
             }
             for (int i = 0; i < arrItemBag.Length; i++)
             {
-                if (arrItemBag[i] != null && arrItemBag[i].template.type == 6)
+                if (arrItemBag[i] != null && arrItemBag[i].template != null && arrItemBag[i].template.type == 6)
                 {
                     Service.gI().useItem(0, 1, -1, arrItemBag[i].template.id);
                     return true;
                 }
+            }
+            // Fallback: CSBD beans (1838 xanh 30%, 1839 tim 60%, 1840 do 100%)
+            int bestIdx = -1;
+            int bestRank = 99;
+            bool lowHp = (cHPFull > 0 && cHP * 100 / cHPFull <= 40);
+            for (int i = 0; i < arrItemBag.Length; i++)
+            {
+                if (arrItemBag[i] != null && arrItemBag[i].template != null && arrItemBag[i].quantity > 0)
+                {
+                    int tid = arrItemBag[i].template.id;
+                    if (tid == 1838 || tid == 1839 || tid == 1840)
+                    {
+                        int rank = lowHp ? (1840 - tid) : (tid - 1838);
+                        if (rank < bestRank)
+                        {
+                            bestRank = rank;
+                            bestIdx = i;
+                        }
+                    }
+                }
+            }
+            if (bestIdx >= 0)
+            {
+                Service.gI().useItem(0, 1, (sbyte)bestIdx, -1);
+                return true;
             }
             return false;
         }
