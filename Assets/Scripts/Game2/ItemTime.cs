@@ -177,7 +177,25 @@ namespace Game2
 			{
 				empty = string.Empty;
 			}
-			mFont.tahoma_7b_white.drawString(g, text + " " + empty, x, y, 0, mFont.tahoma_7b_dark);
+			if (TileMap.mapID >= 219 && TileMap.mapID <= 226)
+            {
+                string[] lines = (text != null ? text : string.Empty).Split('\n');
+                int rx = GameCanvas.w - 8;
+                int ry = 38;
+                for (int li = 0; li < lines.Length; li++)
+                {
+                    string ln = lines[li].Trim();
+                    if (ln.Length == 0) continue;
+                    mFont.tahoma_7b_white.drawString(g, ln, rx, ry, mFont.RIGHT, mFont.tahoma_7b_dark);
+                    ry += 11;
+                }
+                if (!string.IsNullOrEmpty(empty))
+                {
+                    mFont.tahoma_7b_yellow.drawString(g, "Th\u1eddi gian: " + empty, rx, ry, mFont.RIGHT, mFont.tahoma_7b_dark);
+                }
+                return;
+            }
+            mFont.tahoma_7b_white.drawString(g, text + " " + empty, x, y, 0, mFont.tahoma_7b_dark);
 		}
 
 		public void update()

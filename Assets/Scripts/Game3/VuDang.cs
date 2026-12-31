@@ -1019,7 +1019,14 @@ namespace Game3
 			{
 				return;
 			}
-			if (me.skillPaint != null || me.dart != null || me.arr != null)
+			if (TileMap.mapID >= 219 && TileMap.mapID <= 225
+                && (me.statusMe == 2 || me.statusMe == 3 || me.statusMe == 4 || me.statusMe == 9
+                    || me.currentMovePoint != null
+                    || GameCanvas.keyHold[4] || GameCanvas.keyHold[6] || GameCanvas.keyHold[2] || GameCanvas.keyHold[8]))
+            {
+                return;
+            }
+            if (me.skillPaint != null || me.dart != null || me.arr != null)
 			{
 				return;
 			}
