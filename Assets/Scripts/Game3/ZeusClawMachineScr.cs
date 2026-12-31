@@ -87,7 +87,7 @@ public class ZeusClawMachineScr : mScreen
     {
         public string name;
         public int qty;
-        public byte grade;
+        public sbyte grade;
         public int mode;
     }
 
