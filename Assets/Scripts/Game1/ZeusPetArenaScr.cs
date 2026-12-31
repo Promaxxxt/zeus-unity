@@ -1326,7 +1326,7 @@ namespace Game1
 
         private static void DrawAvatarBox(mGraphics g, int petItemId, int x, int y, int sz, int borderHex)
         {
-            g.setColor(0x11192B);
+            g.setColor(0x24160F);
             g.fillRect(x, y, sz, sz);
             if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
             {
@@ -1362,7 +1362,7 @@ namespace Game1
             int py = (GameCanvas.h - ph) / 2;
 
             // Sleek Thin-Border Dark Glass Frame (maximizes Colosseum viewport!)
-            g.setColor(0x0C1220);
+            g.setColor(0x1B100B);
             g.fillRect(px, py, pw, ph);
             g.setColor(0xC9A24D);
             g.drawRect(px, py, pw, ph);
@@ -1395,14 +1395,14 @@ namespace Game1
 
             // 3 Clean Tabs + Back
             string mTabLbl = HasClaimableMilestone() ? "MỐC & LỊCH SỬ (!)" : "MỐC & LỊCH SỬ";
-            ZeusUI.DrawDragonBtn(g, bx, by, 108, 20, _tab == 0 ? 1 : 0, "ĐẤU PET 1v1");
-            ZeusUI.DrawDragonBtn(g, bx + 112, by, 108, 20, _tab == 1 ? 1 : 0, "BXH TOP PET");
-            ZeusUI.DrawDragonBtn(g, bx + 224, by, 134, 20, _tab == 2 ? 1 : 0, mTabLbl);
-            ZeusUI.DrawDragonBtn(g, bx + bw - 78, by, 78, 20, 0, "QUAY LẠI");
+            ZeusPetUiTheme.DrawRpgBtn(g, bx, by, 108, 20, (_tab == 0 ? 1 : 0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐẤU PET 1v1", (_tab == 0 ? 1 : 0) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, bx + 112, by, 108, 20, (_tab == 1 ? 1 : 0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "BXH TOP PET", (_tab == 1 ? 1 : 0) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, bx + 224, by, 134, 20, (_tab == 2 ? 1 : 0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, mTabLbl, (_tab == 2 ? 1 : 0) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 78, by, 78, 20, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "QUAY LẠI", (0) == 1);
 
             int listY = by + 24;
             int listH = bh - 24;
-            g.setColor(0x0D1424);
+            g.setColor(0x1B100B);
             g.fillRect(bx, listY, bw, listH);
             g.setColor(0xD4AF37);
             g.drawRect(bx, listY, bw, listH);
@@ -1431,15 +1431,15 @@ namespace Game1
                     mFont.tahoma_7b_yellow.drawString(g, tag + e.petName + " Lv." + e.level + " (+" + e.tier + ")", bx + 42, ry + 3, mFont.LEFT);
                     mFont.tahoma_7_white.drawString(g, e.ownerName + " • LC:" + FmtNum(e.power) + " • HP:" + FmtNum(e.hp) + " • Tốc:" + e.aspd, bx + 42, ry + 17, mFont.LEFT);
 
-                    ZeusUI.DrawDragonBtn(g, bx + bw - 108, ry + 6, 42, 21, 0, "SOI");
-                    ZeusUI.DrawDragonBtn(g, bx + bw - 62, ry + 6, 52, 21, 1, "ĐẤU");
+                    ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 108, ry + 6, 42, 21, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "SOI", (0) == 1);
+                    ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 62, ry + 6, 52, 21, (1) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐẤU", (1) == 1);
                     ry += 35;
                 }
                 if (totalPages > 1)
                 {
-                    ZeusUI.DrawDragonBtn(g, bx + 8, listY + listH - 21, 62, 18, 0, "< TRƯỚC");
+                    ZeusPetUiTheme.DrawRpgBtn(g, bx + 8, listY + listH - 21, 62, 18, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "< TRƯỚC", (0) == 1);
                     mFont.tahoma_7_yellow.drawString(g, "Trang " + (_listPage + 1) + " / " + totalPages, bx + bw / 2, listY + listH - 18, mFont.CENTER);
-                    ZeusUI.DrawDragonBtn(g, bx + bw - 70, listY + listH - 21, 62, 18, 0, "SAU >");
+                    ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 70, listY + listH - 21, 62, 18, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "SAU >", (0) == 1);
                 }
             }
             else if (_tab == 1)
@@ -1449,7 +1449,7 @@ namespace Game1
                 mFont.tahoma_7b_yellow.drawString(g, "CHỦ NHÂN & PET", bx + 54, listY + 5, mFont.LEFT);
                 mFont.tahoma_7b_yellow.drawString(g, "LỰC CHIẾN", bx + 220, listY + 5, mFont.LEFT);
                 mFont.tahoma_7b_yellow.drawString(g, "ĐIỂM", bx + 318, listY + 5, mFont.RIGHT);
-                g.setColor(0x3B4C73);
+                g.setColor(0x8C6239);
                 g.fillRect(bx + 6, listY + 18, bw - 12, 1);
 
                 if (_serverEntries.Count == 0)
@@ -1467,7 +1467,7 @@ namespace Game1
                     for (int i = st; i < en; i++)
                     {
                         ArenaEntry e = _serverEntries[i];
-                        g.setColor((i % 2 == 0) ? 0x151E32 : 0x101728);
+                        g.setColor((i % 2 == 0) ? 0x2B1B14 : 0x21140E);
                         g.fillRect(bx + 6, ry, bw - 12, 20);
                         mFont rFont = (i == 0) ? mFont.tahoma_7b_yellow : (i <= 2 ? mFont.tahoma_7_yellow : mFont.tahoma_7_white);
                         rFont.drawString(g, "#" + (i + 1), bx + 16, ry + 4, mFont.CENTER);
@@ -1475,14 +1475,14 @@ namespace Game1
                         rFont.drawString(g, e.ownerName + " (" + e.petName + " +" + e.tier + ")", bx + 54, ry + 4, mFont.LEFT);
                         mFont.tahoma_7_green.drawString(g, FmtNum(e.power), bx + 220, ry + 4, mFont.LEFT);
                         mFont.tahoma_7_white.drawString(g, e.arenaScore + " (" + e.arenaWins + "W)", bx + 318, ry + 4, mFont.RIGHT);
-                        ZeusUI.DrawDragonBtn(g, bx + bw - 56, ry + 2, 46, 16, 1, "ĐẤU");
+                        ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 56, ry + 2, 46, 16, (1) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐẤU", (1) == 1);
                         ry += 21;
                     }
                     if (totalBxhPages > 1)
                     {
-                        ZeusUI.DrawDragonBtn(g, bx + 8, listY + listH - 20, 56, 17, 0, "< TRƯỚC");
+                        ZeusPetUiTheme.DrawRpgBtn(g, bx + 8, listY + listH - 20, 56, 17, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "< TRƯỚC", (0) == 1);
                         mFont.tahoma_7_yellow.drawString(g, "Trang " + (_bxhPage + 1) + "/" + totalBxhPages, bx + bw / 2, listY + listH - 17, mFont.CENTER);
-                        ZeusUI.DrawDragonBtn(g, bx + bw - 64, listY + listH - 20, 56, 17, 0, "SAU >");
+                        ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 64, listY + listH - 20, 56, 17, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "SAU >", (0) == 1);
                     }
                 }
             }
@@ -1507,9 +1507,9 @@ namespace Game1
             int ch = listH - 10;
 
             // Left Card: 5 Arena Score Milestones
-            g.setColor(0x111A2E);
+            g.setColor(0x291911);
             g.fillRect(lx, cy, colW, ch);
-            g.setColor(0x2D4063);
+            g.setColor(0x7A5533);
             g.drawRect(lx, cy, colW, ch);
             mFont.tahoma_7b_yellow.drawString(g, "MỐC ĐIỂM (" + _myArenaScore + "đ • " + _myArenaWins + "W)", lx + 6, cy + 5, mFont.LEFT);
 
@@ -1518,9 +1518,9 @@ namespace Game1
             {
                 bool claimed = ((_myClaimedMask & (1 << i)) != 0);
                 bool canClaim = (!claimed && _myArenaScore >= _mScores[i]);
-                g.setColor(canClaim ? 0x1A3D2F : 0x0C1322);
+                g.setColor(canClaim ? 0x1A3D2F : 0x1E120C);
                 g.fillRect(lx + 4, ry, colW - 8, 26);
-                g.setColor(canClaim ? 0x28C76F : 0x283858);
+                g.setColor(canClaim ? 0x28C76F : 0x7A5533);
                 g.drawRect(lx + 4, ry, colW - 8, 26);
 
                 mFont.tahoma_7b_yellow.drawString(g, "Mốc " + _mScores[i] + " điểm", lx + 9, ry + 2, mFont.LEFT);
@@ -1540,9 +1540,9 @@ namespace Game1
             }
 
             // Right Card: Last 8 Arena Match Logs + Win Streak info
-            g.setColor(0x111A2E);
+            g.setColor(0x291911);
             g.fillRect(rx, cy, colW, ch);
-            g.setColor(0x2D4063);
+            g.setColor(0x7A5533);
             g.drawRect(rx, cy, colW, ch);
             mFont.tahoma_7b_yellow.drawString(g, "LỊCH SỬ ĐẤU (" + _arenaHistory.Count + "/8)", rx + 6, cy + 5, mFont.LEFT);
             mFont.tahoma_7_green.drawString(g, "Chuỗi: " + _myArenaStreak + "W", rx + colW - 6, cy + 5, mFont.RIGHT);
@@ -1619,8 +1619,8 @@ namespace Game1
             mFont.tahoma_7_white.drawString(g, GetUltDesc(opp.heroCode), x + 12, uy + 13, mFont.LEFT);
 
             // Buttons
-            ZeusUI.DrawDragonBtn(g, x + w / 2 - 102, y + h - 28, 96, 22, 1, "THÁCH ĐẤU");
-            ZeusUI.DrawDragonBtn(g, x + w / 2 + 6, y + h - 28, 96, 22, 0, "ĐÓNG LẠI");
+            ZeusPetUiTheme.DrawRpgBtn(g, x + w / 2 - 102, y + h - 28, 96, 22, (1) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "THÁCH ĐẤU", (1) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, x + w / 2 + 6, y + h - 28, 96, 22, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐÓNG LẠI", (0) == 1);
         }
 
         private static void PaintCompareRow(mGraphics g, int x, int y, int w, string stat, string myVal, string foeVal, bool meHigher)
@@ -1653,7 +1653,7 @@ namespace Game1
                 f.drawString(g, ln, x + 10, ly, mFont.LEFT);
                 ly += 15;
             }
-            ZeusUI.DrawDragonBtn(g, x + w / 2 - 48, y + h - 26, 96, 20, 0, "ĐÓNG LOG");
+            ZeusPetUiTheme.DrawRpgBtn(g, x + w / 2 - 48, y + h - 26, 96, 20, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐÓNG LOG", (0) == 1);
         }
 
         private static void PaintBattleArena(mGraphics g, int bx, int by, int bw, int bh)
@@ -1837,7 +1837,7 @@ namespace Game1
                 bool ultReady = (!_autoUlt && _me != null && _me.rage >= 100);
                 if (ultReady)
                 {
-                    ZeusUI.DrawDragonBtn(g, bx + 6, by + bh - 25, 118, 20, 1, "★ TUNG NỘ 100% ★");
+                    ZeusPetUiTheme.DrawRpgBtn(g, bx + 6, by + bh - 25, 118, 20, (1) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "★ TUNG NỘ 100% ★", (1) == 1);
                 }
                 else
                 {
@@ -1846,10 +1846,10 @@ namespace Game1
                     mFont.tahoma_7_white.drawString(g, shortLog, bx + 8, by + bh - 20, mFont.LEFT);
                 }
 
-                ZeusUI.DrawDragonBtn(g, bx + bw - 196, by + bh - 25, 42, 20, _autoUlt ? 2 : 0, _autoUlt ? "AUTO" : "TAY");
-                ZeusUI.DrawDragonBtn(g, bx + bw - 150, by + bh - 25, 34, 20, _speedMult > 1 ? 1 : 0, "x" + _speedMult);
-                ZeusUI.DrawDragonBtn(g, bx + bw - 112, by + bh - 25, 48, 20, 0, "LOG");
-                ZeusUI.DrawDragonBtn(g, bx + bw - 60, by + bh - 25, 54, 20, 0, "BỎ QUA");
+                ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 196, by + bh - 25, 42, 20, (_autoUlt ? 2 : 0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, _autoUlt ? "AUTO" : "TAY", (_autoUlt ? 2 : 0) == 1);
+                ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 150, by + bh - 25, 34, 20, (_speedMult > 1 ? 1 : 0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "x" + _speedMult, (_speedMult > 1 ? 1 : 0) == 1);
+                ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 112, by + bh - 25, 48, 20, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "LOG", (0) == 1);
+                ZeusPetUiTheme.DrawRpgBtn(g, bx + bw - 60, by + bh - 25, 54, 20, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "BỎ QUA", (0) == 1);
             }
             else
             {
@@ -1901,9 +1901,9 @@ namespace Game1
 
             // 3 Action Buttons
             int btnY = y + h - 27;
-            ZeusUI.DrawDragonBtn(g, x + 14, btnY, 96, 21, 2, "ĐẤU LẠI");
-            ZeusUI.DrawDragonBtn(g, x + w / 2 - 48, btnY, 96, 21, 0, "NHẬT KÝ");
-            ZeusUI.DrawDragonBtn(g, x + w - 110, btnY, 96, 21, 1, "VỀ SẢNH");
+            ZeusPetUiTheme.DrawRpgBtn(g, x + 14, btnY, 96, 21, (2) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "ĐẤU LẠI", (2) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, x + w / 2 - 48, btnY, 96, 21, (0) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "NHẬT KÝ", (0) == 1);
+            ZeusPetUiTheme.DrawRpgBtn(g, x + w - 110, btnY, 96, 21, (1) == 1 ? ZeusPetUiTheme.BTN_CRIMSON : ZeusPetUiTheme.BTN_WOOD, "VỀ SẢNH", (1) == 1);
         }
 
         private static void PaintFighterHud(mGraphics g, Fighter f, int x, int y, int w, bool isLeft)

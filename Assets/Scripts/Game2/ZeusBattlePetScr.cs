@@ -381,13 +381,16 @@ namespace Game2
         }
 
         private static string FormatStars(int stars)
+    {
+        if (stars <= 0) return "0★";
+        if (stars <= 5)
         {
-            if (stars <= 0) return "0★";
             string s = "";
-            if (stars > 5) return "★ " + stars + "/50";
-        for (int i = 0; i < stars; i++) s += "★";
+            for (int i = 0; i < stars; i++) s += "★";
             return s;
         }
+        return "★ " + stars + " / 50";
+    }
 
         public override void paint(mGraphics g)
         {
@@ -407,9 +410,9 @@ namespace Game2
             g.drawRect(px, py, pw, ph);
 
             // Clean 28px Top Header Bar
-            g.setColor(0x141E33);
+            g.setColor(0x331E13);
             g.fillRect(px + 1, py + 1, pw - 2, 27);
-            g.setColor(0x2B3A59);
+            g.setColor(0x6E4B2B);
             g.fillRect(px + 1, py + 28, pw - 2, 1);
 
             string title = hasActivePet ? petName : "NUÔI PET CHIẾN ĐẤU";
@@ -418,9 +421,9 @@ namespace Game2
 
             // 4 Clean Flat Navigation Tabs + Close X
             int tx = px + 168;
-            DrawFlatBtn(g, tx, py + 4, 66, 20, _uiTab == 0 ? 0x263B63 : 0x101829, _uiTab == 0 ? 0xF5C542 : 0x334669, "TỔNG QUAN", _uiTab == 0);
-            DrawFlatBtn(g, tx + 69, py + 4, 62, 20, _uiTab == 1 ? 0x263B63 : 0x101829, _uiTab == 1 ? 0xF5C542 : 0x334669, "KỸ NĂNG", _uiTab == 1);
-            DrawFlatBtn(g, tx + 134, py + 4, 64, 20, _uiTab == 2 ? 0x263B63 : 0x101829, _uiTab == 2 ? 0xF5C542 : 0x334669, "SƯU TẦM", _uiTab == 2);
+            DrawFlatBtn(g, tx, py + 4, 66, 20, _uiTab == 0 ? 0x263B63 : 0x24160F, _uiTab == 0 ? 0xF5C542 : 0x8C6239, "TỔNG QUAN", _uiTab == 0);
+            DrawFlatBtn(g, tx + 69, py + 4, 62, 20, _uiTab == 1 ? 0x263B63 : 0x24160F, _uiTab == 1 ? 0xF5C542 : 0x8C6239, "KỸ NĂNG", _uiTab == 1);
+            DrawFlatBtn(g, tx + 134, py + 4, 64, 20, _uiTab == 2 ? 0x263B63 : 0x24160F, _uiTab == 2 ? 0xF5C542 : 0x8C6239, "SƯU TẦM", _uiTab == 2);
             DrawFlatBtn(g, tx + 201, py + 4, 60, 20, 0x5C1B1B, 0xE55039, "ĐẤU PET", true);
             DrawFlatBtn(g, px + pw - 24, py + 4, 20, 20, 0x3A1818, 0xC94A4A, "X", false);
 
@@ -447,9 +450,9 @@ namespace Game2
             int lw = 156;
             int stageH = 174;
 
-            g.setColor(0x101829);
+            g.setColor(0x24160F);
             g.fillRect(lx, ly, lw, stageH);
-            g.setColor(0x283858);
+            g.setColor(0x7A5533);
             g.drawRect(lx, ly, lw, stageH);
 
             // Top badges inside stage: Level & Tier + Pet Stars
@@ -484,9 +487,9 @@ namespace Game2
             // Sleek 22px Segmented Combat Mode Bar below stage (CONG | THU | NGHI)
             int my = ly + stageH + 6;
             int mw = (lw - 4) / 3;
-            DrawFlatBtn(g, lx, my, mw, 22, petMode == 0 ? 0x6B1D1D : 0x121A2C, petMode == 0 ? 0xF5C542 : 0x2B3A59, "CÔNG", petMode == 0);
-            DrawFlatBtn(g, lx + mw + 2, my, mw, 22, petMode == 1 ? 0x1D4E6B : 0x121A2C, petMode == 1 ? 0xF5C542 : 0x2B3A59, "THỦ", petMode == 1);
-            DrawFlatBtn(g, lx + (mw + 2) * 2, my, lw - (mw + 2) * 2, 22, petMode == 2 ? 0x354059 : 0x121A2C, petMode == 2 ? 0xF5C542 : 0x2B3A59, "NGHỈ", petMode == 2);
+            DrawFlatBtn(g, lx, my, mw, 22, petMode == 0 ? 0x6B1D1D : 0x291810, petMode == 0 ? 0xF5C542 : 0x6E4B2B, "CÔNG", petMode == 0);
+            DrawFlatBtn(g, lx + mw + 2, my, mw, 22, petMode == 1 ? 0x1D4E6B : 0x291810, petMode == 1 ? 0xF5C542 : 0x6E4B2B, "THỦ", petMode == 1);
+            DrawFlatBtn(g, lx + (mw + 2) * 2, my, lw - (mw + 2) * 2, 22, petMode == 2 ? 0x354059 : 0x291810, petMode == 2 ? 0xF5C542 : 0x6E4B2B, "NGHỈ", petMode == 2);
 
             // ============================================================
             // RIGHT COLUMN (276px): Clean Tabbed Content
@@ -500,12 +503,12 @@ namespace Game2
             {
                 // --- CARD 1: Power + 8 Independent Stats + Master Passive ---
                 int c1h = 112;
-                g.setColor(0x101829);
+                g.setColor(0x24160F);
                 g.fillRect(rx, ry, rw, c1h);
-                g.setColor(0x283858);
+                g.setColor(0x7A5533);
                 g.drawRect(rx, ry, rw, c1h);
 
-                g.setColor(0x18243D);
+                g.setColor(0x3B2316);
                 g.fillRect(rx + 1, ry + 1, rw - 2, 20);
                 mFont.tahoma_7b_yellow.drawString(g, "LỰC CHIẾN: " + FmtCompact(petPower), rx + 8, ry + 5, mFont.LEFT);
                 mFont.tahoma_7_green.drawString(g, "Chủ +" + bonusStatPct + "% • +" + bonusCrit + "% Crit", rx + rw - 8, ry + 5, mFont.RIGHT);
@@ -532,9 +535,9 @@ namespace Game2
                 // --- CARD 2: Feed, Breakthrough & Pet Star-Up ---
                 int c2y = ry + c1h + 6;
                 int c2h = rh - c1h - 6;
-                g.setColor(0x101829);
+                g.setColor(0x24160F);
                 g.fillRect(rx, c2y, rw, c2h);
-                g.setColor(0x283858);
+                g.setColor(0x7A5533);
                 g.drawRect(rx, c2y, rw, c2h);
 
                 mFont.tahoma_7_white.drawString(g, "Thịt: " + FmtCompact(foodCount), rx + 8, c2y + 7, mFont.LEFT);
@@ -572,13 +575,13 @@ namespace Game2
             {
                 // --- TAB 1: EQUIPPED TOY (WITH STAR-UP) + ALL 4 XDOGS SKILLS ---
                 int toyH = 66;
-                g.setColor(0x101829);
+                g.setColor(0x24160F);
                 g.fillRect(rx, ry, rw, toyH);
-                g.setColor(equippedToyExState == 1 ? 0xF5C542 : 0x283858);
+                g.setColor(equippedToyExState == 1 ? 0xF5C542 : 0x7A5533);
                 g.drawRect(rx, ry, rw, toyH);
 
                 // Toy Icon box
-                g.setColor(0x18243D);
+                g.setColor(0x3B2316);
                 g.fillRect(rx + 8, ry + 13, 38, 38);
                 if (equippedToyId > 0 && UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
                 {
@@ -627,9 +630,9 @@ namespace Game2
                 // 4 XDogs Skills card right below
                 int skY = ry + toyH + 6;
                 int skH = rh - toyH - 6;
-                g.setColor(0x101829);
+                g.setColor(0x24160F);
                 g.fillRect(rx, skY, rw, skH);
-                g.setColor(0x283858);
+                g.setColor(0x7A5533);
                 g.drawRect(rx, skY, rw, skH);
 
                 int sy = skY + 6;
@@ -655,9 +658,9 @@ namespace Game2
         private static void PaintCodexTab(mGraphics g, int x, int y, int w, int h)
         {
             // Top summary banner
-            g.setColor(0x141E33);
+            g.setColor(0x331E13);
             g.fillRect(x, y, w, 22);
-            g.setColor(0x2B3A59);
+            g.setColor(0x6E4B2B);
             g.drawRect(x, y, w, 22);
             mFont.tahoma_7b_yellow.drawString(g, "ĐỒ GIÁM SƯU TẦM: " + codexCount + "/20 PET", x + 8, y + 5, mFont.LEFT);
             mFont.tahoma_7_green.drawString(g, "Chủ +" + codexMasterPct + "% • +" + codexMasterCrit + "% Crit • Pet +" + codexPetPct + "%", x + w - 8, y + 5, mFont.RIGHT);
@@ -671,9 +674,9 @@ namespace Game2
             {
                 bool ok = (codexCount >= mReq[i]);
                 int mx = x + i * (pw4 + 3);
-                g.setColor(ok ? 0x1A4231 : 0x101829);
+                g.setColor(ok ? 0x1A4231 : 0x24160F);
                 g.fillRect(mx, my, pw4, 18);
-                g.setColor(ok ? 0x28C76F : 0x2B3A59);
+                g.setColor(ok ? 0x28C76F : 0x6E4B2B);
                 g.drawRect(mx, my, pw4, 18);
                 (ok ? mFont.tahoma_7b_yellow : mFont.tahoma_7_grey).drawString(g, (ok ? "✓ " : "") + mLbl[i], mx + pw4 / 2, my + 3, mFont.CENTER);
             }
@@ -697,7 +700,7 @@ namespace Game2
                 int cx = x + col * (cellW + 4);
                 int cy = gy + row * (cellH + 3);
 
-                g.setColor(ce.unlocked ? 0x152238 : 0x0B101C);
+                g.setColor(ce.unlocked ? 0x362216 : 0x1A100B);
                 g.fillRect(cx, cy, cellW, cellH);
                 int bdr = 0x25324D;
                 if (ce.unlocked)
@@ -742,7 +745,7 @@ namespace Game2
         {
             g.setColor(0, 0.72f);
             g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
-            g.setColor(0x0E1526);
+            g.setColor(0x24160F);
             g.fillRect(x, y, w, h);
             g.setColor(0xC9A24D);
             g.drawRect(x, y, w, h);
