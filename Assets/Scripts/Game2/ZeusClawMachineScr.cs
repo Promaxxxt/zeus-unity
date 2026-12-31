@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Mini-Game May Gap Thu Arcade 60 FPS (cmd = 122, sub = 20 / 21):
-// - Vat ly thuc: quan tinh xe cau + con lac day cap + 2 cang kep dong/mo + truot tay roi tu do & bat day (Gap Xit!)
-// - 2 che do may: May Gap Pet Do (Xu 2423) & May Gap Do Choi Pet (Xu 2424)
-// - Ho tro Gap Tay (x1) & Gap Nhanh (x10) co bao hiem Pity 10/10
+// Mini-Game May Gap Thu Arcade HD 60 FPS (cmd = 122, sub = 20 / 21):
+// - Nen tu kinh Arcade HD + vien qua Gachapon tron 3D + cang thep xoay chong rang cua
+// - Am thanh Arcade tong hop truc tiep bang Unity AudioClip (khong can file wav ngoai)
+// - Vat ly thuc: quan tinh xe cau + con lac day cap manh + canh chuan tam (lech tam de truot / tha cho trong 100% xit!)
 
 namespace Game2
 {
@@ -48,55 +48,169 @@ namespace Game2
         private static int _coinToy = 0;
         private static int _pityPet = 0;
         private static int _pityToy = 0;
+        private const int PITY_MAX = 12;
 
         // Claw state machine
-        // 0=IDLE, 1=WAIT_SRV, 2=DROPPING, 3=CLAMPING, 4=LIFTING, 5=CARRY_CHUTE, 6=RELEASE, 7=SHOW_MODAL
+        // 0=IDLE, 1=WAIT_SRV, 2=DROPPING, 3=CLAMPING, 4=LIFTING, 5=CARRY_CHUTE, 6=RELEASE, 7=SHOW_MODAL, 8=AUTO_AIM
         private static int _state = 0;
         private static float _stateTimer = 0f;
         private static bool _isX10Mode = false;
         private static int _missStyle = 0; // 0 = mid-air slip, 1 = whiff at bottom
+        private static int _lastAimQuality = 2; // 0=empty, 1=edge, 2=center
         private static float _slipTargetRope = 58f;
         private static bool _slippedNow = false;
 
-        // Real Claw Physics (in cabinet local coords: x in [0..cabW], y in [0..cabH])
-        private static float _trolleyX = 180f;
+        // Real Claw Physics (in cabinet local coords: x in [0..CAB_W], y in [0..CAB_H])
+        private static float _trolleyX = 210f;
         private static float _trolleyVx = 0f;
-        private static float _targetAimX = -1f; // >=0 when user tapped cabinet to glide
-        private static int _holdDir = 0;        // -1 left, +1 right, 0 none
-        private static float _ropeLen = 20f;
+        private static float _targetAimX = -1f;
+        private static float _preDropTargetX = 210f;
+        private static int _holdDir = 0;
+        private static float _ropeLen = 22f;
         private static float _dropTargetRope = 104f;
-        private static float _swingAngle = 0f;  // radians
+        private static float _swingAngle = 0f;
         private static float _swingVel = 0f;
-        private static float _prongOpen = 0.25f; // 0=closed, 1=wide open
+        private static float _prongOpen = 0.25f;
         private static float _lastTime = -1f;
+        private static float _motorTickCooldown = 0f;
 
         // Active grabbed / falling capsule & floating status text
         private static PrizeCapsule _grabbedCap = null;
         private static PrizeCapsule _fallingCap = null;
         private static string _floatText = "";
         private static float _floatTimer = 0f;
-        private static float _floatX = 180f;
-        private static float _floatY = 80f;
-        private static int _floatColorType = 0; // 0=white, 1=gold, 2=red
+        private static float _floatX = 210f;
+        private static float _floatY = 76f;
+        private static int _floatColorType = 0;
 
         private static readonly List<PrizeCapsule> _capsules = new List<PrizeCapsule>();
         private static readonly List<ClawReward> _lastRewards = new List<ClawReward>();
         private static readonly List<Spark> _sparks = new List<Spark>();
         private static readonly Dictionary<int, Texture2D> _iconCache = new Dictionary<int, Texture2D>();
+
+        // Procedural & Resource Textures
+        private static Texture2D _bgTex = null;
+        private static bool _bgTriedLoad = false;
         private static Texture2D _sparkTex = null;
+        private static Texture2D _orbShellTex = null;
+        private static Texture2D _orbGlassTex = null;
+        private static Texture2D _metalTex = null;
+        private static Texture2D _jointTex = null;
         private static System.Random _rng = new System.Random();
 
-        // Layout constants (cabinet sits inside 460x248 glass panel)
+        // Synthesized Arcade Audio
+        private static bool _sfxEnabled = true;
+        private static AudioSource _audioSrc = null;
+        private static AudioClip _clipCoin = null;
+        private static AudioClip _clipTick = null;
+        private static AudioClip _clipDrop = null;
+        private static AudioClip _clipClamp = null;
+        private static AudioClip _clipMiss = null;
+        private static AudioClip _clipWin = null;
+        private static AudioClip _clipJackpot = null;
+
+        // Layout constants aligned to HD claw_cabinet_bg.png (chute on left, velvet stage on right)
         private const int PW = 460;
         private const int PH = 248;
         private const int CAB_W = 304;
         private const int CAB_H = 166;
-        private const float RAIL_Y = 14f;
+        private const float RAIL_Y = 16f;
         private const float FLOOR_Y = 144f;
-        private const float CHUTE_X = 32f;
-        private const float MIN_TROLLEY_X = 28f;
-        private const float MAX_TROLLEY_X = 278f;
+        private const float CHUTE_X = 66f;
+        private const float MIN_AIM_X = 148f;
+        private const float MAX_AIM_X = 282f;
 
+        // =========================================================================
+        // PROCEDURAL ARCADE AUDIO ENGINE (100% self-contained, works on Android/PC)
+        // =========================================================================
+        private static void EnsureAudio()
+        {
+            if (!_sfxEnabled) return;
+            try
+            {
+                if (_audioSrc == null)
+                {
+                    GameObject go = new GameObject("ZeusClawSfxPlayer");
+                    UnityEngine.Object.DontDestroyOnLoad(go);
+                    _audioSrc = go.AddComponent<AudioSource>();
+                    _audioSrc.playOnAwake = false;
+                    _audioSrc.spatialBlend = 0f;
+                }
+                if (_clipCoin == null) _clipCoin = BuildToneSeq(new float[] { 1318f, 1760f }, new float[] { 0.065f, 0.14f }, 0.28f, false);
+                if (_clipTick == null) _clipTick = BuildToneSeq(new float[] { 210f }, new float[] { 0.025f }, 0.14f, true);
+                if (_clipDrop == null) _clipDrop = BuildSweep(520f, 230f, 0.32f, 0.20f);
+                if (_clipClamp == null) _clipClamp = BuildToneSeq(new float[] { 150f, 920f }, new float[] { 0.04f, 0.055f }, 0.28f, true);
+                if (_clipMiss == null) _clipMiss = BuildSweep(640f, 185f, 0.42f, 0.26f);
+                if (_clipWin == null) _clipWin = BuildToneSeq(new float[] { 523.25f, 659.25f, 783.99f, 1046.5f }, new float[] { 0.07f, 0.07f, 0.07f, 0.20f }, 0.28f, false);
+                if (_clipJackpot == null) _clipJackpot = BuildToneSeq(new float[] { 523.25f, 659.25f, 783.99f, 987.77f, 1046.5f, 1318.5f, 1567.98f }, new float[] { 0.06f, 0.06f, 0.06f, 0.06f, 0.07f, 0.08f, 0.28f }, 0.32f, false);
+            }
+            catch { }
+        }
+
+        private static AudioClip BuildToneSeq(float[] freqs, float[] durs, float vol, bool square)
+        {
+            int sr = 22050;
+            float total = 0f;
+            for (int i = 0; i < durs.Length; i++) total += durs[i];
+            int len = (int)(sr * total);
+            if (len < 64) len = 64;
+            float[] data = new float[len];
+            int pos = 0;
+            for (int n = 0; n < freqs.Length; n++)
+            {
+                int seg = (int)(sr * durs[n]);
+                float f = freqs[n];
+                for (int i = 0; i < seg && pos < len; i++, pos++)
+                {
+                    float t = i / (float)sr;
+                    float env = 1f - (i / (float)seg);
+                    if (i < 60) env *= (i / 60f);
+                    float s = (float)System.Math.Sin(2.0 * System.Math.PI * f * t);
+                    if (square) s = (s >= 0f ? 0.7f : -0.7f) * 0.6f + s * 0.4f;
+                    data[pos] = s * env * vol;
+                }
+            }
+            AudioClip c = AudioClip.Create("claw_sfx", len, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static AudioClip BuildSweep(float fStart, float fEnd, float dur, float vol)
+        {
+            int sr = 22050;
+            int len = (int)(sr * dur);
+            float[] data = new float[len];
+            double phase = 0.0;
+            for (int i = 0; i < len; i++)
+            {
+                float p = i / (float)len;
+                float f = fStart + (fEnd - fStart) * p;
+                phase += 2.0 * System.Math.PI * f / sr;
+                float env = (1f - p * 0.85f);
+                if (i < 80) env *= (i / 80f);
+                data[i] = (float)System.Math.Sin(phase) * env * vol;
+            }
+            AudioClip c = AudioClip.Create("claw_sweep", len, 1, sr, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        private static void PlaySfx(AudioClip clip, float pitch)
+        {
+            if (!_sfxEnabled) return;
+            EnsureAudio();
+            if (_audioSrc == null || clip == null) return;
+            try
+            {
+                _audioSrc.pitch = pitch;
+                _audioSrc.PlayOneShot(clip);
+            }
+            catch { }
+        }
+
+        // =========================================================================
+        // NETWORK HANDLERS
+        // =========================================================================
         public static void OnOpenMsg(Message msg)
         {
             try
@@ -111,6 +225,7 @@ namespace Game2
                     _grabbedCap = null;
                     _fallingCap = null;
                 }
+                if (_trolleyX < MIN_AIM_X) _trolleyX = 210f;
                 if (_capsules.Count == 0) PopulateCapsules();
                 gI().switchToMe();
             }
@@ -147,27 +262,33 @@ namespace Game2
                 }
 
                 _isX10Mode = (_lastRewards.Count > 1);
+                _slippedNow = false;
+                _grabbedCap = null;
+                _fallingCap = null;
+                _stateTimer = 0f;
+
                 if (_isX10Mode)
                 {
-                    // Quick arcade burst straight into 10-slot modal after fast drop
-                    _state = 2;
-                    _stateTimer = 0f;
                     _dropTargetRope = 98f;
-                    _slippedNow = false;
-                    _grabbedCap = null;
-                    _fallingCap = null;
                 }
                 else
                 {
-                    ClawReward r0 = _lastRewards[0];
-                    _missStyle = (_rng.Next(0, 100) < 65) ? 0 : 1; // 65% dramatic mid-air slip, 35% bottom whiff
+                    // If aim was completely off-target (aimQuality == 0), always whiff at bottom!
+                    _missStyle = (_lastAimQuality == 0) ? 1 : ((_rng.Next(0, 100) < 68) ? 0 : 1);
                     _slipTargetRope = 42f + (float)(_rng.NextDouble() * 34.0);
-                    _slippedNow = false;
-                    _grabbedCap = null;
-                    _fallingCap = null;
                     _dropTargetRope = 104f;
-                    _state = 2; // Start DROPPING!
-                    _stateTimer = 0f;
+                }
+
+                // Never drop into the prize chute: auto-glide into prize stage first if parked over chute
+                if (_trolleyX < MIN_AIM_X)
+                {
+                    _preDropTargetX = 162f + (float)(_rng.NextDouble() * 110.0);
+                    _state = 8; // AUTO_AIM
+                }
+                else
+                {
+                    _state = 2; // DROPPING
+                    PlaySfx(_clipDrop, _isX10Mode ? 1.3f : 1.0f);
                 }
             }
             catch
@@ -176,25 +297,49 @@ namespace Game2
             }
         }
 
+        private static int ComputeAimQuality(out float distOut)
+        {
+            // Predict exact horizontal claw tip position factoring in current pendulum swing!
+            float tipX = _trolleyX + (float)System.Math.Sin(_swingAngle) * 84f;
+            PrizeCapsule near = FindNearestCapsule(tipX);
+            if (near == null)
+            {
+                distOut = 999f;
+                return 0;
+            }
+            distOut = (float)System.Math.Abs(near.x - tipX);
+            if (distOut <= 11f) return 2; // Dead-center lock!
+            if (distOut <= 21f) return 1; // Edge grab (high slip chance)
+            return 0;                     // Empty gap (100% miss!)
+        }
+
         private static void SendRoll(int times)
         {
             if (_state != 0 && _state != 7) return;
             int curCoins = (_mode == 0) ? _coinPet : _coinToy;
             if (curCoins < times)
             {
-                ShowFloat(_mode == 0 ? "Thiếu Xu Gắp Pet!" : "Thiếu Xu Gắp Đồ Chơi!", _trolleyX, 74f, 2);
+                ShowFloat(_mode == 0 ? "Thiếu Xu Gắp Pet!" : "Thiếu Xu Gắp Đồ Chơi!", 210f, 74f, 2);
+                PlaySfx(_clipMiss, 1.25f);
                 return;
             }
+
+            float dist;
+            int aimQ = (times >= 10 || _trolleyX < MIN_AIM_X) ? 2 : ComputeAimQuality(out dist);
+            _lastAimQuality = aimQ;
+
             _state = 1; // WAIT_SERVER
             _stateTimer = 0f;
             _holdDir = 0;
             _targetAimX = -1f;
+            PlaySfx(_clipCoin, 1.0f);
             try
             {
                 Message m = new Message((sbyte)122);
                 m.writer().writeByte((sbyte)21);
                 m.writer().writeByte((sbyte)_mode);
                 m.writer().writeByte((sbyte)times);
+                m.writer().writeByte((sbyte)aimQ);
                 Session_ME.gI().sendMessage(m);
                 m.cleanup();
             }
@@ -207,19 +352,19 @@ namespace Game2
         private static void PopulateCapsules()
         {
             _capsules.Clear();
-            int[] petIcons = new int[] { 26000, 26001, 26002, 26003, 26004, 26062, 26066, 26068, 26071, 26072, 26010, 26009 };
-            int[] toyIcons = new int[] { 26011, 26015, 26020, 26025, 26030, 26035, 26040, 26045, 26050, 26058, 26010, 26009 };
-            int[] shells = new int[] { 0xE55039, 0xF5C542, 0x38ADA9, 0x9B59B6, 0x3498DB, 0xE67E22 };
+            int[] petIcons = new int[] { 26000, 26001, 26002, 26003, 26062, 26066, 26068, 26072, 26010, 26009 };
+            int[] toyIcons = new int[] { 26011, 26018, 26025, 26033, 26040, 26048, 26055, 26060, 26010, 26009 };
+            int[] shells = new int[] { 0xE55039, 0xF5C542, 0x2ECC71, 0x9B59B6, 0x3498DB, 0xE67E22 };
             int[] src = (_mode == 0) ? petIcons : toyIcons;
 
-            // Place 12 capsules in 2 staggered layers in the prize pit (x: 78..282, avoiding chute on left)
-            for (int i = 0; i < 12; i++)
+            // 7 capsules arranged naturally on the luxury velvet stage (x = 156..278) with subtle real gaps!
+            float[] xs = new float[] { 158f, 186f, 214f, 244f, 274f, 174f, 258f };
+            float[] ys = new float[] { FLOOR_Y - 11f, FLOOR_Y - 11f, FLOOR_Y - 11f, FLOOR_Y - 11f, FLOOR_Y - 11f, FLOOR_Y - 29f, FLOOR_Y - 29f };
+            for (int i = 0; i < xs.Length; i++)
             {
                 PrizeCapsule c = new PrizeCapsule();
-                int row = (i < 6) ? 0 : 1;
-                int col = i % 6;
-                c.x = 84f + col * 36f + (row == 1 ? 16f : 0f);
-                c.homeY = (row == 0) ? (FLOOR_Y - 12f) : (FLOOR_Y - 28f);
+                c.x = xs[i];
+                c.homeY = ys[i];
                 c.y = c.homeY;
                 c.vx = 0f;
                 c.vy = 0f;
@@ -228,6 +373,19 @@ namespace Game2
                 c.grabbed = false;
                 _capsules.Add(c);
             }
+        }
+
+        // =========================================================================
+        // PROCEDURAL HD TEXTURES (Round 3D Gachapon Orbs + Metallic Claw + Sparks)
+        // =========================================================================
+        private static Texture2D GetBgTex()
+        {
+            if (!_bgTriedLoad)
+            {
+                _bgTriedLoad = true;
+                _bgTex = Resources.Load<Texture2D>("ZeusClawMachine/claw_cabinet_bg");
+            }
+            return _bgTex;
         }
 
         private static Texture2D GetIconTex(int iconId)
@@ -248,7 +406,7 @@ namespace Game2
         private static Texture2D GetSparkTex()
         {
             if (_sparkTex != null) return _sparkTex;
-            int sz = 16;
+            int sz = 20;
             Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
             float c = (sz - 1) * 0.5f;
             for (int y = 0; y < sz; y++)
@@ -268,17 +426,143 @@ namespace Game2
             return _sparkTex;
         }
 
+        private static void EnsureOrbTextures()
+        {
+            if (_orbShellTex != null && _orbGlassTex != null) return;
+            int sz = 64;
+            Texture2D shell = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            Texture2D glass = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            float c = (sz - 1) * 0.5f;
+            float rMax = c - 1.5f;
+
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    // Note: Texture2D y=0 is bottom in Unity, GUI.DrawTexture flips y so y=sz-1 is top
+                    float dx = (x - c) / rMax;
+                    float dy = (y - c) / rMax;
+                    float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+
+                    if (d > 1.03f)
+                    {
+                        shell.SetPixel(x, y, Color.clear);
+                        glass.SetPixel(x, y, Color.clear);
+                        continue;
+                    }
+                    float aa = (d <= 0.94f) ? 1f : (float)System.Math.Max(0.0, (1.03 - d) / 0.09);
+
+                    // Colored lower gachapon shell + dark tinted interior + crisp rim
+                    float rim = (d > 0.84f) ? 1f : 0f;
+                    float shade = 0.45f + 0.55f * (float)System.Math.Max(0.0, 1.0 - d * 0.65);
+                    if (dy < -0.05f)
+                    {
+                        // Bottom colored hemisphere
+                        shell.SetPixel(x, y, new Color(shade, shade, shade, 0.86f * aa));
+                    }
+                    else
+                    {
+                        // Upper translucent chamber with tinted rim
+                        float aTop = (rim > 0.5f) ? 0.92f : 0.24f;
+                        shell.SetPixel(x, y, new Color(shade, shade, shade, aTop * aa));
+                    }
+
+                    // Specular glass reflection dome drawn OVER the item icon
+                    float sx = (dx + 0.30f) / 0.38f;
+                    float sy = (dy - 0.38f) / 0.22f;
+                    float sd = (float)System.Math.Sqrt(sx * sx + sy * sy);
+                    float spec = (sd < 1f) ? (1f - sd) * (1f - sd) * 0.72f : 0f;
+                    float rimLight = (d > 0.86f && dy > 0f) ? 0.38f : 0f;
+                    float seam = (System.Math.Abs(dy + 0.05f) < 0.045f && d < 0.95f) ? 0.25f : 0f;
+                    float ga = (float)System.Math.Min(1.0, (spec + rimLight + seam) * aa);
+                    glass.SetPixel(x, y, new Color(1f, 1f, 1f, ga));
+                }
+            }
+            shell.wrapMode = TextureWrapMode.Clamp;
+            glass.wrapMode = TextureWrapMode.Clamp;
+            shell.Apply();
+            glass.Apply();
+            _orbShellTex = shell;
+            _orbGlassTex = glass;
+        }
+
+        private static void EnsureMetalTextures()
+        {
+            if (_metalTex != null && _jointTex != null) return;
+            Texture2D m = new Texture2D(1, 8, TextureFormat.RGBA32, false);
+            float[] grad = new float[] { 0.45f, 0.72f, 0.95f, 1.0f, 0.88f, 0.65f, 0.48f, 0.32f };
+            for (int y = 0; y < 8; y++) m.SetPixel(0, y, new Color(grad[y], grad[y], grad[y], 1f));
+            m.wrapMode = TextureWrapMode.Clamp;
+            m.Apply();
+            _metalTex = m;
+
+            int sz = 16;
+            Texture2D j = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+            float c = (sz - 1) * 0.5f;
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x - c) / c;
+                    float dy = (y - c) / c;
+                    float d = (float)System.Math.Sqrt(dx * dx + dy * dy);
+                    float a = (d > 1f) ? 0f : (d > 0.82f ? (1f - d) / 0.18f : 1f);
+                    float hi = (float)System.Math.Max(0.35, 1.0 - System.Math.Sqrt((dx + 0.25f) * (dx + 0.25f) + (dy - 0.25f) * (dy - 0.25f)) * 0.7);
+                    j.SetPixel(x, y, new Color(hi, hi, hi, a));
+                }
+            }
+            j.wrapMode = TextureWrapMode.Clamp;
+            j.Apply();
+            _jointTex = j;
+        }
+
+        private static void DrawSmoothBar(float x1, float y1, float x2, float y2, float thickness, Color col)
+        {
+            if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
+            EnsureMetalTextures();
+            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
+            float dx = x2 - x1;
+            float dy = y2 - y1;
+            float len = (float)System.Math.Sqrt(dx * dx + dy * dy);
+            if (len < 0.5f) return;
+            float deg = (float)(System.Math.Atan2(dy, dx) * 180.0 / System.Math.PI);
+
+            Matrix4x4 prevM = GUI.matrix;
+            Color prevC = GUI.color;
+            GUIUtility.RotateAroundPivot(deg, new Vector2(x1 * z, y1 * z));
+            GUI.color = col;
+            GUI.DrawTexture(new Rect(x1 * z, (y1 - thickness * 0.5f) * z, len * z, thickness * z), _metalTex);
+            GUI.matrix = prevM;
+            GUI.color = prevC;
+        }
+
+        private static void DrawJoint(float cx, float cy, float radius, Color col)
+        {
+            if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
+            EnsureMetalTextures();
+            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
+            Color prevC = GUI.color;
+            GUI.color = col;
+            GUI.DrawTexture(new Rect((cx - radius) * z, (cy - radius) * z, radius * 2f * z, radius * 2f * z), _jointTex);
+            GUI.color = prevC;
+        }
+
+        private static Color HexToColor(int hex, float alpha)
+        {
+            return new Color(((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, alpha);
+        }
+
         private static void SpawnBurst(float x, float y, int colorHex, int count)
         {
             for (int i = 0; i < count; i++)
             {
                 double ang = _rng.NextDouble() * System.Math.PI * 2.0;
-                float spd = 30f + (float)(_rng.NextDouble() * 85.0);
+                float spd = 30f + (float)(_rng.NextDouble() * 88.0);
                 Spark s = new Spark();
                 s.x = x;
                 s.y = y;
                 s.vx = (float)System.Math.Cos(ang) * spd;
-                s.vy = (float)System.Math.Sin(ang) * spd - 25f;
+                s.vy = (float)System.Math.Sin(ang) * spd - 26f;
                 s.size = 4f + (float)(_rng.NextDouble() * 6.0);
                 s.maxLife = 0.45f + (float)(_rng.NextDouble() * 0.4f);
                 s.life = s.maxLife;
@@ -293,7 +577,7 @@ namespace Game2
             _floatX = x;
             _floatY = y;
             _floatColorType = colorType;
-            _floatTimer = 1.4f;
+            _floatTimer = 1.45f;
         }
 
         private static PrizeCapsule FindNearestCapsule(float tipX)
@@ -314,16 +598,19 @@ namespace Game2
             return best;
         }
 
+        // =========================================================================
+        // 60 FPS REAL PHYSICS ENGINE
+        // =========================================================================
         private static void StepPhysics(float dt)
         {
-            // Update floating text
+            if (_motorTickCooldown > 0f) _motorTickCooldown -= dt;
+
             if (_floatTimer > 0f)
             {
                 _floatTimer -= dt;
                 _floatY -= 18f * dt;
             }
 
-            // Update circular sparks
             for (int i = _sparks.Count - 1; i >= 0; i--)
             {
                 Spark s = _sparks[i];
@@ -334,7 +621,6 @@ namespace Game2
                 s.vy += 120f * dt;
             }
 
-            // Update loose / bouncing capsules in prize pit
             for (int i = 0; i < _capsules.Count; i++)
             {
                 PrizeCapsule c = _capsules[i];
@@ -344,7 +630,7 @@ namespace Game2
                     c.vy += 560f * dt;
                     c.x += c.vx * dt;
                     c.y += c.vy * dt;
-                    if (c.x < 74f) { c.x = 74f; c.vx = -c.vx * 0.5f; }
+                    if (c.x < MIN_AIM_X - 4f) { c.x = MIN_AIM_X - 4f; c.vx = -c.vx * 0.5f; }
                     if (c.x > CAB_W - 18f) { c.x = CAB_W - 18f; c.vx = -c.vx * 0.5f; }
                     if (c.y >= c.homeY)
                     {
@@ -356,21 +642,21 @@ namespace Game2
                 }
             }
 
-            // Update slipped falling capsule (independent copy if needed)
             if (_fallingCap != null)
             {
-                _fallingCap.vy += 600f * dt;
+                _fallingCap.vy += 620f * dt;
                 _fallingCap.x += _fallingCap.vx * dt;
                 _fallingCap.y += _fallingCap.vy * dt;
-                if (_fallingCap.x < 74f) { _fallingCap.x = 74f; _fallingCap.vx = -_fallingCap.vx * 0.5f; }
+                if (_fallingCap.x < MIN_AIM_X - 6f) { _fallingCap.x = MIN_AIM_X - 6f; _fallingCap.vx = -_fallingCap.vx * 0.5f; }
                 if (_fallingCap.x > CAB_W - 18f) { _fallingCap.x = CAB_W - 18f; _fallingCap.vx = -_fallingCap.vx * 0.5f; }
                 if (_fallingCap.y >= FLOOR_Y - 12f)
                 {
                     _fallingCap.y = FLOOR_Y - 12f;
                     if (_fallingCap.vy > 55f)
                     {
-                        _fallingCap.vy = -_fallingCap.vy * 0.42f;
+                        _fallingCap.vy = -_fallingCap.vy * 0.44f;
                         _fallingCap.vx *= 0.75f;
+                        PlaySfx(_clipTick, 1.6f);
                     }
                     else
                     {
@@ -380,13 +666,11 @@ namespace Game2
                 }
             }
 
-            // --- HORIZONTAL TROLLEY ACCELERATION & PENDULUM COUPLING ---
             float trolleyAx = 0f;
             if (_state == 0)
             {
-                // Manual aiming via hold buttons or tap-to-aim
-                float maxSpd = 128f;
-                float accel = 460f;
+                float maxSpd = 136f;
+                float accel = 520f;
                 if (_holdDir != 0)
                 {
                     _targetAimX = -1f;
@@ -401,67 +685,71 @@ namespace Game2
                     if (System.Math.Abs(diff) < 3f)
                     {
                         _targetAimX = -1f;
-                        trolleyAx = -_trolleyVx * 8f;
-                        _trolleyVx *= (float)System.Math.Max(0.0, 1.0 - 8.0 * dt);
+                        trolleyAx = -_trolleyVx * 9f;
+                        _trolleyVx *= (float)System.Math.Max(0.0, 1.0 - 9.0 * dt);
                     }
                     else
                     {
-                        float desired = (diff > 0f ? 1f : -1f) * (float)System.Math.Min(maxSpd, System.Math.Abs(diff) * 4.2f);
-                        trolleyAx = (desired - _trolleyVx) * 9f;
+                        float desired = (diff > 0f ? 1f : -1f) * (float)System.Math.Min(maxSpd, System.Math.Abs(diff) * 4.5f);
+                        trolleyAx = (desired - _trolleyVx) * 9.5f;
                         _trolleyVx += trolleyAx * dt;
                     }
                 }
                 else
                 {
-                    // Smooth brake friction
                     float prevVx = _trolleyVx;
                     _trolleyVx *= (float)System.Math.Max(0.0, 1.0 - 7.5 * dt);
                     if (System.Math.Abs(_trolleyVx) < 1f) _trolleyVx = 0f;
                     trolleyAx = (_trolleyVx - prevVx) / (float)System.Math.Max(0.001, dt);
                 }
 
-                float nextX = _trolleyX + _trolleyVx * dt;
-                if (nextX < MIN_TROLLEY_X)
+                if (System.Math.Abs(_trolleyVx) > 25f && _motorTickCooldown <= 0f)
                 {
-                    nextX = MIN_TROLLEY_X;
-                    trolleyAx = -_trolleyVx * 10f;
+                    PlaySfx(_clipTick, 0.92f + (float)(_rng.NextDouble() * 0.16));
+                    _motorTickCooldown = 0.085f;
+                }
+
+                float nextX = _trolleyX + _trolleyVx * dt;
+                if (nextX < MIN_AIM_X)
+                {
+                    nextX = MIN_AIM_X;
+                    trolleyAx = -_trolleyVx * 11f;
                     _trolleyVx = 0f;
                 }
-                else if (nextX > MAX_TROLLEY_X)
+                else if (nextX > MAX_AIM_X)
                 {
-                    nextX = MAX_TROLLEY_X;
-                    trolleyAx = -_trolleyVx * 10f;
+                    nextX = MAX_AIM_X;
+                    trolleyAx = -_trolleyVx * 11f;
                     _trolleyVx = 0f;
                 }
                 _trolleyX = nextX;
-                _ropeLen += (20f - _ropeLen) * (float)System.Math.Min(1.0, dt * 8.0);
+                _ropeLen += (22f - _ropeLen) * (float)System.Math.Min(1.0, dt * 8.0);
                 _prongOpen += (0.25f - _prongOpen) * (float)System.Math.Min(1.0, dt * 8.0);
             }
             else if (_state == 1)
             {
-                // Waiting for server response (timeout safety 4s)
                 _stateTimer += dt;
                 _trolleyVx *= (float)System.Math.Max(0.0, 1.0 - 9.0 * dt);
                 if (_stateTimer > 4.0f) _state = 0;
             }
             else if (_state == 2)
             {
-                // DROPPING cable + opening prongs wide
                 float prevVx = _trolleyVx;
                 _trolleyVx *= (float)System.Math.Max(0.0, 1.0 - 10.0 * dt);
                 trolleyAx = (_trolleyVx - prevVx) / (float)System.Math.Max(0.001, dt);
                 _prongOpen = (float)System.Math.Min(1.0, _prongOpen + dt * 3.8);
-                float dropSpd = _isX10Mode ? 240f : 138f;
+                float dropSpd = _isX10Mode ? 245f : 138f;
                 _ropeLen += dropSpd * dt;
                 if (_ropeLen >= _dropTargetRope)
                 {
                     _ropeLen = _dropTargetRope;
                     _state = 3; // CLAMPING
                     _stateTimer = 0f;
+                    PlaySfx(_clipClamp, 1.0f);
 
                     if (_isX10Mode)
                     {
-                        SpawnBurst(_trolleyX, RAIL_Y + _ropeLen, 0xF5C542, 22);
+                        SpawnBurst(_trolleyX, RAIL_Y + _ropeLen, 0xF5C542, 24);
                     }
                     else if (_lastRewards.Count > 0)
                     {
@@ -470,22 +758,21 @@ namespace Game2
                         PrizeCapsule near = FindNearestCapsule(tipX);
                         if (r0.grade == 0 && _missStyle == 1)
                         {
-                            // Bottom whiff! Nudge nearby capsule sideways, grab nothing
-                            if (near != null)
+                            if (near != null && System.Math.Abs(near.x - tipX) < 32f)
                             {
-                                near.vx = (near.x >= tipX ? 1f : -1f) * 65f;
-                                near.vy = -85f;
+                                near.vx = (near.x >= tipX ? 1f : -1f) * 70f;
+                                near.vy = -90f;
                             }
-                            ShowFloat("GẮP XỊT!", tipX, RAIL_Y + _ropeLen - 16f, 2);
+                            ShowFloat(_lastAimQuality == 0 ? "LỆCH TÂM! XỊT!" : "GẮP XỊT!", tipX, RAIL_Y + _ropeLen - 16f, 2);
+                            PlaySfx(_clipMiss, 1.0f);
                         }
                         else
                         {
-                            // Grab a capsule (either true prize or soon-to-slip capsule!)
                             _grabbedCap = new PrizeCapsule();
                             _grabbedCap.x = tipX;
-                            _grabbedCap.y = RAIL_Y + _ropeLen + 10f;
+                            _grabbedCap.y = RAIL_Y + _ropeLen + 11f;
                             _grabbedCap.iconId = (r0.iconId > 0) ? r0.iconId : (near != null ? near.iconId : 26000);
-                            _grabbedCap.shellHex = (r0.grade == 3) ? 0xE55039 : (r0.grade == 2 ? 0xF5C542 : 0x38ADA9);
+                            _grabbedCap.shellHex = (r0.grade == 3) ? 0xE55039 : (r0.grade == 2 ? 0xF5C542 : 0x2ECC71);
                             _grabbedCap.grabbed = true;
                         }
                     }
@@ -493,10 +780,9 @@ namespace Game2
             }
             else if (_state == 3)
             {
-                // CLAMPING prongs shut with suspense pause
                 _stateTimer += dt;
-                _prongOpen = (float)System.Math.Max(0.08, _prongOpen - dt * 4.5);
-                if (_stateTimer >= (_isX10Mode ? 0.14f : 0.28f))
+                _prongOpen = (float)System.Math.Max(0.08, _prongOpen - dt * 4.6);
+                if (_stateTimer >= (_isX10Mode ? 0.14f : 0.30f))
                 {
                     _state = 4; // LIFTING
                     _stateTimer = 0f;
@@ -504,42 +790,43 @@ namespace Game2
             }
             else if (_state == 4)
             {
-                // LIFTING cable back up
-                float liftSpd = _isX10Mode ? 260f : 96f;
+                float liftSpd = _isX10Mode ? 265f : 92f;
                 _ropeLen -= liftSpd * dt;
 
-                // Dramatic mid-air slip for Miss Style 0!
                 if (!_isX10Mode && _lastRewards.Count > 0 && _lastRewards[0].grade == 0 && _missStyle == 0 && !_slippedNow)
                 {
-                    // Nervous wobble as it lifts
-                    _swingVel += (float)(_rng.NextDouble() * 2.0 - 1.0) * 4.2f * dt;
+                    // Tense wobble while lifting before slipping out of the prongs!
+                    _swingVel += (float)(_rng.NextDouble() * 2.0 - 1.0) * 5.2f * dt;
                     if (_ropeLen <= _slipTargetRope)
                     {
                         _slippedNow = true;
-                        _prongOpen = 0.55f; // Prongs loosen slightly!
+                        _prongOpen = 0.62f;
                         if (_grabbedCap != null)
                         {
                             _fallingCap = _grabbedCap;
                             _fallingCap.grabbed = false;
-                            _fallingCap.vx = (float)(_rng.NextDouble() * 60.0 - 30.0);
-                            _fallingCap.vy = 20f;
+                            _fallingCap.vx = (float)(_rng.NextDouble() * 68.0 - 34.0);
+                            _fallingCap.vy = 24f;
                             _grabbedCap = null;
                         }
-                        ShowFloat("TUỘT TAY!", _trolleyX, RAIL_Y + _ropeLen, 2);
+                        ShowFloat("TUỘT TAY RỒI!", _trolleyX, RAIL_Y + _ropeLen, 2);
+                        PlaySfx(_clipMiss, 0.95f);
                     }
                 }
 
-                if (_ropeLen <= 20f)
+                if (_ropeLen <= 22f)
                 {
-                    _ropeLen = 20f;
+                    _ropeLen = 22f;
                     if (_isX10Mode)
                     {
-                        _state = 7; // Show 10-slot modal
+                        bool hasJackpot = false;
+                        for (int k = 0; k < _lastRewards.Count; k++) if (_lastRewards[k].grade >= 3) hasJackpot = true;
+                        PlaySfx(hasJackpot ? _clipJackpot : _clipWin, 1.0f);
+                        _state = 7;
                         _stateTimer = 0f;
                     }
                     else if (_grabbedCap == null)
                     {
-                        // Missed -> return smoothly to IDLE after brief beat
                         _state = 7;
                         _stateTimer = 0f;
                     }
@@ -552,19 +839,18 @@ namespace Game2
             }
             else if (_state == 5)
             {
-                // CARRY prize to Chute on left (with real trolley velocity so pendulum swings!)
                 float diff = CHUTE_X - _trolleyX;
                 if (System.Math.Abs(diff) < 3f)
                 {
                     _trolleyX = CHUTE_X;
                     trolleyAx = -_trolleyVx * 9f;
                     _trolleyVx = 0f;
-                    _state = 6; // RELEASE into chute!
+                    _state = 6; // RELEASE into metallic chute!
                     _stateTimer = 0f;
                 }
                 else
                 {
-                    float desired = (diff > 0f ? 1f : -1f) * (float)System.Math.Min(115f, System.Math.Abs(diff) * 4.5f);
+                    float desired = (diff > 0f ? 1f : -1f) * (float)System.Math.Min(122f, System.Math.Abs(diff) * 4.5f);
                     trolleyAx = (desired - _trolleyVx) * 8f;
                     _trolleyVx += trolleyAx * dt;
                     _trolleyX += _trolleyVx * dt;
@@ -572,19 +858,19 @@ namespace Game2
             }
             else if (_state == 6)
             {
-                // RELEASE capsule into chute with spark celebration!
                 _stateTimer += dt;
                 _prongOpen = (float)System.Math.Min(1.0, _prongOpen + dt * 5.0);
                 if (_grabbedCap != null)
                 {
-                    _grabbedCap.vy += 520f * dt;
+                    _grabbedCap.vy += 540f * dt;
                     _grabbedCap.y += _grabbedCap.vy * dt;
                     if (_grabbedCap.y >= FLOOR_Y - 6f)
                     {
-                        int burstCol = (_lastRewards.Count > 0 && _lastRewards[0].grade == 3) ? 0xF5C542 : 0x28C76F;
-                        SpawnBurst(CHUTE_X, FLOOR_Y - 12f, burstCol, 24);
+                        bool isJp = (_lastRewards.Count > 0 && _lastRewards[0].grade == 3);
+                        SpawnBurst(CHUTE_X, FLOOR_Y - 12f, isJp ? 0xF5C542 : 0x28C76F, isJp ? 32 : 22);
+                        PlaySfx(isJp ? _clipJackpot : _clipWin, 1.0f);
                         _grabbedCap = null;
-                        _state = 7; // SHOW_MODAL
+                        _state = 7;
                         _stateTimer = 0f;
                     }
                 }
@@ -594,20 +880,38 @@ namespace Game2
                     _stateTimer = 0f;
                 }
             }
+            else if (_state == 8)
+            {
+                float diff = _preDropTargetX - _trolleyX;
+                if (System.Math.Abs(diff) < 3f)
+                {
+                    _trolleyX = _preDropTargetX;
+                    trolleyAx = -_trolleyVx * 9f;
+                    _trolleyVx = 0f;
+                    _state = 2;
+                    _stateTimer = 0f;
+                    PlaySfx(_clipDrop, _isX10Mode ? 1.3f : 1.0f);
+                }
+                else
+                {
+                    float desired = (diff > 0f ? 1f : -1f) * (float)System.Math.Min(175f, System.Math.Abs(diff) * 5.2f);
+                    trolleyAx = (desired - _trolleyVx) * 9f;
+                    _trolleyVx += trolleyAx * dt;
+                    _trolleyX += _trolleyVx * dt;
+                }
+            }
 
-            // --- REAL PENDULUM CABLE SWING EQUATION ---
-            // d2(theta)/dt2 = -(a_trolley / L) * cos(theta) - (g / L) * sin(theta) - damping * d(theta)/dt
+            // Livelier real coupled pendulum equation (inertia + gravity + damping)
             float effL = (float)System.Math.Max(22.0, (double)_ropeLen);
-            float grav = 280f;
-            float pendAcc = -(trolleyAx / effL) * 0.55f * (float)System.Math.Cos(_swingAngle)
+            float grav = 310f;
+            float pendAcc = -(trolleyAx / effL) * 0.82f * (float)System.Math.Cos(_swingAngle)
                             - (grav / effL) * (float)System.Math.Sin(_swingAngle)
-                            - 2.2f * _swingVel;
+                            - 1.65f * _swingVel;
             _swingVel += pendAcc * dt;
             _swingAngle += _swingVel * dt;
-            if (_swingAngle > 0.42f) { _swingAngle = 0.42f; _swingVel *= -0.3f; }
-            if (_swingAngle < -0.42f) { _swingAngle = -0.42f; _swingVel *= -0.3f; }
+            if (_swingAngle > 0.48f) { _swingAngle = 0.48f; _swingVel *= -0.35f; }
+            if (_swingAngle < -0.48f) { _swingAngle = -0.48f; _swingVel *= -0.35f; }
 
-            // Keep grabbed capsule locked to claw tip
             if (_grabbedCap != null && _state != 6)
             {
                 _grabbedCap.x = _trolleyX + (float)System.Math.Sin(_swingAngle) * (_ropeLen + 11f);
@@ -615,69 +919,96 @@ namespace Game2
             }
         }
 
+        // =========================================================================
+        // UI RENDERING
+        // =========================================================================
         private static void DrawFlatBtn(mGraphics g, int x, int y, int w, int h, int bgHex, int borderHex, string label, bool boldYellow)
         {
             g.setColor(bgHex);
             g.fillRect(x, y, w, h);
+            // Top subtle highlight bevel
+            g.setColor(0xFFFFFF);
             g.setColor(borderHex);
             g.drawRect(x, y, w, h);
             (boldYellow ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white).drawString(g, label, x + w / 2, y + (h - 11) / 2, mFont.CENTER);
         }
 
-        private static void DrawThickLine(mGraphics g, float x1, float y1, float x2, float y2, int colorHex)
+        private static void DrawCapsule(mGraphics g, int cabX, int cabY, PrizeCapsule c, bool highlighted)
         {
-            g.setColor(colorHex);
-            int steps = (int)System.Math.Max(4.0, System.Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) / 2.0);
-            for (int i = 0; i <= steps; i++)
+            if (UnityEngine.Event.current == null || UnityEngine.Event.current.type != UnityEngine.EventType.Repaint) return;
+            EnsureOrbTextures();
+            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
+            float cx = cabX + c.x;
+            float cy = cabY + c.y;
+            float r = 13.5f;
+
+            Color prev = GUI.color;
+            // Soft ground shadow
+            if (!c.grabbed)
             {
-                float t = i / (float)steps;
-                int px = (int)(x1 + (x2 - x1) * t);
-                int py = (int)(y1 + (y2 - y1) * t);
-                g.fillRect(px - 1, py - 1, 2, 2);
+                GUI.color = new Color(0f, 0f, 0f, 0.45f);
+                GUI.DrawTexture(new Rect((cx - r * 0.85f) * z, (cy + r * 0.55f) * z, r * 1.7f * z, 5f * z), _sparkTex != null ? _sparkTex : GetSparkTex());
             }
-        }
-
-        private static void DrawCapsule(mGraphics g, int cabX, int cabY, PrizeCapsule c)
-        {
-            int cx = cabX + (int)c.x;
-            int cy = cabY + (int)c.y;
-            int sz = 24;
-
-            // Glowing capsule shell rim
-            g.setColor(c.shellHex);
-            g.fillRect(cx - sz / 2 - 1, cy - sz / 2 - 1, sz + 2, sz + 2);
-            g.setColor(0x0E1526);
-            g.fillRect(cx - sz / 2 + 1, cy - sz / 2 + 1, sz - 2, sz - 2);
-
-            if (UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
+            // Highlight outer aura when claw aim is locked dead-center!
+            if (highlighted)
             {
-                Texture2D tex = GetIconTex(c.iconId);
-                if (tex != null)
-                {
-                    int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
-                    Color prev = GUI.color;
-                    GUI.color = Color.white;
-                    GUI.DrawTexture(new Rect((cx - 10) * z, (cy - 10) * z, 20 * z, 20 * z), tex);
-                    GUI.color = prev;
-                }
+                GUI.color = new Color(1f, 0.86f, 0.28f, 0.58f);
+                GUI.DrawTexture(new Rect((cx - r - 4f) * z, (cy - r - 4f) * z, (r + 4f) * 2f * z, (r + 4f) * 2f * z), GetSparkTex());
             }
+            // 3D Round Gachapon Shell
+            GUI.color = HexToColor(c.shellHex, 1f);
+            GUI.DrawTexture(new Rect((cx - r) * z, (cy - r) * z, r * 2f * z, r * 2f * z), _orbShellTex);
+
+            // Crisp Pet / Toy Icon inside the orb
+            Texture2D tex = GetIconTex(c.iconId);
+            if (tex != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect((cx - 9.5f) * z, (cy - 9.5f) * z, 19f * z, 19f * z), tex);
+            }
+
+            // Translucent glossy glass highlight dome over the icon
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect((cx - r) * z, (cy - r) * z, r * 2f * z, r * 2f * z), _orbGlassTex);
+            GUI.color = prev;
         }
 
         public override void update()
         {
             GameScr.gI().update();
-            // Continuous hold support for Left / Right buttons
-            if (_state == 0 && GameCanvas.isPointerDown)
+            if (_state == 0)
             {
                 int px = (GameCanvas.w - PW) / 2;
                 int py = (GameCanvas.h - PH) / 2;
-                int rx = px + 10 + CAB_W + 8;
+                int cabX = px + 10, cabY = py + 36;
+                int rx = cabX + CAB_W + 8;
                 int ctrlY = py + 114;
                 int rw = PW - (rx - px) - 10;
                 int bw2 = (rw - 6) / 2;
-                if (GameCanvas.isPointerHoldIn(rx, ctrlY, bw2, 28)) _holdDir = -1;
-                else if (GameCanvas.isPointerHoldIn(rx + bw2 + 6, ctrlY, rw - bw2 - 6, 28)) _holdDir = 1;
-                else _holdDir = 0;
+
+                if (GameCanvas.keyHold[4]) _holdDir = -1;
+                else if (GameCanvas.keyHold[6]) _holdDir = 1;
+                else if (GameCanvas.isPointerDown)
+                {
+                    if (GameCanvas.isPointerHoldIn(rx, ctrlY, bw2, 28)) _holdDir = -1;
+                    else if (GameCanvas.isPointerHoldIn(rx + bw2 + 6, ctrlY, rw - bw2 - 6, 28)) _holdDir = 1;
+                    else
+                    {
+                        _holdDir = 0;
+                        // Smooth direct drag-to-aim over the velvet prize stage!
+                        if (GameCanvas.isPointerHoldIn(cabX + 120, cabY + 10, CAB_W - 124, CAB_H - 12))
+                        {
+                            float localX = GameCanvas.px - cabX;
+                            if (localX < MIN_AIM_X) localX = MIN_AIM_X;
+                            if (localX > MAX_AIM_X) localX = MAX_AIM_X;
+                            _targetAimX = localX;
+                        }
+                    }
+                }
+                else
+                {
+                    _holdDir = 0;
+                }
             }
             else
             {
@@ -688,7 +1019,7 @@ namespace Game2
         public override void paint(mGraphics g)
         {
             GameScr.gI().paint(g);
-            g.setColor(0, 0.74f);
+            g.setColor(0, 0.76f);
             g.fillRect(0, 0, GameCanvas.w, GameCanvas.h);
 
             float now = Time.realtimeSinceStartup;
@@ -699,9 +1030,10 @@ namespace Game2
 
             int px = (GameCanvas.w - PW) / 2;
             int py = (GameCanvas.h - PH) / 2;
+            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
 
             // Outer Dark Arcade Glass Frame
-            g.setColor(0x0C1220);
+            g.setColor(0x0B101E);
             g.fillRect(px, py, PW, PH);
             g.setColor(0xC9A24D);
             g.drawRect(px, py, PW, PH);
@@ -712,146 +1044,163 @@ namespace Game2
             g.setColor(0x2B3A59);
             g.fillRect(px + 1, py + 28, PW - 2, 1);
 
-            mFont.tahoma_7b_yellow.drawString(g, "MÁY GẮP THÚ ARCADE", px + 10, py + 8, mFont.LEFT);
+            mFont.tahoma_7b_yellow.drawString(g, "MÁY GẮP THÚ", px + 9, py + 8, mFont.LEFT);
 
-            // 2 Machine Tabs + Close X
-            DrawFlatBtn(g, px + 160, py + 4, 126, 20, _mode == 0 ? 0x6B1D1D : 0x101829, _mode == 0 ? 0xF5C542 : 0x334669, "MÁY PET ĐỎ (" + _coinPet + ")", _mode == 0);
-            DrawFlatBtn(g, px + 290, py + 4, 138, 20, _mode == 1 ? 0x1D4E6B : 0x101829, _mode == 1 ? 0xF5C542 : 0x334669, "MÁY ĐỒ CHƠI (" + _coinToy + ")", _mode == 1);
+            // 2 Machine Tabs + Audio Mute Toggle + Close X
+            DrawFlatBtn(g, px + 100, py + 4, 122, 20, _mode == 0 ? 0x7A1E1E : 0x101829, _mode == 0 ? 0xF5C542 : 0x334669, "MÁY PET (" + _coinPet + ")", _mode == 0);
+            DrawFlatBtn(g, px + 226, py + 4, 134, 20, _mode == 1 ? 0x1B4F72 : 0x101829, _mode == 1 ? 0xF5C542 : 0x334669, "ĐỒ CHƠI (" + _coinToy + ")", _mode == 1);
+            DrawFlatBtn(g, px + 364, py + 4, 68, 20, _sfxEnabled ? 0x173A2B : 0x262633, _sfxEnabled ? 0x28C76F : 0x555E70, _sfxEnabled ? "LOA: BẬT" : "LOA: TẮT", false);
             DrawFlatBtn(g, px + PW - 24, py + 4, 20, 20, 0x3A1818, 0xC94A4A, "X", false);
 
             // ============================================================
-            // LEFT: ARCADE GLASS CABINET (304 x 166)
+            // LEFT: HD ARCADE GLASS CABINET (304 x 166)
             // ============================================================
             int cabX = px + 10;
             int cabY = py + 36;
 
-            // Cabinet backdrop
-            g.setColor(_mode == 0 ? 0x130E1D : 0x0D1826);
-            g.fillRect(cabX, cabY, CAB_W, CAB_H);
-            // Subtle vertical glass sheen stripes
-            g.setColor(0x1B253D);
-            g.fillRect(cabX + 64, cabY + 1, 2, CAB_H - 2);
-            g.fillRect(cabX + 180, cabY + 1, 2, CAB_H - 2);
+            Texture2D bg = GetBgTex();
+            if (bg != null && UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
+            {
+                Color prev = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(cabX * z, cabY * z, CAB_W * z, CAB_H * z), bg);
+                GUI.color = prev;
+            }
+            else
+            {
+                g.setColor(_mode == 0 ? 0x130E1D : 0x0D1826);
+                g.fillRect(cabX, cabY, CAB_W, CAB_H);
+            }
 
-            // Top steel gantry rail
-            g.setColor(0x2F3F5E);
-            g.fillRect(cabX + 2, cabY + (int)RAIL_Y - 4, CAB_W - 4, 6);
-            g.setColor(0x95A5A6);
-            g.fillRect(cabX + 2, cabY + (int)RAIL_Y - 2, CAB_W - 4, 2);
+            // Subtle animated arcade LED bulbs across top frame
+            int ledPhase = (int)(now * 4f) % 3;
+            for (int lx = 12; lx < CAB_W - 12; lx += 20)
+            {
+                int idxLed = (lx / 20 + ledPhase) % 3;
+                g.setColor(idxLed == 0 ? 0xF5C542 : (idxLed == 1 ? 0x38ADA9 : 0xE55039));
+                g.fillRect(cabX + lx, cabY + 3, 4, 3);
+            }
 
-            // Prize Chute (left drop box)
-            g.setColor(0x090D17);
-            g.fillRect(cabX + 4, cabY + 114, 58, CAB_H - 116);
-            g.setColor(0xF5C542);
-            g.drawRect(cabX + 4, cabY + 114, 58, CAB_H - 116);
-            mFont.tahoma_7_yellow.drawString(g, "MÁNG", cabX + 33, cabY + 124, mFont.CENTER);
-            mFont.tahoma_7_green.drawString(g, "QUÀ", cabX + 33, cabY + 137, mFont.CENTER);
+            // Metallic gantry rail
+            DrawSmoothBar(cabX + 6f, cabY + RAIL_Y, cabX + CAB_W - 6f, cabY + RAIL_Y, 4.5f, new Color(0.68f, 0.76f, 0.88f, 0.92f));
 
-            // Prize pit floor
-            g.setColor(0x1E2B45);
-            g.fillRect(cabX + 64, cabY + (int)FLOOR_Y, CAB_W - 66, CAB_H - (int)FLOOR_Y - 1);
-            g.setColor(0x4A6491);
-            g.fillRect(cabX + 64, cabY + (int)FLOOR_Y, CAB_W - 66, 2);
+            // Live aim check & dashed laser guide while IDLE
+            float curAimDist;
+            int curAimQ = ComputeAimQuality(out curAimDist);
+            PrizeCapsule lockedCap = null;
+            if (_state == 0 && _trolleyX >= MIN_AIM_X)
+            {
+                float aimTipX = _trolleyX + (float)System.Math.Sin(_swingAngle) * 84f;
+                if (curAimQ == 2) lockedCap = FindNearestCapsule(aimTipX);
+                int aimScreenX = cabX + (int)aimTipX;
+                g.setColor(curAimQ == 2 ? 0x28C76F : (curAimQ == 1 ? 0xF5C542 : 0x5A6A85));
+                for (int dy = (int)(RAIL_Y + _ropeLen + 20); dy < (int)FLOOR_Y - 4; dy += 8)
+                {
+                    g.fillRect(aimScreenX, cabY + dy, 1, 4);
+                }
+            }
 
-            // Draw Prize Capsules in pit
+            // Draw 3D Round Gachapon Capsules on velvet stage
             for (int i = 0; i < _capsules.Count; i++)
             {
-                DrawCapsule(g, cabX, cabY, _capsules[i]);
+                DrawCapsule(g, cabX, cabY, _capsules[i], _capsules[i] == lockedCap);
             }
-            if (_fallingCap != null) DrawCapsule(g, cabX, cabY, _fallingCap);
-            if (_grabbedCap != null) DrawCapsule(g, cabX, cabY, _grabbedCap);
+            if (_fallingCap != null) DrawCapsule(g, cabX, cabY, _fallingCap, false);
+            if (_grabbedCap != null) DrawCapsule(g, cabX, cabY, _grabbedCap, false);
 
-            // --- DRAW PHYSICS CRANE: TROLLEY + SWINGING CABLE + 2 ARTICULATED PRONGS ---
+            // --- SMOOTH ANTI-ALIASED METALLIC CRANE & 2-PRONG CLAW ---
             float tx = cabX + _trolleyX;
             float ty = cabY + RAIL_Y;
             float clawX = tx + (float)System.Math.Sin(_swingAngle) * _ropeLen;
             float clawY = ty + (float)System.Math.Cos(_swingAngle) * _ropeLen;
 
-            // Trolley block on rail
-            g.setColor(0xC9A24D);
-            g.fillRect((int)tx - 10, (int)ty - 6, 20, 10);
-            g.setColor(0xF5C542);
-            g.drawRect((int)tx - 10, (int)ty - 6, 20, 10);
-
             // Swinging steel cable
-            DrawThickLine(g, tx, ty + 4f, clawX, clawY, 0xD0D7DE);
+            DrawSmoothBar(tx, ty + 3f, clawX, clawY, 2.2f, new Color(0.84f, 0.89f, 0.96f, 0.95f));
 
-            // Claw swivel hub
-            g.setColor(0xE55039);
-            g.fillRect((int)clawX - 5, (int)clawY - 4, 10, 8);
-            g.setColor(0xF5C542);
-            g.drawRect((int)clawX - 5, (int)clawY - 4, 10, 8);
+            // Trolley carriage on gantry rail
+            DrawSmoothBar(tx - 11f, ty, tx + 11f, ty, 8.5f, new Color(0.92f, 0.72f, 0.25f, 1f));
+            DrawJoint(tx - 7f, ty - 2f, 2.6f, new Color(0.30f, 0.36f, 0.48f, 1f));
+            DrawJoint(tx + 7f, ty - 2f, 2.6f, new Color(0.30f, 0.36f, 0.48f, 1f));
 
-            // 2 Mechanical Prongs (left & right articulated joints)
-            float openRad = 0.25f + _prongOpen * 0.72f;
-            float arm1 = 13f;
-            float arm2 = 12f;
-            // Left prong
+            // 2 Articulated Chrome/Gold Prongs
+            float openRad = 0.24f + _prongOpen * 0.74f;
+            float arm1 = 13.5f;
+            float arm2 = 12.5f;
+
             float lAng1 = _swingAngle - openRad;
             float lMidX = clawX + (float)System.Math.Sin(lAng1) * arm1;
             float lMidY = clawY + (float)System.Math.Cos(lAng1) * arm1;
-            float lTipX = lMidX + (float)System.Math.Sin(lAng1 + 0.65f) * arm2;
-            float lTipY = lMidY + (float)System.Math.Cos(lAng1 + 0.65f) * arm2;
-            DrawThickLine(g, clawX - 3f, clawY + 3f, lMidX, lMidY, 0xF5C542);
-            DrawThickLine(g, lMidX, lMidY, lTipX, lTipY, 0xFFFFFF);
+            float lTipX = lMidX + (float)System.Math.Sin(lAng1 + 0.68f) * arm2;
+            float lTipY = lMidY + (float)System.Math.Cos(lAng1 + 0.68f) * arm2;
+            DrawSmoothBar(clawX - 3f, clawY + 2f, lMidX, lMidY, 3.0f, new Color(0.96f, 0.78f, 0.28f, 1f));
+            DrawSmoothBar(lMidX, lMidY, lTipX, lTipY, 2.6f, new Color(0.92f, 0.96f, 1.0f, 1f));
+            DrawJoint(lMidX, lMidY, 2.4f, new Color(0.95f, 0.35f, 0.25f, 1f));
 
-            // Right prong
             float rAng1 = _swingAngle + openRad;
             float rMidX = clawX + (float)System.Math.Sin(rAng1) * arm1;
             float rMidY = clawY + (float)System.Math.Cos(rAng1) * arm1;
-            float rTipX = rMidX + (float)System.Math.Sin(rAng1 - 0.65f) * arm2;
-            float rTipY = rMidY + (float)System.Math.Cos(rAng1 - 0.65f) * arm2;
-            DrawThickLine(g, clawX + 3f, clawY + 3f, rMidX, rMidY, 0xF5C542);
-            DrawThickLine(g, rMidX, rMidY, rTipX, rTipY, 0xFFFFFF);
+            float rTipX = rMidX + (float)System.Math.Sin(rAng1 - 0.68f) * arm2;
+            float rTipY = rMidY + (float)System.Math.Cos(rAng1 - 0.68f) * arm2;
+            DrawSmoothBar(clawX + 3f, clawY + 2f, rMidX, rMidY, 3.0f, new Color(0.96f, 0.78f, 0.28f, 1f));
+            DrawSmoothBar(rMidX, rMidY, rTipX, rTipY, 2.6f, new Color(0.92f, 0.96f, 1.0f, 1f));
+            DrawJoint(rMidX, rMidY, 2.4f, new Color(0.95f, 0.35f, 0.25f, 1f));
 
-            // Circular radial sparks (ZERO square rectangles!)
+            // Central glowing ruby/gold swivel hub
+            DrawJoint(clawX, clawY, 5.2f, new Color(0.92f, 0.26f, 0.22f, 1f));
+            DrawJoint(clawX, clawY, 2.5f, new Color(1.0f, 0.85f, 0.32f, 1f));
+
+            // Circular radial sparks
             if (_sparks.Count > 0 && UnityEngine.Event.current != null && UnityEngine.Event.current.type == UnityEngine.EventType.Repaint)
             {
                 Texture2D sTex = GetSparkTex();
-                int zs = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
                 Color prevC = GUI.color;
                 for (int i = 0; i < _sparks.Count; i++)
                 {
                     Spark sp = _sparks[i];
                     float a = (float)System.Math.Max(0.0, System.Math.Min(1.0, (double)(sp.life / sp.maxLife)));
-                    float cr = ((sp.colorHex >> 16) & 0xFF) / 255f;
-                    float cg = ((sp.colorHex >> 8) & 0xFF) / 255f;
-                    float cb = (sp.colorHex & 0xFF) / 255f;
-                    GUI.color = new Color(cr, cg, cb, a);
+                    GUI.color = HexToColor(sp.colorHex, a);
                     float half = sp.size * 0.5f;
-                    GUI.DrawTexture(new Rect((cabX + sp.x - half) * zs, (cabY + sp.y - half) * zs, sp.size * zs, sp.size * zs), sTex);
+                    GUI.DrawTexture(new Rect((cabX + sp.x - half) * z, (cabY + sp.y - half) * z, sp.size * z, sp.size * z), sTex);
                 }
                 GUI.color = prevC;
             }
 
-            // Floating status text (TUOT TAY! / GAP XIT!)
+            // Floating status text
             if (_floatTimer > 0f && !string.IsNullOrEmpty(_floatText))
             {
                 mFont ff = (_floatColorType == 2) ? mFont.tahoma_7b_red : (_floatColorType == 1 ? mFont.tahoma_7b_yellow : mFont.tahoma_7_white);
                 ff.drawString(g, _floatText, cabX + (int)_floatX, cabY + (int)_floatY, mFont.CENTER);
             }
 
-            // Cabinet glass border
+            // Cabinet gold frame
             g.setColor(0xC9A24D);
             g.drawRect(cabX, cabY, CAB_W, CAB_H);
 
-            // Bottom hint strip below cabinet
+            // Bottom Pity & Aim Status Bar
             int hy = cabY + CAB_H + 5;
             g.setColor(0x101829);
             g.fillRect(cabX, hy, CAB_W, 33);
             g.setColor(0x283858);
             g.drawRect(cabX, hy, CAB_W, 33);
             int pity = (_mode == 0) ? _pityPet : _pityToy;
-            mFont.tahoma_7_yellow.drawString(g, "Bảo hiểm chắc trúng: " + pity + "/10", cabX + 8, hy + 4, mFont.LEFT);
-            mFont.tahoma_7_grey.drawString(g, "Giữ ◄ ► hoặc chạm tủ để canh cẩu!", cabX + CAB_W - 8, hy + 4, mFont.RIGHT);
-            // Pity progress bar
+            mFont.tahoma_7_yellow.drawString(g, "Bảo hiểm: " + pity + "/" + PITY_MAX, cabX + 8, hy + 4, mFont.LEFT);
+            if (_state == 0)
+            {
+                string aimHint = (curAimQ == 2) ? "TÂM CHUẨN! THẢ NGAY" : (curAimQ == 1 ? "Hơi lệch mép (dễ tuột)" : "Đang ở chỗ trống!");
+                (curAimQ == 2 ? mFont.tahoma_7_green : (curAimQ == 1 ? mFont.tahoma_7_yellow : mFont.tahoma_7_grey)).drawString(g, aimHint, cabX + CAB_W - 8, hy + 4, mFont.RIGHT);
+            }
+            else
+            {
+                mFont.tahoma_7_grey.drawString(g, "Giữ << >> hoặc vuốt tủ canh cẩu", cabX + CAB_W - 8, hy + 4, mFont.RIGHT);
+            }
+
             int pbx = cabX + 8, pby = hy + 18, pbw = CAB_W - 16;
             g.setColor(0x090E1A);
             g.fillRect(pbx, pby, pbw, 9);
-            int fillW = (int)((pbw - 2) * System.Math.Min(1.0, pity / 10.0));
+            int fillW = (int)((pbw - 2) * System.Math.Min(1.0, pity / (double)PITY_MAX));
             if (fillW > 0)
             {
-                g.setColor(pity >= 9 ? 0xE55039 : 0xF5C542);
+                g.setColor(pity >= PITY_MAX - 1 ? 0xE55039 : 0xF5C542);
                 g.fillRect(pbx + 1, pby + 1, fillW, 7);
             }
             g.setColor(0x3B4E73);
@@ -864,7 +1213,6 @@ namespace Game2
             int ry = cabY;
             int rw = PW - (rx - px) - 10;
 
-            // Coin & Rates Info Box
             g.setColor(0x101829);
             g.fillRect(rx, ry, rw, 72);
             g.setColor(0x283858);
@@ -877,10 +1225,9 @@ namespace Game2
                 Texture2D cTex = GetIconTex(coinIcon);
                 if (cTex != null)
                 {
-                    int zc = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
                     Color prev = GUI.color;
                     GUI.color = Color.white;
-                    GUI.DrawTexture(new Rect((rx + 7) * zc, (ry + 7) * zc, 22 * zc, 22 * zc), cTex);
+                    GUI.DrawTexture(new Rect((rx + 7) * z, (ry + 7) * z, 22 * z, 22 * z), cTex);
                     GUI.color = prev;
                 }
             }
@@ -889,31 +1236,30 @@ namespace Game2
 
             if (_mode == 0)
             {
-                mFont.tahoma_7_white.drawString(g, "• 25% Pet Đỏ (20)", rx + 7, ry + 34, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, "• 47% Đá & Thịt", rx + 7, ry + 45, mFont.LEFT);
-                mFont.tahoma_7_grey.drawString(g, "• 28% Gắp xịt", rx + 7, ry + 56, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "- 14% Pet Đỏ (20)", rx + 7, ry + 34, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "- 38% Đá & Thịt", rx + 7, ry + 45, mFont.LEFT);
+                mFont.tahoma_7_grey.drawString(g, "- 48% Xịt (lệch +)", rx + 7, ry + 56, mFont.LEFT);
             }
             else
             {
-                mFont.tahoma_7_white.drawString(g, "• 32% Đồ Chơi (51)", rx + 7, ry + 34, mFont.LEFT);
-                mFont.tahoma_7_white.drawString(g, "• 42% Đá & Thịt", rx + 7, ry + 45, mFont.LEFT);
-                mFont.tahoma_7_grey.drawString(g, "• 26% Gắp xịt", rx + 7, ry + 56, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "- 18% Đồ Chơi (51)", rx + 7, ry + 34, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "- 36% Đá & Thịt", rx + 7, ry + 45, mFont.LEFT);
+                mFont.tahoma_7_grey.drawString(g, "- 46% Xịt (lệch +)", rx + 7, ry + 56, mFont.LEFT);
             }
 
             // Left / Right Directional Controls
             int ctrlY = py + 114;
             int bw2 = (rw - 6) / 2;
-            DrawFlatBtn(g, rx, ctrlY, bw2, 28, _holdDir == -1 ? 0x263B63 : 0x16223A, _holdDir == -1 ? 0xF5C542 : 0x4A6491, "◄ TRÁI", _holdDir == -1);
-            DrawFlatBtn(g, rx + bw2 + 6, ctrlY, rw - bw2 - 6, 28, _holdDir == 1 ? 0x263B63 : 0x16223A, _holdDir == 1 ? 0xF5C542 : 0x4A6491, "PHẢI ►", _holdDir == 1);
+            DrawFlatBtn(g, rx, ctrlY, bw2, 28, _holdDir == -1 ? 0x263B63 : 0x16223A, _holdDir == -1 ? 0xF5C542 : 0x4A6491, "<< TRÁI", _holdDir == -1);
+            DrawFlatBtn(g, rx + bw2 + 6, ctrlY, rw - bw2 - 6, 28, _holdDir == 1 ? 0x263B63 : 0x16223A, _holdDir == 1 ? 0xF5C542 : 0x4A6491, "PHẢI >>", _holdDir == 1);
 
             // Big GRAB x1 Button
             bool idle = (_state == 0);
-            DrawFlatBtn(g, rx, ctrlY + 36, rw, 36, idle ? 0x7A1E1E : 0x262633, idle ? 0xF5C542 : 0x4A4A5E, idle ? "GẮP NGAY (1 XU)" : "ĐANG GẮP...", idle);
+            DrawFlatBtn(g, rx, ctrlY + 36, rw, 36, idle ? 0x8A1C1C : 0x262633, idle ? 0xF5C542 : 0x4A4A5E, idle ? "THẢ CÀNG (1 XU)" : "ĐANG GẮP...", idle);
 
             // Quick GRAB x10 Button
             DrawFlatBtn(g, rx, ctrlY + 78, rw, 32, idle ? 0x5A216E : 0x262633, idle ? 0xF5C542 : 0x4A4A5E, "GẮP NHANH x10", idle);
 
-            // Reward Result Modal
             if (_state == 7)
             {
                 PaintResultModal(g, px + 44, py + 32, PW - 88, PH - 54);
@@ -929,19 +1275,21 @@ namespace Game2
             g.setColor(0xF5C542);
             g.drawRect(x, y, w, h);
 
+            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
             if (_lastRewards.Count == 1)
             {
                 ClawReward r = _lastRewards[0];
                 if (r.grade == 0)
                 {
                     mFont.tahoma_7b_red.drawString(g, "TIẾC QUÁ! GẮP XỊT RỒI!", x + w / 2, y + 26, mFont.CENTER);
-                    mFont.tahoma_7_white.drawString(g, "Càng kẹp trượt tay! Điểm bảo hiểm Pity đã +1.", x + w / 2, y + 54, mFont.CENTER);
+                    string subMsg = (_lastAimQuality == 0) ? "Thả vào chỗ trống nên không trúng viên quà nào!" : "Càng kẹp trượt tay! Điểm bảo hiểm Pity đã +1.";
+                    mFont.tahoma_7_white.drawString(g, subMsg, x + w / 2, y + 54, mFont.CENTER);
                     int pity = (_mode == 0) ? _pityPet : _pityToy;
-                    mFont.tahoma_7_yellow.drawString(g, "Tiến độ bảo hiểm: " + pity + "/10 (đủ 10 chắc chắn trúng!)", x + w / 2, y + 74, mFont.CENTER);
+                    mFont.tahoma_7_yellow.drawString(g, "Tiến độ bảo hiểm: " + pity + "/" + PITY_MAX + " (đủ " + PITY_MAX + " chắc chắn trúng!)", x + w / 2, y + 74, mFont.CENTER);
                 }
                 else
                 {
-                    string head = (r.grade == 3) ? "★ NỔ HŨ SIÊU HIẾM! ★" : (r.grade == 2 ? "CHÚC MỪNG TRÚNG LỚN!" : "GẮP THÀNH CÔNG!");
+                    string head = (r.grade == 3) ? "*** NỔ HŨ SIÊU HIẾM! ***" : (r.grade == 2 ? "CHÚC MỪNG TRÚNG LỚN!" : "GẮP THÀNH CÔNG!");
                     mFont.tahoma_7b_yellow.drawString(g, head, x + w / 2, y + 14, mFont.CENTER);
                     int ix = x + w / 2 - 22;
                     int iy = y + 36;
@@ -954,7 +1302,6 @@ namespace Game2
                         Texture2D tex = GetIconTex(r.iconId);
                         if (tex != null)
                         {
-                            int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
                             Color prev = GUI.color;
                             GUI.color = Color.white;
                             GUI.DrawTexture(new Rect((ix + 4) * z, (iy + 4) * z, 36 * z, 36 * z), tex);
@@ -996,7 +1343,6 @@ namespace Game2
                             Texture2D tex = GetIconTex(r.iconId);
                             if (tex != null)
                             {
-                                int z = mGraphics.zoomLevel < 1 ? 1 : mGraphics.zoomLevel;
                                 Color prev = GUI.color;
                                 GUI.color = Color.white;
                                 GUI.DrawTexture(new Rect((cx + (cellW - 26) / 2) * z, (cy + 5) * z, 26 * z, 26 * z), tex);
@@ -1011,7 +1357,6 @@ namespace Game2
                 }
             }
 
-            // Modal Buttons: GAP TIEP & DONG
             DrawFlatBtn(g, x + w / 2 - 104, y + h - 28, 98, 22, 0x6B1D1D, 0xF5C542, _isX10Mode ? "GẮP x10 TIẾP" : "GẮP TIẾP", true);
             DrawFlatBtn(g, x + w / 2 + 6, y + h - 28, 98, 22, 0x1A253D, 0xC9A24D, "ĐÓNG LẠI", false);
         }
@@ -1024,14 +1369,19 @@ namespace Game2
             if (GameCanvas.keyPressed[15])
             {
                 GameCanvas.clearKeyPressed();
-                if (_state == 7) { _state = 0; return; }
+                if (_state == 7) { _state = 0; if (_trolleyX < MIN_AIM_X) _targetAimX = 210f; return; }
                 GameScr.gI().switchToMe();
+                return;
+            }
+            if (_state == 0 && GameCanvas.keyPressed[5])
+            {
+                GameCanvas.clearKeyPressed();
+                SendRoll(1);
                 return;
             }
 
             if (!GameCanvas.isPointerJustRelease) return;
 
-            // Result Modal buttons
             if (_state == 7)
             {
                 int mx = px + 44, my = py + 32, mw = PW - 88, mh = PH - 54;
@@ -1046,9 +1396,19 @@ namespace Game2
                 {
                     _state = 0;
                     _fallingCap = null;
+                    if (_trolleyX < MIN_AIM_X) _targetAimX = 210f;
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
+                return;
+            }
+
+            // Audio toggle
+            if (GameCanvas.isPointerHoldIn(px + 364, py + 4, 68, 20))
+            {
+                _sfxEnabled = !_sfxEnabled;
+                if (_sfxEnabled) PlaySfx(_clipCoin, 1.0f);
+                GameCanvas.clearAllPointerEvent();
                 return;
             }
 
@@ -1061,30 +1421,28 @@ namespace Game2
                 return;
             }
 
-            // Switch Machine Tabs (only when idle)
             if (_state == 0)
             {
-                if (GameCanvas.isPointerHoldIn(px + 160, py + 4, 126, 20))
+                if (GameCanvas.isPointerHoldIn(px + 100, py + 4, 122, 20))
                 {
-                    if (_mode != 0) { _mode = 0; PopulateCapsules(); }
+                    if (_mode != 0) { _mode = 0; PopulateCapsules(); PlaySfx(_clipTick, 1.2f); }
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
-                if (GameCanvas.isPointerHoldIn(px + 290, py + 4, 138, 20))
+                if (GameCanvas.isPointerHoldIn(px + 226, py + 4, 134, 20))
                 {
-                    if (_mode != 1) { _mode = 1; PopulateCapsules(); }
+                    if (_mode != 1) { _mode = 1; PopulateCapsules(); PlaySfx(_clipTick, 1.2f); }
                     GameCanvas.clearAllPointerEvent();
                     return;
                 }
             }
 
             int cabX = px + 10, cabY = py + 36;
-            // Tap inside glass cabinet to glide trolley smoothly to that X!
-            if (_state == 0 && GameCanvas.isPointerHoldIn(cabX + 64, cabY + 12, CAB_W - 68, CAB_H - 16))
+            if (_state == 0 && GameCanvas.isPointerHoldIn(cabX + 120, cabY + 10, CAB_W - 124, CAB_H - 12))
             {
                 float localX = GameCanvas.px - cabX;
-                if (localX < MIN_TROLLEY_X) localX = MIN_TROLLEY_X;
-                if (localX > MAX_TROLLEY_X) localX = MAX_TROLLEY_X;
+                if (localX < MIN_AIM_X) localX = MIN_AIM_X;
+                if (localX > MAX_AIM_X) localX = MAX_AIM_X;
                 _targetAimX = localX;
                 GameCanvas.clearAllPointerEvent();
                 return;
@@ -1094,14 +1452,12 @@ namespace Game2
             int rw = PW - (rx - px) - 10;
             int ctrlY = py + 114;
 
-            // GRAB x1
             if (_state == 0 && GameCanvas.isPointerHoldIn(rx, ctrlY + 36, rw, 36))
             {
                 SendRoll(1);
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            // GRAB x10
             if (_state == 0 && GameCanvas.isPointerHoldIn(rx, ctrlY + 78, rw, 32))
             {
                 SendRoll(10);
