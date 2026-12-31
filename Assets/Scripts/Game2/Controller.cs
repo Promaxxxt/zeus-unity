@@ -1852,7 +1852,7 @@ namespace Game2
                             PhucLoi.START = msg.reader().readUnsignedByte();
                             int size = msg.reader().readUnsignedByte();
                             PhucLoiList.arrPhucLoi = new PhucLoiManager[size];
-                            Char.myCharz().count_phucloi = new int[size];
+                            Char.myCharz().count_phucloi = new long[size];
                             for (int k = 0; k < size; k++)
                             {
                                 int zz = 0;
@@ -1885,9 +1885,9 @@ namespace Game2
                                             Char.myCharz().active_phucloi=flags18;
                                         }
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].info = msg.reader().readUTF();
-                                        PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].max_count = msg.reader().readInt();
+                                        PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].max_count = msg.reader().readLong();
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].active = msg.reader().readByte();
-                                        Char.myCharz().count_phucloi[k] = msg.reader().readInt();
+                                        Char.myCharz().count_phucloi[k] = msg.reader().readLong();
                                         int yyy = msg.reader().readInt();
                                         PhucLoiList.arrPhucLoi[k].arrPhucLoiTemplates[j - zz].arrItemPhucLoi = new Item[yyy];
                                         for (int uuu = 0; uuu < yyy; uuu++)

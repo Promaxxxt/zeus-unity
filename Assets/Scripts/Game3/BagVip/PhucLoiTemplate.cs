@@ -7,7 +7,7 @@ namespace Game3.BagVip
 
         public string info;
 
-        public int max_count;
+        public long max_count;
 
         public int count;
 

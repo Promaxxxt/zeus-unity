@@ -468,7 +468,7 @@ namespace Game3
 
         public short y_hint;
 
-        public int[] count_phucloi;
+        public long[] count_phucloi;
 
         public int[] active_phucloi;
 
