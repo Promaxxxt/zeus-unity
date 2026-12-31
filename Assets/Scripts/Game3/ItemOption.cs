@@ -4,6 +4,8 @@
 	{
 		public int param;
 
+		public long paramLong;
+
 		public sbyte active;
 
 		public sbyte activeCard;
@@ -16,23 +18,26 @@
 
 		public ItemOption(int optionTemplateId, int param)
 		{
+			long p = (long)param;
 			if (optionTemplateId == 22)
 			{
 				optionTemplateId = 6;
-				param *= 1000;
+				p *= 1000L;
 			}
 			if (optionTemplateId == 23)
 			{
 				optionTemplateId = 7;
-				param *= 1000;
+				p *= 1000L;
 			}
-			this.param = param;
+			this.paramLong = p;
+			this.param = (p > int.MaxValue) ? int.MaxValue : ((p < int.MinValue) ? int.MinValue : (int)p);
 			optionTemplate = GameScr.gI().iOptionTemplates[optionTemplateId];
 		}
 
 		public string getOptionString()
 		{
-			return NinjaUtil.replace(optionTemplate.name, "#", NinjaUtil.getMoneys(param) + string.Empty);
+			long val = (paramLong != 0 || param == 0) ? paramLong : (long)param;
+			return NinjaUtil.replace(optionTemplate.name, "#", NinjaUtil.getMoneys((double)val) + string.Empty);
 		}
 
 		public string getOptionName()
