@@ -55,6 +55,11 @@ namespace Game1
             }
         }
 
+        private static bool IsCsbdMap(int mapId)
+        {
+            return mapId >= 219 && mapId <= 226;
+        }
+
         public static void CaptureSnapshotNow()
         {
             try
@@ -62,6 +67,12 @@ namespace Game1
                 if (GameCanvas.currentScreen != GameScr.gI() || Char.myCharz() == null) return;
                 if (TileMap.mapID < 0) return;
 
+                if (IsCsbdMap(TileMap.mapID))
+                {
+                    _hasSnapshot = false;
+                    _savedMapId = -1;
+                    return;
+                }
                 _savedMapId = TileMap.mapID;
                 _savedZoneId = TileMap.zoneID;
                 _savedWasTanSat = AssemblyCSharp.Mod.PickMob.Pk9rPickMob.IsTanSat;
@@ -130,7 +141,7 @@ namespace Game1
             if (_phase == 1)
             {
                 // Just re-entered GameScr after maintenance / disconnect!
-                if (!_hasSnapshot)
+                if (!_hasSnapshot || IsCsbdMap(_savedMapId))
                 {
                     _phase = 0;
                     _statusBanner = "";
