@@ -293,8 +293,10 @@ namespace Game1
                             ItemMap im = (ItemMap)GameScr.vItemMap.elementAt(i);
                             if (im == null || im.template == null) continue;
                             if (im.playerId != -1 && im.playerId != me.charID) continue;
+                            if (im.countAutoPick >= 6) continue;
                             int dx = System.Math.Abs(im.x - me.cx);
                             int dy = System.Math.Abs(im.y - me.cy);
+                            if (dx > 180 || dy > 140) continue;
                             int d = dx + dy;
                             if (d < bestDist)
                             {
@@ -305,6 +307,7 @@ namespace Game1
                         if (best != null)
                         {
                             _lastAutoPickMs = nowMs;
+                            best.countAutoPick++;
                             me.itemFocus = best;
                             Service.gI().pickItem(best.itemMapID);
                         }

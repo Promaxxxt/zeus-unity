@@ -164,6 +164,17 @@ namespace Game3
 
             if (_phase == 3)
             {
+                // If dead during recovery, revive back to town first so Xmap can run!
+                if (Char.myCharz() != null && (Char.myCharz().statusMe == 14 || Char.myCharz().cHP <= 0))
+                {
+                    if (now - _lastXmapKickMs >= 3000)
+                    {
+                        _lastXmapKickMs = now;
+                        Service.gI().returnTownFromDead();
+                    }
+                    _statusBanner = "Auto Login: Dang hoi sinh de quay ve Map " + _savedMapId + "...";
+                    return;
+                }
                 // RECOVER_MAP via XmapController
                 if (TileMap.mapID == _savedMapId)
                 {
@@ -274,14 +285,27 @@ namespace Game3
                 GameCanvas.currentDialog = null;
                 InfoDlg.hide();
 
-                if (!Session_ME.gI().isConnected())
+                // Close any stale half-open socket cleanly before doLogin() opens a fresh connection
+                if (Session_ME.gI().isConnected())
                 {
-                    GameCanvas.connect();
+                    Session_ME.gI().close();
                 }
 
                 if (GameCanvas.loginScr == null)
                 {
                     GameCanvas.loginScr = new LoginScr();
+                }
+                // Ensure RMS acc/pass is populated if user logged in via QLTK or without Save Pass
+                string curAcc = Rms.loadRMSString("acc");
+                if (string.IsNullOrEmpty(curAcc))
+                {
+                    string fbAcc = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.acc) ? QLTKSERVER.AutoLogin.acc : GameCanvas.loginScr.tfUser.getText();
+                    string fbPass = !string.IsNullOrEmpty(QLTKSERVER.AutoLogin.pass) ? QLTKSERVER.AutoLogin.pass : GameCanvas.loginScr.tfPass.getText();
+                    if (!string.IsNullOrEmpty(fbAcc) && !string.IsNullOrEmpty(fbPass))
+                    {
+                        Rms.saveRMSString("acc", fbAcc);
+                        Rms.saveRMSString("pass", fbPass);
+                    }
                 }
                 if (GameCanvas.currentScreen != GameCanvas.loginScr)
                 {
