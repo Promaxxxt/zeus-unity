@@ -297,6 +297,10 @@ namespace Game1
                 else if (sub == 21)
                 {
                     ZeusClawMachineScr.OnRollResult(msg);
+            }
+            else if (sub == 30)
+            {
+                ZeusCsbdStormHud.OnStormMsg(msg);
                 }
             }
             catch { }
