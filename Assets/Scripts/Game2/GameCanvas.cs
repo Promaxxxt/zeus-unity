@@ -502,7 +502,7 @@ namespace Game2
             {
                 timeNow = mSystem.currentTimeMillis();
             }
-            Res.updateOnScreenDebug();
+            Res.updateOnScreenDebug(); ZeusAutoReconnect.Update();
             try
             {
                 if (TouchScreenKeyboard.visible)
@@ -792,7 +792,7 @@ namespace Game2
                 if (VuDang.isAutoLogin)
                 {
                     #if !UNITY_WEBGL
-				new Thread(VuDang.AutoLogin).Start();
+				ZeusAutoReconnect.OnDisconnected();
 #endif
                 }
                 else
@@ -2375,7 +2375,7 @@ namespace Game2
                     menu.paintMenu(g);
                 }
                 GameScr.info1.paint(g);
-                GameScr.info2.paint(g);
+                GameScr.info2.paint(g); ZeusAutoReconnect.Paint(g);
                 if (GameScr.gI().popUpYesNo != null)
                 {
                     GameScr.gI().popUpYesNo.paint(g);

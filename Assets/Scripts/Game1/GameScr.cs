@@ -7218,7 +7218,7 @@ namespace Game1
             }
             if (text == "alogin")
             {
-                VuDang.isAutoLogin = !VuDang.isAutoLogin;
+                VuDang.isAutoLogin = !VuDang.isAutoLogin; if (VuDang.isAutoLogin) ZeusAutoReconnect.CaptureSnapshotNow();
                 info1.addInfo("Auto Login: " + (VuDang.isAutoLogin ? "[Bật]" : "[Tắt]"), 0);
                 text = "";
             }
