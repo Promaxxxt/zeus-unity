@@ -590,7 +590,10 @@ namespace Game1
             int pw = 440, ph = 248;
             int px = (GameCanvas.w - pw) / 2;
             int py = (GameCanvas.h - ph) / 2;
-            ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", "NRONATS");
+            string _selTitle = (selBoardIdx >= 0 && selBoardIdx < boards.Count)
+                ? ((boards[selBoardIdx].isRacing ? "[ĐUA] " : "") + boards[selBoardIdx].title)
+                : "NRONATS";
+            ZeusUI.DrawDragonFrame(g, true, px, py, "BẢNG XẾP HẠNG & ĐUA TOP", _selTitle);
 
             // Left Column: Paginated List of BXH Boards
             int lx = px + 46, ly = py + 64, lw = 114;
@@ -604,8 +607,10 @@ namespace Game1
                 int i = bStart + slot;
                 BoardItem bi = boards[i];
                 int by = ly + slot * 22;
-                string lbl = (bi.isRacing ? "[ĐUA] " : "") + bi.title;
-                if (lbl.Length > 16) lbl = lbl.Substring(0, 15) + "..";
+                string _st = bi.title ?? "";
+                if (_st.StartsWith("Top ", System.StringComparison.OrdinalIgnoreCase)) _st = _st.Substring(4);
+                string lbl = (bi.isRacing ? "★ " : "") + _st;
+                if (lbl.Length > 19) lbl = lbl.Substring(0, 18) + "..";
                 ZeusUI.DrawDragonBtn(g, lx, by, lw, 19, i == selBoardIdx ? 1 : 0, lbl);
             }
             int lBotY = py + 64 + 156 - 21;

@@ -227,7 +227,7 @@ namespace Game3.BagVip
                 ZeusUI.DrawDragonBtn(g, lx + 28, ly + 2, lw - 56, 14, 1, "SM: " + Res.formatNumber(c.cPower));
 
                 int cx = lx + 72;
-                int cy = ly + 79;
+                int cy = ly + 95;
                 g.setColor(0x6E5020);
                 g.fillRect(cx - 24, cy + 9, 48, 8, 4);
                 g.setColor(0xE8C77B);
