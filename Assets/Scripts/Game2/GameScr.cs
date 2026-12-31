@@ -1073,19 +1073,7 @@ namespace Game2
             }
         }
 
-        public static void AutoNhat()
-        {
-            while (GameScr.aNhat)
-            {
-                Char.myCharz().searchItem();
-                if (Char.myCharz().itemFocus != null)
-                {
-                    GameScr.gI().pickItem();
-                    Char.myCharz().searchItem();
-                }
-                Thread.Sleep(1000);
-            }
-        }
+        public static void AutoNhat() { /* Upgraded to 130ms main-thread in ZeusLootVfx.Update() */ }
         public static void xbongtai()
         {
             int[] porataPriority = new int[] { 2115, 1814, 1999, 1550, 1129, 1165, 921, 454 };
@@ -5112,7 +5100,7 @@ namespace Game2
 
         public override void update()
         {
-            IconChucNang.gI().UpdateChucNang(); ZeusVoiceHud.Update();
+            IconChucNang.gI().UpdateChucNang(); ZeusLootVfx.Update(); ZeusVoiceHud.Update();
             if (TabManagement.tab != TabType.Tab2)
             {
                 long nowSkillMs = mSystem.currentTimeMillis();
@@ -6064,7 +6052,7 @@ namespace Game2
             }
             paintPhuBanBar(g, num12 + GameCanvas.w / 2, 0, num13);
             EffectManager.hiEffects.paintAll(g);
-            ZeusVoiceHud.Paint(g); IconChucNang.gI().PaintChucNang(g);
+            ZeusVoiceHud.Paint(g); ZeusLootVfx.Paint(g); IconChucNang.gI().PaintChucNang(g);
         }
 
         private void paintXoSo(mGraphics g)

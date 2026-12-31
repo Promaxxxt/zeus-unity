@@ -3301,6 +3301,7 @@ namespace Game3
                                 catch (Exception)
                                 {
                                 }
+                                ZeusLootVfx.OnItemPicked(itemMap2, num);
                                 if (text5.Equals(string.Empty))
                                 {
                                     if (itemMap2.template.type == 9)

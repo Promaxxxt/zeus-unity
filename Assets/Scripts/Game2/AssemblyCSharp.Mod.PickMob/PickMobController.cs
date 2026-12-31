@@ -14,7 +14,7 @@ namespace Game2.AssemblyCSharp.Mod.PickMob
 			PickItemTanSat
 		}
 
-		private const int TIME_REPICKITEM = 500;
+		private const int TIME_REPICKITEM = 130;
 
 		private const int TIME_DELAY_TANSAT = 0;
 
