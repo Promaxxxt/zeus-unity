@@ -2375,7 +2375,7 @@ namespace Game2
                     menu.paintMenu(g);
                 }
                 GameScr.info1.paint(g);
-                GameScr.info2.paint(g); ZeusAutoReconnect.Paint(g);
+                GameScr.info2.paint(g); ZeusAutoReconnect.Paint(g); ZeusCsbdStormHud.Paint(g);
                 if (GameScr.gI().popUpYesNo != null)
                 {
                     GameScr.gI().popUpYesNo.paint(g);

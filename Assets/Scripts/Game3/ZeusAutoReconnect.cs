@@ -39,7 +39,6 @@ namespace Game3
         private static int _zoneAttempts = 0;
         private static long _lastXmapKickMs = 0;
         private static int _loginAttempts = 0;
-            _waitingConnect = false;
         private static string _statusBanner = "";
 
         public static void OnDisconnected()
