@@ -11039,9 +11039,20 @@ namespace Game3
             }
             if (chatTField.strChat == "Nhập Số Item Cần Mua")
             {
-                VuDang.countBuyItem = int.Parse(text);
-                GameScr.info1.addInfo("Auto Mua " + VuDang.countBuyItem + " Cái " + VuDang.itemBuy.template.name, 0);
+                int _qty = 0;
+                if (int.TryParse(text.Trim(), out _qty) && _qty > 0 && VuDang.itemBuy != null)
+                {
+                    if (_qty > 9999) _qty = 9999;
+                    Service.gI().buyItem(VuDang.typeBuyItem(), VuDang.itemBuy.template.id, _qty);
+                }
+                else
+                {
+                    GameScr.info1.addInfo("Số lượng mua không hợp lệ!", 0);
+                }
+                VuDang.countBuyItem = 0;
+                VuDang.itemBuy = null;
                 chatTField.isShow = false;
+                return;
             }
             if (chatTField.tfChat.getText() == null || chatTField.tfChat.getText().Equals(string.Empty) || text.Equals(string.Empty) || text == null)
             {
