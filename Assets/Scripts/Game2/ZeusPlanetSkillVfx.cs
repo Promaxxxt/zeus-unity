@@ -22,6 +22,23 @@ namespace Game2
         private static readonly List<SkillAnim> activeAnims = new List<SkillAnim>();
         private static readonly Dictionary<int, long> hideDartUntil = new Dictionary<int, long>();
         private static readonly Dictionary<int, long> hideBodyEffUntil = new Dictionary<int, long>();
+
+        public static void PruneStale()
+        {
+            long now = mSystem.currentTimeMillis();
+            if (hideDartUntil.Count > 16)
+            {
+                List<int> drop = new List<int>();
+                foreach (var kv in hideDartUntil) if (kv.Value < now) drop.Add(kv.Key);
+                for (int i = 0; i < drop.Count; i++) hideDartUntil.Remove(drop[i]);
+            }
+            if (hideBodyEffUntil.Count > 16)
+            {
+                List<int> drop = new List<int>();
+                foreach (var kv in hideBodyEffUntil) if (kv.Value < now) drop.Add(kv.Key);
+                for (int i = 0; i < drop.Count; i++) hideBodyEffUntil.Remove(drop[i]);
+            }
+        }
         private static readonly Dictionary<string, Image> texCache = new Dictionary<string, Image>();
         private static readonly HashSet<string> requestedKeys = new HashSet<string>();
         private static readonly HashSet<string> missingKeys = new HashSet<string>();

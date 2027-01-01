@@ -73,6 +73,19 @@ namespace Game1
 
 		public static Hashtable cachedTextures = new Hashtable();
 
+		private static Texture2D _whiteTex;
+
+		private static Texture2D getWhiteTex()
+		{
+			if (_whiteTex == null)
+			{
+				_whiteTex = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+				_whiteTex.SetPixel(0, 0, Color.white);
+				_whiteTex.Apply();
+			}
+			return _whiteTex;
+		}
+
 		public static int addYWhenOpenKeyBoard;
 
 		private int clipTX;
@@ -208,18 +221,6 @@ namespace Game1
 				num += (float)this.translateX;
 				num2 += (float)this.translateY;
 			}
-			int _1 = 1;
-			string key = "fr" + _1 + _1 + r + g + b + a;
-			Texture2D texture2D = (Texture2D)cachedTextures[key];
-			if (texture2D == null)
-			{
-				texture2D = new Texture2D(_1, _1);
-				Color color = new Color(r, g, b, a);
-				texture2D.SetPixel(0, 0, color);
-				Image.setTextureQuality(texture2D);
-				texture2D.Apply();
-				cache(key, texture2D);
-			}
 			int num4 = 0;
 			int num5 = 0;
 			int num6 = 0;
@@ -238,8 +239,8 @@ namespace Game1
 				GUI.BeginGroup(new Rect((float)num4, (float)num5, (float)num6, (float)num7));
 			}
 
-			GUI.DrawTexture(new Rect(num - (float)num4, num2 - (float)num5, w, h), texture2D,
-				ScaleMode.StretchToFill, false, 0, Color.white, new Vector4(boderSize, boderSize, boderSize, boderSize),
+			GUI.DrawTexture(new Rect(num - (float)num4, num2 - (float)num5, w, h), getWhiteTex(),
+				ScaleMode.StretchToFill, false, 0, new Color(r, g, b, a), new Vector4(boderSize, boderSize, boderSize, boderSize),
 				new Vector4(border, border, border, border));
 
 			if (this.isClip)
@@ -284,16 +285,6 @@ namespace Game1
 				x2 += translateX;
 				y2 += translateY;
 			}
-			string key = "dl" + r + g + b;
-			Texture2D texture2D = (Texture2D)cachedTextures[key];
-			if (texture2D == null)
-			{
-				texture2D = new Texture2D(1, 1);
-				Color color = new Color(r, g, b);
-				texture2D.SetPixel(0, 0, color);
-				texture2D.Apply();
-				cache(key, texture2D);
-			}
 			Vector2 vector = new Vector2(x1, y1);
 			Vector2 vector2 = new Vector2(x2, y2);
 			Vector2 vector3 = vector2 - vector;
@@ -324,7 +315,10 @@ namespace Game1
 			{
 				GUI.BeginGroup(new Rect(num5, num6, num7, num8));
 			}
-			Graphics.DrawTexture(new Rect(vector.x - (float)num5, vector.y - (float)num4 - (float)num6, vector3.magnitude, 1f), texture2D);
+			Color _prevCol = GUI.color;
+			GUI.color = new Color(r, g, b, 1f);
+			GUI.DrawTexture(new Rect(vector.x - (float)num5, vector.y - (float)num4 - (float)num6, vector3.magnitude, 1f), getWhiteTex());
+			GUI.color = _prevCol;
 			if (isClip)
 			{
 				GUI.EndGroup();
@@ -375,18 +369,6 @@ namespace Game1
 				x += translateX;
 				y += translateY;
 			}
-			int num = 1;
-			int num2 = 1;
-			string key = "fr" + num + num2 + r + g + b + a;
-			Texture2D texture2D = (Texture2D)cachedTextures[key];
-			if (texture2D == null)
-			{
-				texture2D = new Texture2D(num, num2);
-				Color color = new Color(r, g, b, a);
-				texture2D.SetPixel(0, 0, color);
-				texture2D.Apply();
-				cache(key, texture2D);
-			}
 			int num3 = 0;
 			int num4 = 0;
 			int num5 = 0;
@@ -407,7 +389,10 @@ namespace Game1
 			{
 				GUI.BeginGroup(new Rect(num3, num4, num5, num6));
 			}
-			GUI.DrawTexture(new Rect(x - num3, y - num4, w, h), texture2D);
+			Color _prevCol = GUI.color;
+			GUI.color = new Color(r, g, b, a);
+			GUI.DrawTexture(new Rect(x - num3, y - num4, w, h), getWhiteTex());
+			GUI.color = _prevCol;
 			if (isClip)
 			{
 				GUI.EndGroup();

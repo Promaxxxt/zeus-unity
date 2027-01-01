@@ -28,6 +28,15 @@ namespace Game3
         private static readonly List<Skill10Anim> activeSkill10 = new List<Skill10Anim>();
         private static readonly List<BannerAnim> activeBanners = new List<BannerAnim>();
         private static readonly Dictionary<int, long> lastCustomBannerMs = new Dictionary<int, long>();
+
+        public static void PruneStale()
+        {
+            if (lastCustomBannerMs.Count <= 16) return;
+            long now = mSystem.currentTimeMillis();
+            List<int> drop = new List<int>();
+            foreach (var kv in lastCustomBannerMs) if (now - kv.Value > 60000L) drop.Add(kv.Key);
+            for (int i = 0; i < drop.Count; i++) lastCustomBannerMs.Remove(drop[i]);
+        }
         private static readonly Dictionary<string, Image> texCache = new Dictionary<string, Image>();
 
         private static Image GetHonHoanTex(string name)

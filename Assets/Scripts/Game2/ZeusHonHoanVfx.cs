@@ -35,6 +35,28 @@ namespace Game2
         }
 
         private static readonly Dictionary<int, RingState> playerRings = new Dictionary<int, RingState>();
+
+        public static void PruneStale()
+        {
+            if (playerRings.Count <= 32) return;
+            HashSet<int> alive = new HashSet<int>();
+            Char me = Char.myCharz();
+            if (me != null) alive.Add(me.charID);
+            if (GameScr.vCharInMap != null)
+            {
+                for (int i = 0; i < GameScr.vCharInMap.size(); i++)
+                {
+                    Char c = GameScr.vCharInMap.elementAt(i) as Char;
+                    if (c != null) alive.Add(c.charID);
+                }
+            }
+            List<int> drop = new List<int>();
+            foreach (int k in playerRings.Keys)
+            {
+                if (!alive.Contains(k)) drop.Add(k);
+            }
+            for (int i = 0; i < drop.Count; i++) playerRings.Remove(drop[i]);
+        }
         private static readonly List<SkillBurst> activeBursts = new List<SkillBurst>();
         private static readonly Dictionary<string, Image> texCache = new Dictionary<string, Image>();
 

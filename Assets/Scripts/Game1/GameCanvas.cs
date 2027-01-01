@@ -543,6 +543,16 @@ namespace Game1
                     taskTick--;
                 }
                 gameTick++;
+                if (gameTick > 0 && gameTick % 1800 == 0)
+                {
+                    while (Effect2.vEffect2.size() > 80) Effect2.vEffect2.removeElementAt(0);
+                    while (Effect2.vEffect3.size() > 60) Effect2.vEffect3.removeElementAt(0);
+                    while (Effect2.vEffect2Outside.size() > 60) Effect2.vEffect2Outside.removeElementAt(0);
+                    ZeusHonHoanVfx.PruneStale();
+                    ZeusPlanetSkillVfx.PruneStale();
+                    ZeusSkillBannerVfx.PruneStale();
+                    System.GC.Collect(0, System.GCCollectionMode.Optimized);
+                }
                 if (gameTick > 10000)
                 {
                     if (mSystem.currentTimeMillis() - lastTimePress > 20000 && currentScreen == loginScr)
