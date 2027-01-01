@@ -1,10 +1,15 @@
-﻿namespace Game3
+namespace Game3
 {
 	public class ItemOption
 	{
 		public int param;
 
 		public long paramLong;
+
+		public long getParamLong()
+		{
+			return (paramLong != 0L) ? paramLong : (long)param;
+		}
 
 		public sbyte active;
 

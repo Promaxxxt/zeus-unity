@@ -1587,7 +1587,7 @@ namespace Game3
                                     for (int i = 0; i < itBody.itemOption.Length; i++)
                                     {
                                         if (itBody.itemOption[i].optionTemplate.id == item.itemOption[k].optionTemplate.id 
-                                            && itBody.itemOption[i].param > item.itemOption[k].param)
+                                            && itBody.itemOption[i].getParamLong() > item.itemOption[k].getParamLong())
                                         {
                                             mau = 7;
                                         }
@@ -7242,17 +7242,11 @@ namespace Game3
                     isUp = true;
                     return itemOption.param;
                 }
-                int num = 0;
-                num = ((item2 == null || item2.itemOption == null) ? itemOption.param : (itemOption.param - item2.itemOption[0].param));
-                if (num < 0)
-                {
-                    isUp = false;
-                }
-                else
-                {
-                    isUp = true;
-                }
-                return num;
+                long _diff = ((item2 == null || item2.itemOption == null) ? itemOption.getParamLong() : (itemOption.getParamLong() - item2.itemOption[0].getParamLong()));
+                isUp = (_diff >= 0L);
+                if (_diff > 2147483647L) _diff = 2147483647L;
+                if (_diff < -2147483647L) _diff = -2147483647L;
+                return (int)_diff;
             }
             return 0;
         }

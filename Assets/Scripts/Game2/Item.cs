@@ -380,6 +380,7 @@ namespace Game2
 					ItemOption itemOption = new ItemOption();
 					itemOption.optionTemplate = ((ItemOption)options.elementAt(i)).optionTemplate;
 					itemOption.param = ((ItemOption)options.elementAt(i)).param;
+					itemOption.paramLong = ((ItemOption)options.elementAt(i)).paramLong;
 					item.options.addElement(itemOption);
 				}
 			}
