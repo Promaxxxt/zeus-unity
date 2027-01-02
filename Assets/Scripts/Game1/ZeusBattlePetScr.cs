@@ -590,16 +590,17 @@ namespace Game1
             g.setColor(0x6E4B2B);
             g.fillRect(px + 1, py + 28, pw - 2, 1);
 
-            string title = hasActivePet ? petName : "NUÔI PET CHIẾN ĐẤU";
-            if (title.Length > 20) title = title.Substring(0, 18) + "..";
+            string title = hasActivePet ? petName : "NUÔI PET";
+            if (title.Length > 15) title = title.Substring(0, 13) + "..";
             mFont.tahoma_7b_yellow.drawString(g, title, px + 8, py + 8, mFont.LEFT);
 
-            // 4 Clean Flat Navigation Tabs + Close X
-            int tx = px + 168;
-            DrawFlatBtn(g, tx, py + 4, 66, 20, _uiTab == 0 ? 0x263B63 : 0x24160F, _uiTab == 0 ? 0xF5C542 : 0x8C6239, "TỔNG QUAN", _uiTab == 0);
-            DrawFlatBtn(g, tx + 69, py + 4, 62, 20, _uiTab == 1 ? 0x263B63 : 0x24160F, _uiTab == 1 ? 0xF5C542 : 0x8C6239, "KỸ NĂNG", _uiTab == 1);
-            DrawFlatBtn(g, tx + 134, py + 4, 64, 20, _uiTab == 2 ? 0x263B63 : 0x24160F, _uiTab == 2 ? 0xF5C542 : 0x8C6239, "SƯU TẦM", _uiTab == 2);
-            DrawFlatBtn(g, tx + 201, py + 4, 60, 20, 0x5C1B1B, 0xE55039, "ĐẤU PET", true);
+            // 5 Clean Flat Navigation Tabs + Close X
+            int tx = px + 128;
+            DrawFlatBtn(g, tx, py + 4, 58, 20, _uiTab == 0 ? 0x263B63 : 0x24160F, _uiTab == 0 ? 0xF5C542 : 0x8C6239, "TỔNG QUAN", _uiTab == 0);
+            DrawFlatBtn(g, tx + 60, py + 4, 54, 20, _uiTab == 3 ? 0x1D5E43 : 0x24160F, _uiTab == 3 ? 0x55EE99 : 0x8C6239, "ĐỘI HÌNH", _uiTab == 3);
+            DrawFlatBtn(g, tx + 116, py + 4, 54, 20, _uiTab == 1 ? 0x263B63 : 0x24160F, _uiTab == 1 ? 0xF5C542 : 0x8C6239, "KỸ NĂNG", _uiTab == 1);
+            DrawFlatBtn(g, tx + 172, py + 4, 54, 20, _uiTab == 2 ? 0x263B63 : 0x24160F, _uiTab == 2 ? 0xF5C542 : 0x8C6239, "SƯU TẦM", _uiTab == 2);
+            DrawFlatBtn(g, tx + 228, py + 4, 54, 20, 0x5C1B1B, 0xE55039, "ĐẤU PET", true);
             DrawFlatBtn(g, px + pw - 24, py + 4, 20, 20, 0x3A1818, 0xC94A4A, "X", false);
 
             // TAB 2: Full-width Pet Codex (works even if player hasn't equipped a Pet yet!)
@@ -773,6 +774,10 @@ namespace Game1
                 DrawFlatBtn(g, rx + 12 + bw4, by, bw4, 24, 0x1A4D3E, 0x28C76F, "ĂN x10", false);
                 DrawFlatBtn(g, rx + 16 + bw4 * 2, by, bw4, 24, canBt ? 0x6B4B14 : 0x1A2233, canBt ? 0xF5C542 : 0x3B4B6B, btTxt, canBt);
                 DrawFlatBtn(g, rx + 20 + bw4 * 3, by, rw - 28 - bw4 * 3, 24, canStar ? 0x5A216E : 0x1A2233, canStar ? 0xF5C542 : 0x3B4B6B, starTxt, canStar);
+            }
+            else if (_uiTab == 3)
+            {
+                PaintSquadTab(g, rx, ry, rw, rh);
             }
             else
             {
@@ -1062,21 +1067,41 @@ namespace Game1
             // Squad pet picker popup clicks
             if (pickingSlotIdx >= 1 && pickingSlotIdx <= 4)
             {
-                int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;
-                int popY = y + 26;
-                if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 20))
+                int x = px + 46, y = py + 20, w = pw - 92, h = ph - 40;
+                int popY = y + 27;
+                bool curHasPet = (squadSlots[pickingSlotIdx] != null && squadSlots[pickingSlotIdx].itemId > 0);
+                if (curHasPet)
                 {
-                    SendSetLineupSlot(pickingSlotIdx, 0);
-                    pickingSlotIdx = -1;
-                    GameCanvas.clearAllPointerEvent();
-                    return;
+                    if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 20))
+                    {
+                        SendSetLineupSlot(pickingSlotIdx, 0);
+                        pickingSlotIdx = -1;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                    popY += 24;
                 }
-                popY += 24;
-                int perPage = 4;
+                int perPage = curHasPet ? 4 : 5;
+                int totalPages = System.Math.Max(1, (bagPets.Count + perPage - 1) / perPage);
+                if (totalPages > 1)
+                {
+                    if (GameCanvas.isPointerHoldIn(x + 10, y + h - 24, 58, 19))
+                    {
+                        if (bagPetPopupPage > 0) bagPetPopupPage--;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                    if (GameCanvas.isPointerHoldIn(x + w - 134, y + h - 24, 58, 19))
+                    {
+                        if (bagPetPopupPage < totalPages - 1) bagPetPopupPage++;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                }
                 int start = bagPetPopupPage * perPage;
                 for (int i = start; i < bagPets.Count && i < start + perPage; i++)
                 {
-                    if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 24))
+                    if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 25))
                     {
                         SendSetLineupSlot(pickingSlotIdx, bagPets[i].itemId);
                         pickingSlotIdx = -1;
@@ -1085,7 +1110,7 @@ namespace Game1
                     }
                     popY += 28;
                 }
-                if (GameCanvas.isPointerHoldIn(x + w - 66, y + h - 24, 56, 18) || !GameCanvas.isPointerHoldIn(x, y, w, h))
+                if (GameCanvas.isPointerHoldIn(x + w - 68, y + h - 24, 58, 19) || !GameCanvas.isPointerHoldIn(x, y, w, h))
                 {
                     pickingSlotIdx = -1;
                     GameCanvas.clearAllPointerEvent();
@@ -1206,33 +1231,39 @@ namespace Game1
             }
 
             // Header tabs & Close X
-            int tx = px + 168;
+            int tx = px + 128;
             if (GameCanvas.isPointerHoldIn(px + pw - 26, py + 2, 24, 24))
             {
                 GameScr.gI().switchToMe();
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            if (GameCanvas.isPointerHoldIn(tx, py + 4, 66, 20))
+            if (GameCanvas.isPointerHoldIn(tx, py + 4, 58, 20))
             {
                 _uiTab = 0;
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            if (GameCanvas.isPointerHoldIn(tx + 69, py + 4, 62, 20))
+            if (GameCanvas.isPointerHoldIn(tx + 60, py + 4, 54, 20))
+            {
+                _uiTab = 3;
+                GameCanvas.clearAllPointerEvent();
+                return;
+            }
+            if (GameCanvas.isPointerHoldIn(tx + 116, py + 4, 54, 20))
             {
                 _uiTab = 1;
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            if (GameCanvas.isPointerHoldIn(tx + 134, py + 4, 64, 20))
+            if (GameCanvas.isPointerHoldIn(tx + 172, py + 4, 54, 20))
             {
                 _uiTab = 2;
                 sendAction(9, 0);
                 GameCanvas.clearAllPointerEvent();
                 return;
             }
-            if (GameCanvas.isPointerHoldIn(tx + 201, py + 4, 60, 20))
+            if (GameCanvas.isPointerHoldIn(tx + 228, py + 4, 54, 20))
             {
                 ZeusPetArenaScr.OpenFromPetScr();
                 GameCanvas.clearAllPointerEvent();
@@ -1279,6 +1310,10 @@ namespace Game1
                 if (GameCanvas.isPointerHoldIn(rx + 12 + bw4, by, bw4, 24)) { sendAction(1, 10); GameCanvas.clearAllPointerEvent(); return; }
                 if (GameCanvas.isPointerHoldIn(rx + 16 + bw4 * 2, by, bw4, 24)) { sendAction(2, 0); GameCanvas.clearAllPointerEvent(); return; }
                 if (GameCanvas.isPointerHoldIn(rx + 20 + bw4 * 3, by, rw - 28 - bw4 * 3, 24)) { sendAction(7, 0); GameCanvas.clearAllPointerEvent(); return; }
+            }
+            else if (_uiTab == 3)
+            {
+                if (HandleSquadTabClick(rx, ry, rw, rh)) return;
             }
             else
             {

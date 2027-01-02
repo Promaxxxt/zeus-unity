@@ -539,12 +539,13 @@ public static class ZeusBattlePetVfx
 
             float bobY = (float)System.Math.Sin(now * 3.0 + wp.ownerId + wp.slotIdx * 1.35) * 4.5f;
             float sideDir = (owner.cdir == 1 ? -1f : 1f) * (wp.slotIdx == 0 ? wp.fidgetSide : 1);
+            float fidgetShift = (wp.slotIdx == 0) ? 0f : (wp.fidgetSide * 12f);
             float offX = 42f * sideDir;
             float offY = -14f;
-            if (wp.slotIdx == 1) { offX = 76f * sideDir; offY = -24f; }
-            else if (wp.slotIdx == 2) { offX = -48f * sideDir; offY = -20f; }
-            else if (wp.slotIdx == 3) { offX = 110f * sideDir; offY = -10f; }
-            else if (wp.slotIdx == 4) { offX = -84f * sideDir; offY = -12f; }
+            if (wp.slotIdx == 1) { offX = 76f * sideDir + fidgetShift; offY = -24f; }
+            else if (wp.slotIdx == 2) { offX = -48f * sideDir + fidgetShift; offY = -20f; }
+            else if (wp.slotIdx == 3) { offX = 110f * sideDir + fidgetShift; offY = -10f; }
+            else if (wp.slotIdx == 4) { offX = -84f * sideDir + fidgetShift; offY = -12f; }
             float desiredX = owner.cx + offX;
             float desiredY = owner.cy + offY + bobY;
 
@@ -595,9 +596,9 @@ public static class ZeusBattlePetVfx
                     wp.idleFidgetTimer -= dt;
                     if (wp.idleFidgetTimer <= 0f && wp.hopTimer <= 0f)
                     {
-                        int seed = (int)(now * 1000f) + wp.ownerId * 31;
+                        int seed = (int)(now * 1000f) + wp.ownerId * 31 + wp.slotIdx * 97;
                         int pick = System.Math.Abs(seed) % 3;
-                        wp.idleFidgetTimer = 6.0f + (System.Math.Abs(seed / 7) % 50) * 0.1f;
+                        wp.idleFidgetTimer = 3.2f + (System.Math.Abs(seed / 7) % 35) * 0.1f;
                         if (pick == 0)
                         {
                             wp.hopTimer = 0.65f;
