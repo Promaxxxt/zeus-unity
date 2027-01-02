@@ -806,8 +806,16 @@ public class ZeusPetArenaScr : mScreen
         ApplyStartPassives(_me, _foe);
         ApplyStartPassives(_foe, _me);
 
-        _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 512);
-        _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
+        #if UNITY_WEBGL
+            _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 320);
+#else
+            _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 512);
+#endif
+        #if UNITY_WEBGL
+            _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 320);
+#else
+            _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
+#endif
 
         AddLog(_me.label + " đối đầu " + _foe.label + "!");
     }
@@ -844,7 +852,11 @@ public class ZeusPetArenaScr : mScreen
             _me = _myTeam[_myIdx];
             ApplyStartPassives(_me, _foe);
             if (_mySpine != null) _mySpine.Dispose();
+            #if UNITY_WEBGL
+            _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 320);
+#else
             _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 512);
+#endif
             AddLog("Đội hình bạn: " + _me.label + " ra trận (" + (_myIdx + 1) + "/" + _myTeam.Count + ")!");
             return true;
         }
@@ -854,7 +866,11 @@ public class ZeusPetArenaScr : mScreen
             _foe = _foeTeam[_foeIdx];
             ApplyStartPassives(_foe, _me);
             if (_foeSpine != null) _foeSpine.Dispose();
+            #if UNITY_WEBGL
+            _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 320);
+#else
             _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
+#endif
             AddLog("Đội địch: " + _foe.label + " ra trận (" + (_foeIdx + 1) + "/" + _foeTeam.Count + ")!");
             return true;
         }

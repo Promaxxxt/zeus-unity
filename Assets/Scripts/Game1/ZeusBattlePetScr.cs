@@ -125,7 +125,11 @@ namespace Game1
             {
                 int v = -1;
                 try { v = Rms.loadRMSInt("zeus_pet_show5"); } catch { }
+                #if UNITY_WEBGL
+                _showAllSquadPref = (v == 1) ? 1 : 0;
+#else
                 _showAllSquadPref = (v == 0) ? 0 : 1;
+#endif
             }
             return _showAllSquadPref != 0;
         }

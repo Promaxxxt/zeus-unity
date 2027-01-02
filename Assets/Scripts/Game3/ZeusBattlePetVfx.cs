@@ -242,7 +242,12 @@ public static class ZeusBattlePetVfx
         if (needReload)
         {
             if (wp.spine != null) wp.spine.Dispose();
+            #if UNITY_WEBGL
+            if (slotIdx == 0 || ZeusBattlePetScr.IsShowAllSquadOnMap())
+                wp.spine = new ZeusSpinePetInstance(petKey, tier, 256);
+#else
             wp.spine = new ZeusSpinePetInstance(petKey, tier, 448);
+#endif
         }
     }
 
