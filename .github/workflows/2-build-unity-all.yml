@@ -109,6 +109,12 @@ jobs:
           username: ${{ secrets.UNITY_USERNAME }}
           password: ${{ secrets.UNITY_PASSWORD }}
 
+      - name: Tang RAM Gradle chong Java heap space
+        run: |
+          mkdir -p ~/.gradle
+          printf 'org.gradle.jvmargs=-Xmx8192m -XX:MaxMetaspaceSize=1024m\norg.gradle.workers.max=2\n' > ~/.gradle/gradle.properties
+          cat ~/.gradle/gradle.properties
+
       - name: Build Android APK
         env:
           ZEUS_ARCH: ${{ github.event.inputs.arch || 'arm64' }}
