@@ -686,7 +686,6 @@ namespace Game1
                 string lbl = !unlocked ? ("K" + (si + 1)) : (filled ? ("P" + (si + 1)) : ("+" + (si + 1)));
                 mFont.tahoma_7_white.drawString(g, lbl, sx + (swSlot - 2) / 2, sy + 3, mFont.CENTER);
             }
-            mFont.tahoma_7_white.drawString(g, "♥ " + FmtCompact(petAffection) + " • Chạm Pet làm trò", lx + lw / 2, ly + stageH - 17, mFont.CENTER);
 
             // Sleek 22px Segmented Combat Mode Bar below stage (CONG | THU | NGHI)
             int my = ly + stageH + 6;
@@ -1098,11 +1097,11 @@ namespace Game1
             // Visual tier arrows & 5-slot squad bar clicks (left stage area)
             if (hasActivePet && !showToyPopup)
             {
-                int lx = px + 10, ly = py + 32, lw = 152, stageH = 166;
+                int _slx = px + 10, _sly = py + 32, _slw = 152, _sStageH = 166;
                 if (petTier > 0)
                 {
-                    int vy = ly + stageH - 42;
-                    if (GameCanvas.isPointerHoldIn(lx + 4, vy, 28, 17))
+                    int vy = _sly + _sStageH - 42;
+                    if (GameCanvas.isPointerHoldIn(_slx + 4, vy, 28, 17))
                     {
                         int nextV = GetEffectiveVisualTier() - 1;
                         if (nextV < 0) nextV = petTier;
@@ -1110,7 +1109,7 @@ namespace Game1
                         GameCanvas.clearAllPointerEvent();
                         return;
                     }
-                    if (GameCanvas.isPointerHoldIn(lx + lw - 32, vy, 28, 17))
+                    if (GameCanvas.isPointerHoldIn(_slx + _slw - 32, vy, 28, 17))
                     {
                         int nextV = GetEffectiveVisualTier() + 1;
                         if (nextV > petTier) nextV = 0;
@@ -1119,11 +1118,11 @@ namespace Game1
                         return;
                     }
                 }
-                int swSlot = (lw - 10) / 5;
+                int swSlot = (_slw - 10) / 5;
                 for (int si = 0; si < 5; si++)
                 {
-                    int sx = lx + 4 + si * swSlot;
-                    int sy = ly + stageH - 20;
+                    int sx = _slx + 4 + si * swSlot;
+                    int sy = _sly + _sStageH - 20;
                     if (GameCanvas.isPointerHoldIn(sx, sy, swSlot - 2, 18))
                     {
                         if (si == 0)
