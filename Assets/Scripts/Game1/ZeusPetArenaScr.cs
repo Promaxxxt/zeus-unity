@@ -1532,9 +1532,11 @@ public class ZeusPetArenaScr : mScreen
             return;
         }
 
-        // 2 Tabs + Back
-        ZeusUI.DrawDragonBtn(g, bx, by, 120, 20, _tab == 0 ? 1 : 0, "ĐẤU PET 1v1");
-        ZeusUI.DrawDragonBtn(g, bx + 126, by, 120, 20, _tab == 1 ? 1 : 0, "BXH TOP PET");
+        // 2 Tabs + Squad Shortcut + Back
+        ZeusUI.DrawDragonBtn(g, bx, by, 112, 20, _tab == 0 ? 1 : 0, "ĐẤU PET 5v5");
+        ZeusUI.DrawDragonBtn(g, bx + 116, by, 112, 20, _tab == 1 ? 1 : 0, "BXH TOP PET");
+        int mySqCnt = System.Math.Max(1, _mySquadCache.Count);
+        ZeusUI.DrawDragonBtn(g, bx + 232, by, 118, 20, 1, "ĐỘI HÌNH (" + mySqCnt + "/5)");
         ZeusUI.DrawDragonBtn(g, bx + bw - 82, by, 82, 20, 0, "QUAY LẠI");
 
         int listY = by + 24;
@@ -1770,6 +1772,32 @@ public class ZeusPetArenaScr : mScreen
         // Top HUD: My Pet vs Enemy Pet (Avatar + HP + Trail + Shield + Rage + Status Badges)
         PaintFighterHud(g, _me, ax + 6, ay + 4, 172, true);
         PaintFighterHud(g, _foe, ax + bw - 178, ay + 4, 172, false);
+
+        // Relay Squad Status Strip (Left: My Team, Right: Foe Team)
+        for (int si = 0; si < _myTeam.Count; si++)
+        {
+            int sx = ax + 6 + si * 24;
+            int sy = ay + 44;
+            bool isCur = (si == _myIdx && _myTeam[si].hp > 0);
+            bool isDead = (_myTeam[si].hp <= 0);
+            g.setColor(isDead ? 0x2B1616 : (isCur ? 0x6B4B12 : 0x163829));
+            g.fillRect(sx, sy, 21, 13);
+            g.setColor(isDead ? 0x773333 : (isCur ? 0xF5C542 : 0x4BD88B));
+            g.drawRect(sx, sy, 21, 13);
+            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), sx + 10, sy + 1, mFont.CENTER);
+        }
+        for (int si = 0; si < _foeTeam.Count; si++)
+        {
+            int sx = ax + bw - 6 - (_foeTeam.Count - si) * 24 + 3;
+            int sy = ay + 44;
+            bool isCur = (si == _foeIdx && _foeTeam[si].hp > 0);
+            bool isDead = (_foeTeam[si].hp <= 0);
+            g.setColor(isDead ? 0x2B1616 : (isCur ? 0x6B4B12 : 0x26203B));
+            g.fillRect(sx, sy, 21, 13);
+            g.setColor(isDead ? 0x773333 : (isCur ? 0xF5C542 : 0xC56CF0));
+            g.drawRect(sx, sy, 21, 13);
+            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), sx + 10, sy + 1, mFont.CENTER);
+        }
 
         // Center VS + Turn badge
         g.setColor(0x182138);
@@ -2248,16 +2276,27 @@ public class ZeusPetArenaScr : mScreen
             return;
         }
 
-        // Tabs
-        if (GameCanvas.isPointerHoldIn(bx, by, 120, 20))
+        // Tabs + Squad Shortcut
+        if (GameCanvas.isPointerHoldIn(bx, by, 112, 20))
         {
             _tab = 0;
             GameCanvas.clearAllPointerEvent();
             return;
         }
-        if (GameCanvas.isPointerHoldIn(bx + 126, by, 120, 20))
+        if (GameCanvas.isPointerHoldIn(bx + 116, by, 112, 20))
         {
             _tab = 1;
+            GameCanvas.clearAllPointerEvent();
+            return;
+        }
+        if (GameCanvas.isPointerHoldIn(bx + 232, by, 118, 20))
+        {
+            ZeusBattlePetScr.OpenSquadTab();
+            GameCanvas.clearAllPointerEvent();
+            return;
+        }
+        if (false)
+        {
             RequestArenaData();
             GameCanvas.clearAllPointerEvent();
             return;

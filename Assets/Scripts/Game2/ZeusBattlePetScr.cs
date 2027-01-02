@@ -16,6 +16,13 @@ namespace Game2
             return _instance;
         }
 
+        public static void OpenSquadTab()
+        {
+            _uiTab = 3;
+            sendAction(0, 0);
+            gI().switchToMe();
+        }
+
         public class BagToyInfo
         {
             public int itemId;
