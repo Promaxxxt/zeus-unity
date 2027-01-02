@@ -1041,42 +1041,198 @@ namespace Game1
             }
         }
 
+        private static int FindSlotOfBagPet(int itemId)
+        {
+            for (int si = 0; si < 5; si++)
+            {
+                if (squadSlots[si] != null && squadSlots[si].itemId == itemId) return si + 1;
+            }
+            return 0;
+        }
+
+        private static void PaintSquadTab(mGraphics g, int rx, int ry, int rw, int rh)
+        {
+            int activeCnt = 0;
+            long totalPow = 0;
+            for (int si = 0; si < 5; si++)
+            {
+                if (si < unlockedSlots && squadSlots[si] != null && squadSlots[si].itemId > 0)
+                {
+                    activeCnt++;
+                    totalPow += squadSlots[si].power;
+                }
+            }
+            g.setColor(0x24160F);
+            g.fillRect(rx, ry, rw, 22);
+            g.setColor(0x7A5533);
+            g.drawRect(rx, ry, rw, 22);
+            mFont.tahoma_7b_yellow.drawString(g, activeCnt + "/" + unlockedSlots + " Slot • LC " + FmtCompact(totalPow) + " • KU:" + slotTicketCount, rx + 6, ry + 5, mFont.LEFT);
+            bool showAll = IsShowAllSquadOnMap();
+            DrawFlatBtn(g, rx + rw - 82, ry + 2, 80, 18, showAll ? 0x1E5E43 : 0x4A2B18, showAll ? 0x55EE99 : 0xF5C542, showAll ? "5 PET: BẬT" : "CHỈ 1 PET", showAll);
+
+            int cardY = ry + 26;
+            int cardH = 32;
+            for (int si = 0; si < 5; si++)
+            {
+                bool unlocked = (si < unlockedSlots);
+                SquadSlotInfo ssi = squadSlots[si];
+                bool filled = (unlocked && ssi != null && ssi.itemId > 0);
+
+                int bg = !unlocked ? 0x261717 : (filled ? (si == 0 ? 0x292313 : 0x162922) : 0x182133);
+                int bd = !unlocked ? 0x6E3333 : (filled ? (si == 0 ? 0xF5C542 : 0x4BD88B) : 0x4A648C);
+                g.setColor(bg);
+                g.fillRect(rx, cardY, rw, cardH);
+                g.setColor(bd);
+                g.drawRect(rx, cardY, rw, cardH);
+
+                g.setColor(!unlocked ? 0x4D1F1F : (filled ? (si == 0 ? 0x8A6314 : 0x1E5E43) : 0x253854));
+                g.fillRect(rx + 4, cardY + 4, 22, 24);
+                g.setColor(bd);
+                g.drawRect(rx + 4, cardY + 4, 22, 24);
+                string bTxt = !unlocked ? "K" + (si + 1) : ("#" + (si + 1));
+                mFont.tahoma_7b_yellow.drawString(g, bTxt, rx + 15, cardY + 10, mFont.CENTER);
+
+                if (filled)
+                {
+                    string nm = ssi.name;
+                    if (nm.Length > 18) nm = nm.Substring(0, 16) + "..";
+                    (si == 0 ? mFont.tahoma_7b_yellow : mFont.tahoma_7_yellow).drawString(g, nm, rx + 31, cardY + 4, mFont.LEFT);
+                    mFont.tahoma_7_white.drawString(g, "Lv." + ssi.level + " • Bậc " + ssi.visualTier + " • LC " + FmtCompact(ssi.power), rx + 31, cardY + 17, mFont.LEFT);
+                    if (si == 0)
+                    {
+                        DrawFlatBtn(g, rx + rw - 66, cardY + 6, 60, 20, 0x5C4312, 0xF5C542, "CHỦ LỰC", true);
+                    }
+                    else
+                    {
+                        DrawFlatBtn(g, rx + rw - 82, cardY + 6, 38, 20, 0x1D4E6B, 0x62B6FF, "ĐỔI", true);
+                        DrawFlatBtn(g, rx + rw - 41, cardY + 6, 36, 20, 0x5C1B1B, 0xFF7777, "THÁO", false);
+                    }
+                }
+                else if (unlocked)
+                {
+                    mFont.tahoma_7_white.drawString(g, "Slot " + (si + 1) + " đang trống", rx + 31, cardY + 4, mFont.LEFT);
+                    mFont.tahoma_7_grey.drawString(g, "Gắn Pet trong Hành Trang để cùng đánh!", rx + 31, cardY + 17, mFont.LEFT);
+                    DrawFlatBtn(g, rx + rw - 76, cardY + 6, 70, 20, 0x1E5E43, 0x55EE99, "+ GẮN PET", true);
+                }
+                else
+                {
+                    mFont.tahoma_7_grey.drawString(g, "Slot " + (si + 1) + " chưa mở khóa", rx + 31, cardY + 4, mFont.LEFT);
+                    mFont.tahoma_7_yellow.drawString(g, "Cần 1 Khế Ước Đội Hình (#2425)", rx + 31, cardY + 17, mFont.LEFT);
+                    bool canOpen = (slotTicketCount > 0 && si == unlockedSlots);
+                    DrawFlatBtn(g, rx + rw - 76, cardY + 6, 70, 20, canOpen ? 0x6B4B12 : 0x2B2222, canOpen ? 0xF5C542 : 0x775555, "MỞ KHÓA", canOpen);
+                }
+                cardY += cardH + 4;
+            }
+        }
+
+        private static bool HandleSquadTabClick(int rx, int ry, int rw, int rh)
+        {
+            if (GameCanvas.isPointerHoldIn(rx + rw - 84, ry, 84, 22))
+            {
+                ToggleShowAllSquadOnMap();
+                GameCanvas.clearAllPointerEvent();
+                return true;
+            }
+            int cardY = ry + 26;
+            int cardH = 32;
+            for (int si = 0; si < 5; si++)
+            {
+                if (GameCanvas.isPointerHoldIn(rx, cardY, rw, cardH))
+                {
+                    bool unlocked = (si < unlockedSlots);
+                    SquadSlotInfo ssi = squadSlots[si];
+                    bool filled = (unlocked && ssi != null && ssi.itemId > 0);
+                    if (si == 0)
+                    {
+                        GameScr.info1.addInfo("Slot 1 là Pet đang đeo trên người!", 0);
+                    }
+                    else if (!unlocked)
+                    {
+                        SendUnlockSlot();
+                    }
+                    else if (filled)
+                    {
+                        if (GameCanvas.isPointerHoldIn(rx + rw - 41, cardY + 4, 38, 24))
+                        {
+                            SendSetLineupSlot(si, 0);
+                        }
+                        else
+                        {
+                            pickingSlotIdx = si;
+                            bagPetPopupPage = 0;
+                        }
+                    }
+                    else
+                    {
+                        pickingSlotIdx = si;
+                        bagPetPopupPage = 0;
+                    }
+                    GameCanvas.clearAllPointerEvent();
+                    return true;
+                }
+                cardY += cardH + 4;
+            }
+            return false;
+        }
+
         private static void PaintSquadPickerPopup(mGraphics g, int px, int py, int pw, int ph)
         {
-            int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;
+            int x = px + 46, y = py + 20, w = pw - 92, h = ph - 40;
             g.setColor(0x0E1626);
             g.fillRect(x, y, w, h);
             g.setColor(0xD4AF37);
             g.drawRect(x, y, w, h);
-            mFont.tahoma_7b_yellow.drawString(g, "CHỌN PET CHO SLOT " + (pickingSlotIdx + 1) + " (Khế Ước: " + slotTicketCount + ")", x + w / 2, y + 7, mFont.CENTER);
-            int popY = y + 26;
-            // Remove button
-            g.setColor(0x552222);
-            g.fillRect(x + 10, popY, w - 20, 20);
-            g.setColor(0xFF7777);
-            g.drawRect(x + 10, popY, w - 20, 20);
-            mFont.tahoma_7_white.drawString(g, "[ Tháo Pet khỏi Slot " + (pickingSlotIdx + 1) + " ]", x + w / 2, popY + 4, mFont.CENTER);
-            popY += 24;
+            g.setColor(0x1C2B45);
+            g.fillRect(x + 1, y + 1, w - 2, 22);
+            mFont.tahoma_7b_yellow.drawString(g, "CHỌN PET CHO SLOT " + (pickingSlotIdx + 1) + " (" + bagPets.Count + " Pet trong túi)", x + w / 2, y + 6, mFont.CENTER);
 
-            int perPage = 4;
+            int popY = y + 27;
+            bool curHasPet = (pickingSlotIdx >= 1 && pickingSlotIdx < 5 && squadSlots[pickingSlotIdx] != null && squadSlots[pickingSlotIdx].itemId > 0);
+            if (curHasPet)
+            {
+                DrawFlatBtn(g, x + 10, popY, w - 20, 20, 0x552222, 0xFF7777, "[ Tháo Pet khỏi Slot " + (pickingSlotIdx + 1) + " ]", false);
+                popY += 24;
+            }
+
+            int perPage = curHasPet ? 4 : 5;
+            int totalPages = System.Math.Max(1, (bagPets.Count + perPage - 1) / perPage);
+            if (bagPetPopupPage >= totalPages) bagPetPopupPage = totalPages - 1;
+            if (bagPetPopupPage < 0) bagPetPopupPage = 0;
             int start = bagPetPopupPage * perPage;
+
             if (bagPets.Count == 0)
             {
-                mFont.tahoma_7_white.drawString(g, "Chưa có Pet Chiến Đấu nào trong Hành Trang!", x + w / 2, popY + 18, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Chưa có Pet Chiến Đấu nào khác trong Hành Trang!", x + w / 2, popY + 26, mFont.CENTER);
+                mFont.tahoma_7_grey.drawString(g, "Gắp thêm Pet tại Máy Gắp Thú để lập đội hình 5 Pet.", x + w / 2, popY + 42, mFont.CENTER);
             }
             for (int i = start; i < bagPets.Count && i < start + perPage; i++)
             {
                 BagPetOption bpo = bagPets[i];
-                g.setColor(0x1B2B46);
-                g.fillRect(x + 10, popY, w - 20, 24);
-                g.setColor(0x4FA8FF);
-                g.drawRect(x + 10, popY, w - 20, 24);
-                mFont.tahoma_7_yellow.drawString(g, bpo.name + " (Lv." + bpo.level + " Bậc " + bpo.tier + ")", x + 16, popY + 6, mFont.LEFT);
+                int inSlot = FindSlotOfBagPet(bpo.itemId);
+                g.setColor(inSlot > 0 ? 0x1E2F26 : 0x182640);
+                g.fillRect(x + 10, popY, w - 20, 25);
+                g.setColor(inSlot > 0 ? 0x55EE99 : 0x4FA8FF);
+                g.drawRect(x + 10, popY, w - 20, 25);
+                mFont.tahoma_7b_yellow.drawString(g, bpo.name, x + 16, popY + 3, mFont.LEFT);
+                mFont.tahoma_7_white.drawString(g, "Lv." + bpo.level + " • Đột phá Bậc " + bpo.tier, x + 16, popY + 14, mFont.LEFT);
+                if (inSlot > 0)
+                {
+                    DrawFlatBtn(g, x + w - 78, popY + 3, 62, 19, 0x4A3A14, 0xF5C542, "Ở SLOT " + inSlot, true);
+                }
+                else
+                {
+                    DrawFlatBtn(g, x + w - 78, popY + 3, 62, 19, 0x1E5E43, 0x55EE99, "+ CHỌN", true);
+                }
                 popY += 28;
             }
-            g.setColor(0x443322);
-            g.fillRect(x + w - 66, y + h - 24, 56, 18);
-            mFont.tahoma_7_white.drawString(g, "Đóng", x + w - 38, y + h - 20, mFont.CENTER);
+
+            if (totalPages > 1)
+            {
+                DrawFlatBtn(g, x + 10, y + h - 24, 58, 19, 0x1A253D, 0x4A608A, "< TRƯỚC", false);
+                mFont.tahoma_7_yellow.drawString(g, "Trang " + (bagPetPopupPage + 1) + "/" + totalPages, x + w / 2 - 18, y + h - 19, mFont.CENTER);
+                DrawFlatBtn(g, x + w - 134, y + h - 24, 58, 19, 0x1A253D, 0x4A608A, "SAU >", false);
+            }
+            DrawFlatBtn(g, x + w - 68, y + h - 24, 58, 19, 0x3A1818, 0xC94A4A, "ĐÓNG", false);
         }
 
         public override void updateKey()

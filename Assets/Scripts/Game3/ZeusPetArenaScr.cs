@@ -1792,27 +1792,27 @@ public class ZeusPetArenaScr : mScreen
         // Relay Squad Status Strip (Left: My Team, Right: Foe Team)
         for (int si = 0; si < _myTeam.Count; si++)
         {
-            int sx = ax + 6 + si * 24;
-            int sy = ay + 44;
+            int _rsx = ax + 6 + si * 24;
+            int _rsy = ay + 44;
             bool isCur = (si == _myIdx && _myTeam[si].hp > 0);
             bool isDead = (_myTeam[si].hp <= 0);
             g.setColor(isDead ? 0x2B1616 : (isCur ? 0x6B4B12 : 0x163829));
-            g.fillRect(sx, sy, 21, 13);
+            g.fillRect(_rsx, _rsy, 21, 13);
             g.setColor(isDead ? 0x773333 : (isCur ? 0xF5C542 : 0x4BD88B));
-            g.drawRect(sx, sy, 21, 13);
-            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), sx + 10, sy + 1, mFont.CENTER);
+            g.drawRect(_rsx, _rsy, 21, 13);
+            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), _rsx + 10, _rsy + 1, mFont.CENTER);
         }
         for (int si = 0; si < _foeTeam.Count; si++)
         {
-            int sx = ax + bw - 6 - (_foeTeam.Count - si) * 24 + 3;
-            int sy = ay + 44;
+            int _rsx = ax + bw - 6 - (_foeTeam.Count - si) * 24 + 3;
+            int _rsy = ay + 44;
             bool isCur = (si == _foeIdx && _foeTeam[si].hp > 0);
             bool isDead = (_foeTeam[si].hp <= 0);
             g.setColor(isDead ? 0x2B1616 : (isCur ? 0x6B4B12 : 0x26203B));
-            g.fillRect(sx, sy, 21, 13);
+            g.fillRect(_rsx, _rsy, 21, 13);
             g.setColor(isDead ? 0x773333 : (isCur ? 0xF5C542 : 0xC56CF0));
-            g.drawRect(sx, sy, 21, 13);
-            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), sx + 10, sy + 1, mFont.CENTER);
+            g.drawRect(_rsx, _rsy, 21, 13);
+            mFont.tahoma_7_white.drawString(g, isDead ? "X" : ("#" + (si + 1)), _rsx + 10, _rsy + 1, mFont.CENTER);
         }
 
         // Center VS + Turn badge
