@@ -18,23 +18,52 @@ jobs:
       - name: Tai source Unity
         uses: actions/checkout@v4
 
-      - name: Giam dung luong WebGL cho Safari iOS (chi giu x2)
+      - name: Giam dung luong WebGL cho Safari iOS (chi giu x2 + nen texture)
         run: |
           echo "=== Dung luong Resources truoc khi gon ==="
-          du -sh Assets/Resources/res/* 2>/dev/null || true
+          du -sh Assets/Resources 2>/dev/null || true
           rm -rf Assets/Resources/res/x1 Assets/Resources/res/x1.meta Assets/Resources/res/x3 Assets/Resources/res/x3.meta Assets/Resources/res/x4 Assets/Resources/res/x4.meta
+          rm -rf Assets/Resources/x1 Assets/Resources/x1.meta Assets/Resources/x3 Assets/Resources/x3.meta Assets/Resources/x4 Assets/Resources/x4.meta
           rm -rf Assets/Resources/FontSys/x1 Assets/Resources/FontSys/x1.meta Assets/Resources/FontSys/x3 Assets/Resources/FontSys/x3.meta Assets/Resources/FontSys/x4 Assets/Resources/FontSys/x4.meta
-          echo "=== Dung luong Resources sau khi gon (chi giu x2) ==="
-          du -sh Assets/Resources/res/* 2>/dev/null || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq pngquant >/dev/null 2>&1 || true
+          python3 - << 'PYEOF'
+          import os, re, subprocess
+          # 1. Nen zeus_login_bg.png (17MB -> ~400KB) bang PIL neu co
+          bg = "Assets/Resources/zeus_login_bg.png"
+          if os.path.exists(bg):
+              try:
+                  from PIL import Image
+                  im = Image.open(bg).convert("RGB")
+                  im.thumbnail((1280, 720))
+                  im.save(bg, format="PNG", optimize=True)
+              except Exception:
+                  pass
+          # 2. Nen PNG giu nguyen kich thuoc pixel (khong lech UV Spine) trong ZeusBattlePets va res/x2
+          for root_dir in ("Assets/Resources/ZeusBattlePets", "Assets/Resources/res/x2"):
+              if not os.path.isdir(root_dir): continue
+              for r, _, fs in os.walk(root_dir):
+                  for fn in fs:
+                      p = os.path.join(r, fn)
+                      if fn.lower().endswith(".png"):
+                          subprocess.run(["pngquant", "--force", "--skip-if-larger", "--speed", "4", "--quality=60-85", "--output", p, p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                      elif fn.lower().endswith(".png.meta"):
+                          txt = open(p, "r", encoding="utf-8", errors="ignore").read()
+                          txt = re.sub(r"textureCompression:\s*\d+", "textureCompression: 1", txt)
+                          txt = re.sub(r"crunchedCompression:\s*\d+", "crunchedCompression: 1", txt)
+                          txt = re.sub(r"compressionQuality:\s*\d+", "compressionQuality: 50", txt)
+                          open(p, "w", encoding="utf-8").write(txt)
+          PYEOF
+          echo "=== Dung luong Resources sau khi gon + nen ==="
+          du -sh Assets/Resources Assets/Resources/ZeusBattlePets Assets/Resources/res/x2 2>/dev/null || true
 
       - name: Khoi phuc cache Unity Library WebGL
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-WebGL-v5-x2-${{ hashFiles('Assets/Scripts/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-WebGL-v6-ios-${{ hashFiles('Assets/Scripts/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-WebGL-v5-x2-
-            Library-WebGL-v5-
+            Library-WebGL-v6-ios-
+            Library-WebGL-v6-
 
       - name: Cai Unity Editor + WebGL Build Support
         id: unity-setup
