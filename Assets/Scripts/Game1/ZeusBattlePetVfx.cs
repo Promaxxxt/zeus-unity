@@ -327,6 +327,7 @@ public static class ZeusBattlePetVfx
 
     public static void OnPetActionSlot(int ownerId, int slotIdx, sbyte actType, int tx, int ty, string dmgText, string speech)
     {
+        if (slotIdx > 0 && !ZeusBattlePetScr.IsShowAllSquadOnMap()) return;
         WorldPet wp;
         if (!_pets.TryGetValue(PetMapKey(ownerId, slotIdx), out wp))
         {
@@ -534,6 +535,7 @@ public static class ZeusBattlePetVfx
         foreach (var kv in _pets)
         {
             WorldPet wp = kv.Value;
+            if (wp.slotIdx > 0 && !ZeusBattlePetScr.IsShowAllSquadOnMap()) continue;
             Char owner = FindOwnerChar(wp.ownerId);
             if (owner == null) continue;
 

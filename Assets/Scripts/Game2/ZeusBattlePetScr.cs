@@ -117,6 +117,26 @@ namespace Game2
         public static readonly SquadSlotInfo[] squadSlots = new SquadSlotInfo[5];
         public static readonly List<BagPetOption> bagPets = new List<BagPetOption>();
         public static int pickingSlotIdx = -1; // 1..4 when choosing a bag pet for slot 2..5
+        private static int _showAllSquadPref = -1; // -1=unset, 1=show all 5, 0=only slot 1
+
+        public static bool IsShowAllSquadOnMap()
+        {
+            if (_showAllSquadPref < 0)
+            {
+                int v = -1;
+                try { v = Rms.loadRMSInt("zeus_pet_show5"); } catch { }
+                _showAllSquadPref = (v == 0) ? 0 : 1;
+            }
+            return _showAllSquadPref != 0;
+        }
+
+        public static void ToggleShowAllSquadOnMap()
+        {
+            bool next = !IsShowAllSquadOnMap();
+            _showAllSquadPref = next ? 1 : 0;
+            try { Rms.saveRMSInt("zeus_pet_show5", _showAllSquadPref); } catch { }
+            GameScr.info1.addInfo(next ? "Đã BẬT hiển thị cả 5 Pet ngoài map!" : "Đã TẮT: ngoài map chỉ hiện 1 Pet Slot 1!", 0);
+        }
         public static int bagPetPopupPage = 0;
 
         public static int GetEffectiveVisualTier()
