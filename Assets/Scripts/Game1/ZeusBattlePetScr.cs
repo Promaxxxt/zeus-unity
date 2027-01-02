@@ -86,6 +86,90 @@ namespace Game1
         public static int codexCount = 0;
         public static int codexMasterPct = 0;
         public static int codexMasterCrit = 0;
+
+        // Squad & Visual Tier v5 fields
+        public class SquadSlotInfo
+        {
+            public int itemId;
+            public string petKey;
+            public string name;
+            public int level;
+            public int visualTier;
+            public long power;
+        }
+        public class BagPetOption
+        {
+            public int itemId;
+            public string name;
+            public int level;
+            public int tier;
+        }
+        public static int petVisualTier = -1;
+        public static int unlockedSlots = 1;
+        public static int slotTicketCount = 0;
+        public static readonly SquadSlotInfo[] squadSlots = new SquadSlotInfo[5];
+        public static readonly List<BagPetOption> bagPets = new List<BagPetOption>();
+        public static int pickingSlotIdx = -1; // 1..4 when choosing a bag pet for slot 2..5
+        public static int bagPetPopupPage = 0;
+
+        public static int GetEffectiveVisualTier()
+        {
+            return (petVisualTier >= 0 && petVisualTier <= petTier) ? petVisualTier : petTier;
+        }
+
+        public static void SendUnlockSlot()
+        {
+            try
+            {
+                Message m = new Message((sbyte)122);
+                m.writer().writeByte(13);
+                Session_ME.gI().sendMessage(m);
+                m.cleanup();
+            }
+            catch { }
+        }
+
+        public static void SendSetLineupSlot(int slotIdx, int itemId)
+        {
+            try
+            {
+                Message m = new Message((sbyte)122);
+                m.writer().writeByte(14);
+                m.writer().writeByte((sbyte)slotIdx);
+                m.writer().writeInt(itemId);
+                Session_ME.gI().sendMessage(m);
+                m.cleanup();
+            }
+            catch { }
+        }
+
+        public static void SendSetVisualTier(int itemId, int vTier)
+        {
+            try
+            {
+                Message m = new Message((sbyte)122);
+                m.writer().writeByte(15);
+                m.writer().writeInt(itemId);
+                m.writer().writeByte((sbyte)vTier);
+                Session_ME.gI().sendMessage(m);
+                m.cleanup();
+            }
+            catch { }
+        }
+
+        public static void SendWorldDuelResponse(int oppId, bool accept)
+        {
+            try
+            {
+                Message m = new Message((sbyte)122);
+                m.writer().writeByte(41);
+                m.writer().writeInt(oppId);
+                m.writer().writeBoolean(accept);
+                Session_ME.gI().sendMessage(m);
+                m.cleanup();
+            }
+            catch { }
+        }
         public static int codexPetPct = 0;
         public static readonly List<CodexPetEntry> codexEntries = new List<CodexPetEntry>();
 
@@ -217,6 +301,42 @@ namespace Game1
                             codexMasterCrit = msg.reader().readInt();
                         }
                         catch { }
+
+                        // Squad & Visual Tier v5 tail
+                        petVisualTier = -1;
+                        unlockedSlots = 1;
+                        slotTicketCount = 0;
+                        bagPets.Clear();
+                        for (int si = 0; si < 5; si++) squadSlots[si] = null;
+                        try
+                        {
+                            petVisualTier = msg.reader().readByte();
+                            unlockedSlots = System.Math.Max(1, System.Math.Min(5, (int)msg.reader().readByte()));
+                            slotTicketCount = msg.reader().readInt();
+                            int sqCnt = msg.reader().readByte();
+                            for (int si = 0; si < sqCnt && si < 5; si++)
+                            {
+                                SquadSlotInfo ssi = new SquadSlotInfo();
+                                ssi.itemId = msg.reader().readInt();
+                                ssi.petKey = msg.reader().readUTF();
+                                ssi.name = msg.reader().readUTF();
+                                ssi.level = msg.reader().readInt();
+                                ssi.visualTier = msg.reader().readByte();
+                                ssi.power = msg.reader().readLong();
+                                squadSlots[si] = ssi;
+                            }
+                            int bpCnt = msg.reader().readByte();
+                            for (int bi = 0; bi < bpCnt; bi++)
+                            {
+                                BagPetOption bpo = new BagPetOption();
+                                bpo.itemId = msg.reader().readInt();
+                                bpo.name = msg.reader().readUTF();
+                                bpo.level = msg.reader().readInt();
+                                bpo.tier = msg.reader().readByte();
+                                bagPets.Add(bpo);
+                            }
+                        }
+                        catch { }
                     }
                 }
                 else if (sub == 1)
@@ -231,6 +351,26 @@ namespace Game1
                         int pLevel = msg.reader().readInt();
                         sbyte pMode = msg.reader().readByte();
                         ZeusBattlePetVfx.OnZoneSync(ownerId, itemId, pKey, pName, pTier, pLevel, pMode);
+                        // Read extra squad pets (slot 1..4)
+                        int extraCnt = 0;
+                        try { extraCnt = msg.reader().readByte(); } catch { extraCnt = 0; }
+                        for (int si = 1; si <= 4; si++)
+                        {
+                            if (si <= extraCnt)
+                            {
+                                int eId = msg.reader().readInt();
+                                string eKey = msg.reader().readUTF();
+                                string eName = msg.reader().readUTF();
+                                int eTier = msg.reader().readByte();
+                                int eLv = msg.reader().readInt();
+                                sbyte eMode = msg.reader().readByte();
+                                ZeusBattlePetVfx.OnZoneSyncSlot(ownerId, si, eId, eKey, eName, eTier, eLv, eMode);
+                            }
+                            else
+                            {
+                                ZeusBattlePetVfx.OnZoneSyncSlot(ownerId, si, 0, "", "", 0, 1, 0);
+                            }
+                        }
                         Char me = Char.myCharz();
                         if (me != null && me.charID == ownerId)
                         {
@@ -258,7 +398,9 @@ namespace Game1
                     int ty = msg.reader().readShort();
                     string dmg = msg.reader().readUTF();
                     string sp = msg.reader().readUTF();
-                    ZeusBattlePetVfx.OnPetAction(ownerId, actType, tx, ty, dmg, sp);
+                    int slotIdx = 0;
+                    try { slotIdx = msg.reader().readByte(); } catch { slotIdx = 0; }
+                    ZeusBattlePetVfx.OnPetActionSlot(ownerId, slotIdx, actType, tx, ty, dmg, sp);
                 }
                 else if (sub == 3)
                 {
@@ -302,6 +444,42 @@ namespace Game1
             {
                 ZeusCsbdStormHud.OnStormMsg(msg);
                 }
+                else if (sub == 40)
+                {
+                    int oppId = msg.reader().readInt();
+                    string oppName = msg.reader().readUTF();
+                    int myCnt = msg.reader().readByte();
+                    int oppCnt = msg.reader().readByte();
+                    long myPow = msg.reader().readLong();
+                    long oppPow = msg.reader().readLong();
+                    ZeusBattlePetVfx.OnWorldDuelInvite(oppId, oppName, myCnt, oppCnt, myPow, oppPow);
+                }
+                else if (sub == 42)
+                {
+                    int p1Id = msg.reader().readInt();
+                    string p1Name = msg.reader().readUTF();
+                    long p1Hp = msg.reader().readLong();
+                    long p1MaxHp = msg.reader().readLong();
+                    int p1Alive = msg.reader().readByte();
+                    int p1Total = msg.reader().readByte();
+                    int p2Id = msg.reader().readInt();
+                    string p2Name = msg.reader().readUTF();
+                    long p2Hp = msg.reader().readLong();
+                    long p2MaxHp = msg.reader().readLong();
+                    int p2Alive = msg.reader().readByte();
+                    int p2Total = msg.reader().readByte();
+                    int turnNum = msg.reader().readByte();
+                    ZeusBattlePetVfx.OnWorldDuelHp(p1Id, p1Name, p1Hp, p1MaxHp, p1Alive, p1Total, p2Id, p2Name, p2Hp, p2MaxHp, p2Alive, p2Total, turnNum);
+                }
+                else if (sub == 43)
+                {
+                    int p1Id = msg.reader().readInt();
+                    int p2Id = msg.reader().readInt();
+                    int winId = msg.reader().readInt();
+                    string winName = msg.reader().readUTF();
+                    string loseName = msg.reader().readUTF();
+                    ZeusBattlePetVfx.OnWorldDuelEnd(p1Id, p2Id, winId, winName, loseName);
+                }
             }
             catch { }
         }
@@ -317,12 +495,13 @@ namespace Game1
         private static void EnsurePreviewSpine()
         {
             if (!hasActivePet || string.IsNullOrEmpty(petKey)) return;
-            if (_previewSpine == null || _previewKey != petKey || _previewTier != petTier)
+            int effTier = GetEffectiveVisualTier();
+            if (_previewSpine == null || _previewKey != petKey || _previewTier != effTier)
             {
                 if (_previewSpine != null) _previewSpine.Dispose();
-                _previewSpine = new ZeusSpinePetInstance(petKey, petTier, 256);
+                _previewSpine = new ZeusSpinePetInstance(petKey, effTier, 256);
                 _previewKey = petKey;
-                _previewTier = petTier;
+                _previewTier = effTier;
             }
         }
 
@@ -475,9 +654,38 @@ namespace Game1
                 GUI.color = prev;
             }
 
-            // Subtle affection hint at bottom of stage
+            // Visual tier selector when petTier > 0 (chon ngoai hinh sau dot pha)
+            if (petTier > 0)
+            {
+                int vy = ly + stageH - 42;
+                g.setColor(0x1C2A44);
+                g.fillRect(lx + 4, vy, lw - 8, 17);
+                g.setColor(0xD4AF37);
+                g.drawRect(lx + 4, vy, lw - 8, 17);
+                int curV = GetEffectiveVisualTier();
+                mFont.tahoma_7_yellow.drawString(g, "<", lx + 12, vy + 3, mFont.CENTER);
+                mFont.tahoma_7_white.drawString(g, "Hình: Bậc " + curV + "/" + petTier, lx + lw / 2, vy + 3, mFont.CENTER);
+                mFont.tahoma_7_yellow.drawString(g, ">", lx + lw - 12, vy + 3, mFont.CENTER);
+            }
+
+            // Subtle affection hint at bottom of stage -> 5-slot Squad bar
             g.setColor(0x172238);
             g.fillRect(lx + 1, ly + stageH - 22, lw - 2, 21);
+            int swSlot = (lw - 10) / 5;
+            for (int si = 0; si < 5; si++)
+            {
+                int sx = lx + 4 + si * swSlot;
+                int sy = ly + stageH - 20;
+                bool unlocked = (si < unlockedSlots);
+                SquadSlotInfo ssi = squadSlots[si];
+                bool filled = (unlocked && ssi != null && ssi.itemId > 0);
+                g.setColor(!unlocked ? 0x2B2222 : (filled ? 0x1E4A36 : 0x22304A));
+                g.fillRect(sx, sy, swSlot - 2, 18);
+                g.setColor(!unlocked ? 0x884444 : (filled ? 0x55EE99 : 0x6688AA));
+                g.drawRect(sx, sy, swSlot - 2, 18);
+                string lbl = !unlocked ? ("K" + (si + 1)) : (filled ? ("P" + (si + 1)) : ("+" + (si + 1)));
+                mFont.tahoma_7_white.drawString(g, lbl, sx + (swSlot - 2) / 2, sy + 3, mFont.CENTER);
+            }
             mFont.tahoma_7_white.drawString(g, "♥ " + FmtCompact(petAffection) + " • Chạm Pet làm trò", lx + lw / 2, ly + stageH - 17, mFont.CENTER);
 
             // Sleek 22px Segmented Combat Mode Bar below stage (CONG | THU | NGHI)
@@ -649,6 +857,10 @@ namespace Game1
             {
                 PaintCleanToyPopup(g, px + 54, py + 24, pw - 108, ph - 48);
             }
+            if (pickingSlotIdx >= 1 && pickingSlotIdx <= 4)
+            {
+                PaintSquadPickerPopup(g, px, py, pw, ph);
+            }
         }
 
         private static void PaintCodexTab(mGraphics g, int x, int y, int w, int h)
@@ -794,6 +1006,44 @@ namespace Game1
             }
         }
 
+        private static void PaintSquadPickerPopup(mGraphics g, int px, int py, int pw, int ph)
+        {
+            int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;
+            g.setColor(0x0E1626);
+            g.fillRect(x, y, w, h);
+            g.setColor(0xD4AF37);
+            g.drawRect(x, y, w, h);
+            mFont.tahoma_7b_yellow.drawString(g, "CHỌN PET CHO SLOT " + (pickingSlotIdx + 1) + " (Khế Ước: " + slotTicketCount + ")", x + w / 2, y + 7, mFont.CENTER);
+            int popY = y + 26;
+            // Remove button
+            g.setColor(0x552222);
+            g.fillRect(x + 10, popY, w - 20, 20);
+            g.setColor(0xFF7777);
+            g.drawRect(x + 10, popY, w - 20, 20);
+            mFont.tahoma_7_white.drawString(g, "[ Tháo Pet khỏi Slot " + (pickingSlotIdx + 1) + " ]", x + w / 2, popY + 4, mFont.CENTER);
+            popY += 24;
+
+            int perPage = 4;
+            int start = bagPetPopupPage * perPage;
+            if (bagPets.Count == 0)
+            {
+                mFont.tahoma_7_white.drawString(g, "Chưa có Pet Chiến Đấu nào trong Hành Trang!", x + w / 2, popY + 18, mFont.CENTER);
+            }
+            for (int i = start; i < bagPets.Count && i < start + perPage; i++)
+            {
+                BagPetOption bpo = bagPets[i];
+                g.setColor(0x1B2B46);
+                g.fillRect(x + 10, popY, w - 20, 24);
+                g.setColor(0x4FA8FF);
+                g.drawRect(x + 10, popY, w - 20, 24);
+                mFont.tahoma_7_yellow.drawString(g, bpo.name + " (Lv." + bpo.level + " Bậc " + bpo.tier + ")", x + 16, popY + 6, mFont.LEFT);
+                popY += 28;
+            }
+            g.setColor(0x443322);
+            g.fillRect(x + w - 66, y + h - 24, 56, 18);
+            mFont.tahoma_7_white.drawString(g, "Đóng", x + w - 38, y + h - 20, mFont.CENTER);
+        }
+
         public override void updateKey()
         {
             int pw = 460;
@@ -810,7 +1060,92 @@ namespace Game1
             }
             if (!GameCanvas.isPointerJustRelease) return;
 
-            // Toy popup clicks
+            // Squad pet picker popup clicks
+            if (pickingSlotIdx >= 1 && pickingSlotIdx <= 4)
+            {
+                int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;
+                int popY = y + 26;
+                if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 20))
+                {
+                    SendSetLineupSlot(pickingSlotIdx, 0);
+                    pickingSlotIdx = -1;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                popY += 24;
+                int perPage = 4;
+                int start = bagPetPopupPage * perPage;
+                for (int i = start; i < bagPets.Count && i < start + perPage; i++)
+                {
+                    if (GameCanvas.isPointerHoldIn(x + 10, popY, w - 20, 24))
+                    {
+                        SendSetLineupSlot(pickingSlotIdx, bagPets[i].itemId);
+                        pickingSlotIdx = -1;
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                    popY += 28;
+                }
+                if (GameCanvas.isPointerHoldIn(x + w - 66, y + h - 24, 56, 18) || !GameCanvas.isPointerHoldIn(x, y, w, h))
+                {
+                    pickingSlotIdx = -1;
+                    GameCanvas.clearAllPointerEvent();
+                    return;
+                }
+                return;
+            }
+
+            // Visual tier arrows & 5-slot squad bar clicks (left stage area)
+            if (hasActivePet && !showToyPopup)
+            {
+                int lx = px + 10, ly = py + 32, lw = 152, stageH = 166;
+                if (petTier > 0)
+                {
+                    int vy = ly + stageH - 42;
+                    if (GameCanvas.isPointerHoldIn(lx + 4, vy, 28, 17))
+                    {
+                        int nextV = GetEffectiveVisualTier() - 1;
+                        if (nextV < 0) nextV = petTier;
+                        SendSetVisualTier(petItemId, nextV);
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                    if (GameCanvas.isPointerHoldIn(lx + lw - 32, vy, 28, 17))
+                    {
+                        int nextV = GetEffectiveVisualTier() + 1;
+                        if (nextV > petTier) nextV = 0;
+                        SendSetVisualTier(petItemId, nextV);
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                }
+                int swSlot = (lw - 10) / 5;
+                for (int si = 0; si < 5; si++)
+                {
+                    int sx = lx + 4 + si * swSlot;
+                    int sy = ly + stageH - 20;
+                    if (GameCanvas.isPointerHoldIn(sx, sy, swSlot - 2, 18))
+                    {
+                        if (si == 0)
+                        {
+                            GameScr.info1.addInfo("Slot 1 là Pet đang đeo trên người!", 0);
+                        }
+                        else if (si >= unlockedSlots)
+                        {
+                            SendUnlockSlot();
+                        }
+                        else
+                        {
+                            pickingSlotIdx = si;
+                            bagPetPopupPage = 0;
+                        }
+                        GameCanvas.clearAllPointerEvent();
+                        return;
+                    }
+                }
+            }
+
+                        // Toy popup clicks
             if (showToyPopup)
             {
                 int x = px + 54, y = py + 24, w = pw - 108, h = ph - 48;

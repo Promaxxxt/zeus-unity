@@ -15,6 +15,7 @@ public static class ZeusBattlePetVfx
     private class WorldPet
     {
         public int ownerId;
+        public int slotIdx;
         public int itemId;
         public string petKey;
         public string name;
@@ -69,7 +70,54 @@ public static class ZeusBattlePetVfx
         public bool isSkill;
     }
 
-    private static readonly Dictionary<int, WorldPet> _pets = new Dictionary<int, WorldPet>();
+    private static readonly Dictionary<long, WorldPet> _pets = new Dictionary<long, WorldPet>();
+
+    // World Pet Squad Duel Invite & Live HP HUD state
+    private static int _invOppId = 0;
+    private static string _invOppName = "";
+    private static int _invMyCnt = 0;
+    private static int _invOppCnt = 0;
+    private static long _invMyPow = 0;
+    private static long _invOppPow = 0;
+    private static float _invExpireAt = 0f;
+
+    private static bool _duelActive = false;
+    private static int _duelP1Id, _duelP2Id, _duelP1Alive, _duelP1Tot, _duelP2Alive, _duelP2Tot, _duelTurn;
+    private static string _duelP1Name = "", _duelP2Name = "";
+    private static long _duelP1Hp, _duelP1MaxHp, _duelP2Hp, _duelP2MaxHp;
+    private static float _duelExpireAt = 0f;
+
+    private static long PetMapKey(int ownerId, int slotIdx) { return (long)ownerId * 10L + (long)slotIdx; }
+
+    public static void OnWorldDuelInvite(int oppId, string oppName, int myCnt, int oppCnt, long myPow, long oppPow)
+    {
+        _invOppId = oppId;
+        _invOppName = oppName;
+        _invMyCnt = myCnt;
+        _invOppCnt = oppCnt;
+        _invMyPow = myPow;
+        _invOppPow = oppPow;
+        _invExpireAt = Time.realtimeSinceStartup + 22f;
+    }
+
+    public static void OnWorldDuelHp(int p1Id, string p1Name, long p1Hp, long p1MaxHp, int p1Alive, int p1Tot,
+                                     int p2Id, string p2Name, long p2Hp, long p2MaxHp, int p2Alive, int p2Tot, int turnNum)
+    {
+        _invExpireAt = 0f;
+        _duelActive = true;
+        _duelP1Id = p1Id; _duelP1Name = p1Name; _duelP1Hp = p1Hp; _duelP1MaxHp = System.Math.Max(1L, p1MaxHp);
+        _duelP1Alive = p1Alive; _duelP1Tot = p1Tot;
+        _duelP2Id = p2Id; _duelP2Name = p2Name; _duelP2Hp = p2Hp; _duelP2MaxHp = System.Math.Max(1L, p2MaxHp);
+        _duelP2Alive = p2Alive; _duelP2Tot = p2Tot;
+        _duelTurn = turnNum;
+        _duelExpireAt = Time.realtimeSinceStartup + 8f;
+    }
+
+    public static void OnWorldDuelEnd(int p1Id, int p2Id, int winId, string winName, string loseName)
+    {
+        _duelActive = false;
+        _invExpireAt = 0f;
+    }
     private static readonly List<PetProjectile> _projectiles = new List<PetProjectile>();
     private static readonly List<ImpactBurst> _bursts = new List<ImpactBurst>();
     private static float _lastTime = -1f;
@@ -154,22 +202,33 @@ public static class ZeusBattlePetVfx
 
     public static void OnZoneSync(int ownerId, int itemId, string petKey, string name, int tier, int level, sbyte mode)
     {
+        OnZoneSyncSlot(ownerId, 0, itemId, petKey, name, tier, level, mode);
+        if (itemId <= 0)
+        {
+            for (int si = 1; si <= 4; si++) OnZoneSyncSlot(ownerId, si, 0, "", "", 0, 1, 0);
+        }
+    }
+
+    public static void OnZoneSyncSlot(int ownerId, int slotIdx, int itemId, string petKey, string name, int tier, int level, sbyte mode)
+    {
+        long key = PetMapKey(ownerId, slotIdx);
         if (itemId <= 0 || string.IsNullOrEmpty(petKey))
         {
-            if (_pets.TryGetValue(ownerId, out WorldPet old))
+            if (_pets.TryGetValue(key, out WorldPet old))
             {
                 if (old.spine != null) old.spine.Dispose();
-                _pets.Remove(ownerId);
+                _pets.Remove(key);
             }
             return;
         }
 
         WorldPet wp;
-        if (!_pets.TryGetValue(ownerId, out wp))
+        if (!_pets.TryGetValue(key, out wp))
         {
             wp = new WorldPet();
             wp.ownerId = ownerId;
-            _pets[ownerId] = wp;
+            wp.slotIdx = slotIdx;
+            _pets[key] = wp;
         }
 
         bool needReload = (wp.spine == null || wp.petKey != petKey || wp.tier != tier);
@@ -263,8 +322,16 @@ public static class ZeusBattlePetVfx
 
     public static void OnPetAction(int ownerId, sbyte actType, int tx, int ty, string dmgText, string speech)
     {
+        OnPetActionSlot(ownerId, 0, actType, tx, ty, dmgText, speech);
+    }
+
+    public static void OnPetActionSlot(int ownerId, int slotIdx, sbyte actType, int tx, int ty, string dmgText, string speech)
+    {
         WorldPet wp;
-        if (!_pets.TryGetValue(ownerId, out wp)) return;
+        if (!_pets.TryGetValue(PetMapKey(ownerId, slotIdx), out wp))
+        {
+            if (!_pets.TryGetValue(PetMapKey(ownerId, 0), out wp)) return;
+        }
 
         if (!string.IsNullOrEmpty(speech))
         {
@@ -362,7 +429,7 @@ public static class ZeusBattlePetVfx
     public static void OnPetSpeech(int ownerId, string speech)
     {
         WorldPet wp;
-        if (!_pets.TryGetValue(ownerId, out wp)) return;
+        if (!_pets.TryGetValue(PetMapKey(ownerId, 0), out wp)) return;
         wp.speech = speech;
         wp.speechTimer = 4.0f;
     }
@@ -470,10 +537,16 @@ public static class ZeusBattlePetVfx
             Char owner = FindOwnerChar(wp.ownerId);
             if (owner == null) continue;
 
-            float bobY = (float)System.Math.Sin(now * 3.0 + wp.ownerId) * 4.5f;
-            float sideDir = (owner.cdir == 1 ? -1f : 1f) * wp.fidgetSide;
-            float desiredX = owner.cx + sideDir * 42f;
-            float desiredY = owner.cy - 14f + bobY;
+            float bobY = (float)System.Math.Sin(now * 3.0 + wp.ownerId + wp.slotIdx * 1.35) * 4.5f;
+            float sideDir = (owner.cdir == 1 ? -1f : 1f) * (wp.slotIdx == 0 ? wp.fidgetSide : 1);
+            float offX = 42f * sideDir;
+            float offY = -14f;
+            if (wp.slotIdx == 1) { offX = 76f * sideDir; offY = -24f; }
+            else if (wp.slotIdx == 2) { offX = -48f * sideDir; offY = -20f; }
+            else if (wp.slotIdx == 3) { offX = 110f * sideDir; offY = -10f; }
+            else if (wp.slotIdx == 4) { offX = -84f * sideDir; offY = -12f; }
+            float desiredX = owner.cx + offX;
+            float desiredY = owner.cy + offY + bobY;
 
             if (!wp.initializedPos)
             {
@@ -724,6 +797,89 @@ public static class ZeusBattlePetVfx
         }
 
         GUI.color = prev;
+        PaintWorldDuelHud(g, now);
+    }
+
+    private static void PaintWorldDuelHud(mGraphics g, float now)
+    {
+        if (GameCanvas.currentScreen != GameScr.gI()) return;
+        int ox = g.getTranslateX();
+        int oy = g.getTranslateY();
+        g.translate(-ox, -oy);
+
+        // 1. Live 2-Squad World Pet Duel HP Bar
+        if (_duelActive && now < _duelExpireAt)
+        {
+            int bw = 280, bh = 42;
+            int bx = (GameCanvas.w - bw) / 2;
+            int by = 36;
+            g.setColor(0x0D1526);
+            g.fillRect(bx, by, bw, bh);
+            g.setColor(0xFFD700);
+            g.drawRect(bx, by, bw, bh);
+            mFont.tahoma_7b_yellow.drawString(g, "ĐẠI CHIẾN ĐÀN PET • Lượt " + _duelTurn + "/50", bx + bw / 2, by + 3, mFont.CENTER);
+
+            int barW = 116;
+            int f1 = (int)System.Math.Max(0L, System.Math.Min((long)barW, (_duelP1Hp * barW) / _duelP1MaxHp));
+            int f2 = (int)System.Math.Max(0L, System.Math.Min((long)barW, (_duelP2Hp * barW) / _duelP2MaxHp));
+
+            mFont.tahoma_7_white.drawString(g, _duelP1Name + " (" + _duelP1Alive + "/" + _duelP1Tot + ")", bx + 6, by + 16, mFont.LEFT);
+            g.setColor(0x331111); g.fillRect(bx + 6, by + 28, barW, 9);
+            g.setColor(0x2ECC71); g.fillRect(bx + 6, by + 28, f1, 9);
+
+            mFont.tahoma_7_white.drawString(g, _duelP2Name + " (" + _duelP2Alive + "/" + _duelP2Tot + ")", bx + bw - 6, by + 16, mFont.RIGHT);
+            g.setColor(0x331111); g.fillRect(bx + bw - 6 - barW, by + 28, barW, 9);
+            g.setColor(0xE74C3C); g.fillRect(bx + bw - 6 - f2, by + 28, f2, 9);
+
+            mFont.tahoma_7b_yellow.drawString(g, "VS", bx + bw / 2, by + 26, mFont.CENTER);
+        }
+        else if (_duelActive && now >= _duelExpireAt)
+        {
+            _duelActive = false;
+        }
+
+        // 2. Confirm Invite Popup when 2 squads stand near >10s
+        if (_invExpireAt > now && _invOppId > 0)
+        {
+            int pw = 248, ph = 86;
+            int px = (GameCanvas.w - pw) / 2;
+            int py = 46;
+            g.setColor(0x111A2E);
+            g.fillRect(px, py, pw, ph);
+            g.setColor(0xFFA502);
+            g.drawRect(px, py, pw, ph);
+            int secLeft = (int)System.Math.Ceiling((double)(_invExpireAt - now));
+            mFont.tahoma_7b_yellow.drawString(g, "ĐÀN PET GẠ CHIẾN! (" + secLeft + "s)", px + pw / 2, py + 6, mFont.CENTER);
+            mFont.tahoma_7_white.drawString(g, "Đàn Pet (" + _invMyCnt + ") vs nhà " + _invOppName + " (" + _invOppCnt + ")", px + pw / 2, py + 22, mFont.CENTER);
+            mFont.tahoma_7_green.drawString(g, "Bên thua sẽ bị đánh bay về nhà!", px + pw / 2, py + 36, mFont.CENTER);
+
+            int b1x = px + 18, b2x = px + pw - 114, byBtn = py + 54, btnW = 96, btnH = 22;
+            g.setColor(0x1E8449); g.fillRect(b1x, byBtn, btnW, btnH);
+            g.setColor(0x58D68D); g.drawRect(b1x, byBtn, btnW, btnH);
+            mFont.tahoma_7b_white.drawString(g, "Cho Chiến!", b1x + btnW / 2, byBtn + 5, mFont.CENTER);
+
+            g.setColor(0x78281F); g.fillRect(b2x, byBtn, btnW, btnH);
+            g.setColor(0xEC7063); g.drawRect(b2x, byBtn, btnW, btnH);
+            mFont.tahoma_7b_white.drawString(g, "Bỏ Qua", b2x + btnW / 2, byBtn + 5, mFont.CENTER);
+
+            if (GameCanvas.isPointerJustRelease)
+            {
+                if (GameCanvas.isPointerHoldIn(b1x, byBtn, btnW, btnH))
+                {
+                    ZeusBattlePetScr.SendWorldDuelResponse(_invOppId, true);
+                    _invExpireAt = 0f;
+                    GameCanvas.clearAllPointerEvent();
+                }
+                else if (GameCanvas.isPointerHoldIn(b2x, byBtn, btnW, btnH))
+                {
+                    ZeusBattlePetScr.SendWorldDuelResponse(_invOppId, false);
+                    _invExpireAt = 0f;
+                    GameCanvas.clearAllPointerEvent();
+                }
+            }
+        }
+
+        g.translate(ox, oy);
     }
 }
 }

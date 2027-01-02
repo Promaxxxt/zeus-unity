@@ -190,6 +190,12 @@ public class ZeusPetArenaScr : mScreen
     }
 
     private static Fighter _me;
+    private static readonly List<Fighter> _myTeam = new List<Fighter>();
+    private static readonly List<Fighter> _foeTeam = new List<Fighter>();
+    private static int _myIdx = 0;
+    private static int _foeIdx = 0;
+    private static readonly List<ArenaEntry> _mySquadCache = new List<ArenaEntry>();
+    private static readonly List<List<ArenaEntry>> _foeSquadsCache = new List<List<ArenaEntry>>();
     private static Fighter _foe;
     private static ArenaEntry _curOpponent;
     private static ZeusSpinePetInstance _mySpine;
@@ -326,6 +332,74 @@ public class ZeusPetArenaScr : mScreen
                 e.difficultyTag = "PVP";
                 _serverEntries.Add(e);
             }
+            // Skip v3 tail (myScore, myWins, myStreak, myClaimed, logs) then read v5 squad tail
+            _mySquadCache.Clear();
+            _foeSquadsCache.Clear();
+            try
+            {
+                int _tScore = msg.reader().readInt();
+                int _tWins = msg.reader().readInt();
+                int _tStreak = msg.reader().readInt();
+                int _tClaimed = msg.reader().readInt();
+                int _lgCnt = msg.reader().readByte();
+                for (int li = 0; li < _lgCnt; li++)
+                {
+                    msg.reader().readUTF();
+                    msg.reader().readInt();
+                    msg.reader().readBoolean();
+                    msg.reader().readInt();
+                    msg.reader().readInt();
+                }
+                int ms = msg.reader().readByte();
+                for (int i = 0; i < ms; i++)
+                {
+                    ArenaEntry m = new ArenaEntry();
+                    m.petItemId = msg.reader().readInt();
+                    m.heroCode = msg.reader().readInt();
+                    m.petKey = msg.reader().readUTF();
+                    m.petName = msg.reader().readUTF();
+                    m.level = msg.reader().readInt();
+                    m.tier = msg.reader().readByte();
+                    m.hp = msg.reader().readLong();
+                    m.atk = msg.reader().readLong();
+                    m.def = msg.reader().readLong();
+                    m.crit = msg.reader().readInt();
+                    m.dodge = msg.reader().readInt();
+                    m.acc = msg.reader().readInt();
+                    m.aspd = msg.reader().readInt();
+                    m.rageStart = msg.reader().readInt();
+                    m.power = msg.reader().readLong();
+                    _mySquadCache.Add(m);
+                }
+                int fCnt = msg.reader().readByte();
+                for (int i = 0; i < fCnt; i++)
+                {
+                    int sz = msg.reader().readByte();
+                    List<ArenaEntry> sq = new List<ArenaEntry>();
+                    for (int j = 0; j < sz; j++)
+                    {
+                        ArenaEntry f = new ArenaEntry();
+                        f.petItemId = msg.reader().readInt();
+                        f.heroCode = msg.reader().readInt();
+                        f.petKey = msg.reader().readUTF();
+                        f.petName = msg.reader().readUTF();
+                        f.level = msg.reader().readInt();
+                        f.tier = msg.reader().readByte();
+                        f.hp = msg.reader().readLong();
+                        f.atk = msg.reader().readLong();
+                        f.def = msg.reader().readLong();
+                        f.crit = msg.reader().readInt();
+                        f.dodge = msg.reader().readInt();
+                        f.acc = msg.reader().readInt();
+                        f.aspd = msg.reader().readInt();
+                        f.rageStart = msg.reader().readInt();
+                        f.power = msg.reader().readLong();
+                        sq.Add(f);
+                    }
+                    _foeSquadsCache.Add(sq);
+                }
+            }
+            catch { }
             BuildOpponentsList();
         }
         catch { }
@@ -696,6 +770,39 @@ public class ZeusPetArenaScr : mScreen
         _foe.rage = System.Math.Min(100, System.Math.Max(0, opp.rageStart));
         _foe.posX = 1f;
 
+        _myTeam.Clear();
+        _foeTeam.Clear();
+        _myIdx = 0;
+        _foeIdx = 0;
+        if (_mySquadCache.Count > 0)
+        {
+            for (int i = 0; i < _mySquadCache.Count; i++) _myTeam.Add(BuildFighterFromEntry(_mySquadCache[i], -1f));
+            _me = _myTeam[0];
+        }
+        else
+        {
+            _me.tier = ZeusBattlePetScr.GetEffectiveVisualTier();
+            _myTeam.Add(_me);
+        }
+        int srvIdx = _serverEntries.IndexOf(opp);
+        if (!opp.isAi && srvIdx >= 0 && srvIdx < _foeSquadsCache.Count && _foeSquadsCache[srvIdx].Count > 0)
+        {
+            List<ArenaEntry> sq = _foeSquadsCache[srvIdx];
+            for (int i = 0; i < sq.Count; i++) _foeTeam.Add(BuildFighterFromEntry(sq[i], 1f));
+            _foe = _foeTeam[0];
+        }
+        else
+        {
+            _foeTeam.Add(_foe);
+            // For AI matches, match player squad size (up to 5v5)
+            for (int i = 1; i < _myTeam.Count; i++)
+            {
+                Fighter cloneF = BuildFighterFromEntry(opp, 1f);
+                cloneF.label = opp.petName + " #" + (i + 1) + " Lv." + opp.level;
+                _foeTeam.Add(cloneF);
+            }
+        }
+
         ApplyStartPassives(_me, _foe);
         ApplyStartPassives(_foe, _me);
 
@@ -703,6 +810,55 @@ public class ZeusPetArenaScr : mScreen
         _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
 
         AddLog(_me.label + " đối đầu " + _foe.label + "!");
+    }
+
+    private static Fighter BuildFighterFromEntry(ArenaEntry e, float posX)
+    {
+        Fighter f = new Fighter();
+        f.label = e.petName + " Lv." + e.level;
+        f.petItemId = e.petItemId;
+        f.heroCode = e.heroCode;
+        f.petKey = e.petKey;
+        f.level = e.level;
+        f.tier = e.tier;
+        f.maxHp = System.Math.Max(200L, e.hp);
+        f.hp = f.maxHp;
+        f.displayHp = f.maxHp;
+        f.baseAtk = System.Math.Max(20L, e.atk);
+        f.atk = f.baseAtk;
+        f.def = System.Math.Max(5L, e.def);
+        f.crit = e.crit;
+        f.dodge = e.dodge;
+        f.acc = e.acc;
+        f.aspd = System.Math.Max(50, e.aspd);
+        f.rage = System.Math.Min(100, System.Math.Max(0, e.rageStart));
+        f.posX = posX;
+        return f;
+    }
+
+    private static bool TryAdvanceSquadOnDeath()
+    {
+        if (_me.hp <= 0 && _myIdx + 1 < _myTeam.Count)
+        {
+            _myIdx++;
+            _me = _myTeam[_myIdx];
+            ApplyStartPassives(_me, _foe);
+            if (_mySpine != null) _mySpine.Dispose();
+            _mySpine = new ZeusSpinePetInstance(_me.petKey, _me.tier, 512);
+            AddLog("Đội hình bạn: " + _me.label + " ra trận (" + (_myIdx + 1) + "/" + _myTeam.Count + ")!");
+            return true;
+        }
+        if (_foe.hp <= 0 && _foeIdx + 1 < _foeTeam.Count)
+        {
+            _foeIdx++;
+            _foe = _foeTeam[_foeIdx];
+            ApplyStartPassives(_foe, _me);
+            if (_foeSpine != null) _foeSpine.Dispose();
+            _foeSpine = new ZeusSpinePetInstance(_foe.petKey, _foe.tier, 512);
+            AddLog("Đội địch: " + _foe.label + " ra trận (" + (_foeIdx + 1) + "/" + _foeTeam.Count + ")!");
+            return true;
+        }
+        return false;
     }
 
     private static void ApplyStartPassives(Fighter self, Fighter enemy)
@@ -1112,6 +1268,8 @@ public class ZeusPetArenaScr : mScreen
 
     private static void FinishBattle(bool won)
     {
+        if (_battleFinished) return;
+        if (_turnNum <= 50 && (_me.hp <= 0 || _foe.hp <= 0) && TryAdvanceSquadOnDeath()) return;
         _battleFinished = true;
         _playerWon = won;
         _bannerText = won ? "★ CHIẾN THẮNG ★" : "✖ THẤT BẠI ✖";
@@ -1211,7 +1369,7 @@ public class ZeusPetArenaScr : mScreen
             if (!_roundSecondPending)
             {
                 _turnNum++;
-                if (_turnNum > 20)
+                if (_turnNum > 50)
                 {
                     FinishBattle(_me.hp * _foe.maxHp >= _foe.hp * _me.maxHp);
                     return;
@@ -1282,11 +1440,11 @@ public class ZeusPetArenaScr : mScreen
         bool savedAuto = _autoUlt;
         _autoUlt = true;
         int guard = 0;
-        while (!_battleFinished && guard < 120)
+        while (!_battleFinished && guard < 300)
         {
             guard++;
             _turnNum++;
-            if (_turnNum > 20) { FinishBattle(_me.hp * _foe.maxHp >= _foe.hp * _me.maxHp); break; }
+            if (_turnNum > 50) { FinishBattle(_me.hp * _foe.maxHp >= _foe.hp * _me.maxHp); break; }
             bool meFirst = (_me.aspd >= _foe.aspd);
             ExecuteFighterTurn(meFirst);
             if (_me.hp <= 0 || _foe.hp <= 0) { FinishBattle(_me.hp > 0); break; }
@@ -1353,8 +1511,8 @@ public class ZeusPetArenaScr : mScreen
         g.fillRect(px + 1, py + 27, pw - 2, 1);
 
         string sub = _inBattle
-            ? ("ĐẤU TRƯỜNG PET 1v1  •  Lượt " + _turnNum + "/20  •  x" + _speedMult)
-            : ("ĐẤU TRƯỜNG PET 1v1  •  LC: " + FmtNum(ZeusBattlePetScr.petPower));
+            ? ("ĐẤU PET " + _myTeam.Count + "v" + _foeTeam.Count + " (" + (_myIdx + 1) + "/" + _myTeam.Count + " vs " + (_foeIdx + 1) + "/" + _foeTeam.Count + ") • Lượt " + _turnNum + "/50 • x" + _speedMult)
+            : ("ĐẤU TRƯỜNG PET (Tối đa 5v5 • 50 Lượt) • LC: " + FmtNum(ZeusBattlePetScr.petPower));
         mFont.tahoma_7b_yellow.drawString(g, sub, px + 10, py + 8, mFont.LEFT);
         g.setColor(0x3A1818);
         g.fillRect(px + pw - 24, py + 4, 20, 19);
